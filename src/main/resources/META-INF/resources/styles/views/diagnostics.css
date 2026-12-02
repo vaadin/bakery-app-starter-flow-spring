@@ -1,0 +1,95 @@
+.diagnostics {
+}
+
+/*
+ * Four panels across the page. The width is not decoration: a grid inside a
+ * VerticalLayout is only as wide as its own contents, because the layout aligns
+ * its children to the start, so auto-fit had one column to fit into and every
+ * panel sat under the one before it. Stretch, so panels sharing a row share a
+ * height and the page reads as rows rather than as a ragged stack.
+ */
+.diagnostics__panels {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: var(--vaadin-gap-m, 1rem);
+  margin-block-start: var(--vaadin-gap-m, 1rem);
+  width: 100%;
+  align-items: stretch;
+}
+
+.diagnostics__row {
+  display: flex;
+  justify-content: space-between;
+  padding-block: .15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.diagnostics__panel table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.diagnostics__panel th,
+.diagnostics__panel td {
+  text-align: start;
+  padding: .2rem .5rem;
+  border-bottom: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+}
+
+/*
+ * The kit panel is prose and two shell commands rather than four numbers, so
+ * it takes the whole row: in one grid cell the commands wrapped at every
+ * second word, and the point of putting a command on a screen is that somebody
+ * can read it and copy it in one piece.
+ */
+.diagnostics__kit {
+  grid-column: 1 / -1;
+}
+
+.diagnostics__kit pre {
+  margin-block: var(--vaadin-gap-xs, .25rem) var(--vaadin-gap-m, 1rem);
+  padding: var(--vaadin-gap-s, .5rem) var(--vaadin-gap-m, 1rem);
+  border-radius: var(--vaadin-radius-m, .5rem);
+  background: var(--vaadin-background-container);
+  font-size: var(--vaadin-font-size-s, .875rem);
+  /* Scrolls rather than wraps: a wrapped command is a command somebody pastes
+     with a line break in the middle of it. */
+  overflow-x: auto;
+  user-select: all;
+}
+
+.diagnostics__kit-link {
+  margin-inline-end: var(--vaadin-gap-m, 1rem);
+}
+
+.diagnostics__kit-note {
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--vaadin-font-size-s, .875rem);
+  /* No reading measure: one column, and every paragraph across the whole
+     panel. A 60ch measure wrapped each of them at half the width and read as
+     text that had been cut off, and columns of prose in a panel of numbers
+     read as a magazine. */
+  max-width: none;
+}
+
+
+/* The licence sentence sits under the subtitle as a second, quieter line: it
+   is about this machine rather than about the screen. */
+.diagnostics__licence {
+  margin-block-start: 0;
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--vaadin-font-size-s, .875rem);
+}
+
+/*
+ * The two tables, navigations by route and fetches by caller, have more
+ * columns than a counter panel and read badly squeezed into one track, so they
+ * take two whenever there are two to take. With room for one only, a span of
+ * two would add a track the page does not have.
+ */
+@container (min-width: 41rem) {
+  .diagnostics__panel--wide {
+    grid-column: span 2;
+  }
+}

@@ -1,0 +1,141 @@
+/*
+ * One column for the whole page. Heading, lines, totals and actions all take
+ * the same width and the same centre, so their right edges line up: a total
+ * that ends further right than the line it totals reads as a mistake. Below the
+ * maximum this is simply the full width; above it the column stops growing and
+ * centres, because a six column row stretched across a wide monitor is mostly
+ * gaps.
+ */
+.cart-view > * {
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.cart-view__row {
+  display: grid;
+  grid-template-columns: 4rem 2fr 2fr 7rem 6rem 3rem;
+  gap: var(--vaadin-gap-m, 1rem);
+  align-items: center;
+  padding-block: var(--vaadin-gap-s, .5rem);
+  border-bottom: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+}
+
+.cart-view__image {
+  width: 4rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: var(--vaadin-radius-s, 6px);
+}
+
+.cart-view__name {
+  font-weight: 600;
+  color: inherit;
+}
+
+.cart-view__price {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Both blocks need their width spelled out. They are children of a vertical
+ * layout, which leaves a child at its content width, so aligning to the end
+ * inside a box that is already hugging the left changes nothing.
+ */
+.cart-view__totals {
+  display: grid;
+  width: 100%;
+  justify-items: end;
+  gap: .25rem;
+  padding-block: var(--vaadin-gap-m, 1rem);
+}
+
+.cart-view__total {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.cart-view__actions {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--vaadin-gap-m, 1rem);
+}
+
+.cart-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.slot-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vaadin-gap-m, 1rem);
+}
+
+/* The date metadata part names, so a nearly full day reads as one at a glance. */
+vaadin-date-picker-overlay::part(busy) {
+  background: light-dark(#fbe7d2, #43331f);
+}
+
+vaadin-date-picker-overlay::part(full),
+vaadin-date-picker-overlay::part(closed) {
+  text-decoration: line-through;
+  opacity: .45;
+}
+
+/*
+ * On a phone the six column row becomes three lines, named rather than implied,
+ * because the two controls in it have a width of their own and squeezing them
+ * into a column is what went wrong before: a 3rem column held a 4rem photo,
+ * which then ran under the product name, and a 3rem column held a quantity
+ * stepper, whose plus button was clipped off the right edge by 32 pixels.
+ *
+ * The lines are what somebody reads in order: what it is and what it costs,
+ * then anything they wanted to say about it, then how many and the way to
+ * remove it. The stepper spans two columns so that it has room without the
+ * bin moving away from the edge.
+ */
+@media (max-width: 700px) {
+  .cart-view__row {
+    grid-template-columns: 4rem 1fr auto;
+    grid-template-areas:
+      "image   name    price"
+      "comment comment comment"
+      "amount  amount  remove";
+    row-gap: var(--vaadin-gap-s, .5rem);
+  }
+
+  .cart-view__row .cart-view__image {
+    grid-area: image;
+  }
+
+  .cart-view__row .cart-view__name {
+    grid-area: name;
+  }
+
+  .cart-view__row .cart-view__price {
+    grid-area: price;
+  }
+
+  /* By element, because these two are components and carry no class of ours. */
+  .cart-view__row > vaadin-text-field {
+    grid-area: comment;
+    width: 100%;
+  }
+
+  .cart-view__row > vaadin-integer-field {
+    grid-area: amount;
+    padding-block: 0;
+  }
+
+  .cart-view__row > vaadin-button {
+    grid-area: remove;
+    justify-self: end;
+  }
+}

@@ -1,0 +1,28 @@
+target/
+
+# TestBench writes a screenshot per failed browser test
+error-screenshots/
+node_modules/
+.vaadin/
+src/main/bundles/
+src/main/frontend/generated/
+src/main/frontend/index.html
+package.json
+package-lock.json
+pnpm-lock.yaml
+tsconfig.json
+types.d.ts
+vite.config.ts
+vite.generated.ts
+.idea/
+*.iml
+.DS_Store
+
+# Scratch for plan execution, never committed
+.superpowers/
+
+# Written by Copilot's All Components tool while playing with it in the browser,
+# and rewritten on every regeneration. Local, not part of the application. The
+# codebase scans skip it too, see GeneratedSources in the tests.
+**/CopilotAllComponentsView.java
+.playwright-mcp/

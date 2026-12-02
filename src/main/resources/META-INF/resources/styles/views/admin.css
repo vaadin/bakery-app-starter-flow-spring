@@ -1,0 +1,130 @@
+.product-admin,
+.user-admin,
+.closure-admin {
+}
+
+.closure-admin__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vaadin-gap-m, 1rem);
+  align-items: end;
+  margin-block-end: var(--vaadin-gap-m, 1rem);
+}
+
+/*
+ * The fields on the left, the photo on the right, and the description across
+ * the bottom of both. The description is the one thing on this form whose
+ * width is worth having: markdown is written in lines, and a preview beside it
+ * is only useful if it is the same shape as what it previews.
+ */
+.product-editor__layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--vaadin-gap-l, 1.5rem);
+}
+
+.product-editor__description {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--vaadin-gap-m, 1rem);
+  align-items: stretch;
+}
+
+.product-editor__description > * {
+  min-width: 0;
+}
+
+.product-editor__image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--vaadin-radius-m, 8px);
+  background: var(--vaadin-background-container, rgba(0, 0, 0, .04));
+}
+
+.product-editor__dropzone {
+  display: block;
+  border-radius: var(--vaadin-radius-m, 8px);
+}
+
+.product-editor__image-frame {
+  position: relative;
+}
+
+/* The pencil sits on the photograph's lower right corner. */
+.product-editor__image-choose {
+  position: absolute;
+  inset-inline-end: var(--vaadin-gap-s, .5rem);
+  inset-block-end: var(--vaadin-gap-s, .5rem);
+}
+
+/* Progress, if any, across the bottom of the photograph. */
+.product-editor__image-progress {
+  position: absolute;
+  inset-inline: var(--vaadin-gap-s, .5rem) 3.5rem;
+  inset-block-end: var(--vaadin-gap-s, .5rem);
+}
+
+.product-editor__image-field {
+  width: 100%;
+}
+
+.product-editor__preview {
+  margin-block-start: var(--vaadin-gap-m, 1rem);
+  padding: var(--vaadin-gap-m, 1rem);
+  border-radius: var(--vaadin-radius-m, 8px);
+  background: var(--bakery-raised, var(--vaadin-background-color, #fff));
+  max-height: 18rem;
+  overflow: auto;
+}
+
+/* The preview sits beside the field now, so it starts level with it rather
+   than under a picture. */
+/* The field and its preview are the same box, side by side: the same height,
+   scrolling inside, so neither grows past the other as the text gets longer. */
+.product-editor__description vaadin-text-area::part(input-field) {
+  box-sizing: border-box;
+  height: 14rem;
+  min-height: 14rem;
+  max-height: 14rem;
+}
+
+.product-editor__description .product-editor__preview {
+  margin-block-start: 0;
+  box-sizing: border-box;
+  height: 14rem;
+  max-height: none;
+  overflow: auto;
+  background: var(--bakery-sepia);
+  border: 1px solid var(--bakery-sepia-edge);
+}
+
+/* The custom field that labels the preview takes the column's full width. */
+.product-editor__preview-box {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .product-editor__layout,
+  .product-editor__description {
+    grid-template-columns: 1fr;
+  }
+
+  .product-editor__description .product-editor__preview {
+    margin-block-start: 0;
+  }
+}
+
+/* Under the table and at the end of the row, the way the Crud screens put
+   theirs. */
+.product-admin__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vaadin-gap-m, 1rem);
+  margin-block-start: var(--vaadin-gap-s, .5rem);
+  /* A vertical layout aligns its children to the start, so without this the
+     row is as wide as the button and there is no end to push it to. */
+  align-self: stretch;
+}

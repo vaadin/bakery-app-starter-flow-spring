@@ -1,0 +1,26 @@
+/*
+ * The login overlay, in either theme.
+ *
+ * Aura sizes the card to its widest line and gives the form a fixed width of
+ * its own: the demo accounts were one long line, so the card grew to almost
+ * six hundred pixels and the form sat in its left half under a centred title.
+ * The card is held to a login form's width instead, the form fills it, and the
+ * accounts are one to a line, which is also how somebody reads them to copy
+ * one.
+ *
+ * Reported as https://github.com/vaadin/web-components/issues/13575: the base
+ * styles give the card no width, and Lumo fixes it for itself while Aura does
+ * not. Delete the card and form rules when that is fixed.
+ */
+vaadin-login-overlay::part(card) {
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+vaadin-login-overlay::part(form) {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+vaadin-login-overlay::part(description) {
+  white-space: pre-line;
+}

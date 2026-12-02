@@ -1,0 +1,50 @@
+.home-view {
+  gap: var(--vaadin-gap-xl, 2rem);
+}
+
+.home-view__hero {
+  padding: var(--vaadin-gap-xl, 2rem);
+  border-radius: var(--vaadin-radius-l, 14px);
+  background: var(--vaadin-background-container, rgba(0, 0, 0, .04));
+  display: grid;
+  gap: var(--vaadin-gap-s, .5rem);
+  box-sizing: border-box;
+}
+
+.home-view__hero h1 {
+  margin: 0;
+}
+
+.home-view__hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vaadin-gap-m, 1rem);
+  opacity: .8;
+  font-size: .9em;
+}
+
+.home-view__featured,
+.storefront-view__grid {
+  display: grid;
+  /* As many columns as fit, and never fewer than the container allows. The
+     width matters: a VerticalLayout aligns its children to the start, so
+     without it the grid shrinks to its content and auto-fill has nothing to
+     fill. That is what made this look like a two column list on a wide
+     screen. */
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--vaadin-gap-l, 1.5rem);
+  align-content: start;
+}
+
+/*
+ * The picks are a handful, not a catalogue, so they get a wider track than the
+ * storefront grid: at 14rem a 1245px window resolved to exactly five columns
+ * and left the sixth pick alone on a row of its own with four empty cells
+ * beside it. At 20rem the same window gives three, so six picks are two full
+ * rows, and the photographs are the size a landing page wants. It still falls
+ * to two columns and then one as the window narrows.
+ */
+.home-view__featured {
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+}

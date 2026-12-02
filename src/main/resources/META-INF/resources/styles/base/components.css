@@ -1,0 +1,6 @@
+/*
+ * Workarounds against component internals. A rule belongs here only when a
+ * component does not render what its API says it renders, and it names the
+ * version it was written against, the issue upstream and the condition for
+ * deleting it.
+ */

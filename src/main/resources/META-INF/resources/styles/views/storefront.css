@@ -1,0 +1,257 @@
+.storefront-view {
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The list scrolls, the panel over it scrolls separately, and the sticky filter
+ * bar sticks to the top of the list rather than to the top of the window, which
+ * is what it was already trying to do.
+ */
+.storefront-view__master {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vaadin-gap-l, 1.5rem);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--vaadin-padding-m, 1rem);
+  box-sizing: border-box;
+}
+
+.storefront-view__filters,
+.storefront-view__grid,
+.storefront-view__empty {
+  width: 100%;
+}
+
+/* A field inside a form item keeps its own default width rather than filling
+   the column, which the component's own documentation says to correct. Without
+   this the narrow layout puts a 12rem field in a 28rem column and leaves the
+   rest of the row empty. */
+.storefront-view__filters vaadin-form-item > :not([slot="label"]) {
+  width: 100%;
+}
+
+/* The bar is a FormLayout, so the columns, the wrapping and the label position
+   are its own business. What is left here is the sticky behaviour and the
+   background that makes sticking work. */
+.storefront-view__filters {
+  position: sticky;
+  /*
+   * A sticky child settles against its container's padding edge, not its
+   * border edge, so with the list's own 1rem of padding above it there was a
+   * band the bar did not cover and product photos slid through it, level with
+   * the "Category" and "Sort by" labels. The offset pulls the bar up over that
+   * padding and the matching padding puts the controls back where they were,
+   * so the fix is invisible until you scroll.
+   */
+  top: calc(-1 * var(--vaadin-padding-m, 1rem));
+  margin-block-start: calc(-1 * var(--vaadin-padding-m, 1rem));
+  z-index: 1;
+  padding-block: calc(var(--vaadin-padding-m, 1rem) + var(--vaadin-gap-s, .5rem)) var(--vaadin-gap-s, .5rem);
+  background: var(--bakery-page, var(--vaadin-background-color, #fff));
+}
+
+.storefront-view__empty {
+  padding: var(--vaadin-gap-xl, 2rem);
+  text-align: center;
+  opacity: .8;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vaadin-gap-xs, .25rem);
+  padding: var(--vaadin-gap-s, .5rem);
+  border-radius: var(--vaadin-radius-l, 14px);
+  background: var(--bakery-raised, var(--vaadin-background-color, #fff));
+  /* A hairline as well as a shadow: in dark mode a shadow alone does not
+     separate a card from the page behind it. */
+  border: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+  box-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, .10), rgba(0, 0, 0, .5));
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.product-card > :not(.product-card__media) {
+  padding-inline: var(--vaadin-gap-s, .5rem);
+}
+
+.product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px light-dark(rgba(0, 0, 0, .16), rgba(0, 0, 0, .6));
+}
+
+ /*
+  * The photo sits in a tinted frame rather than bleeding to the card edge.
+  * Five of the forty eight photographs were shot on a white background, and on
+  * a white card those had no edge at all: they read as though the image had
+  * failed to load. A frame gives every photo a boundary, whatever it was shot
+  * against.
+  */
+.product-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: var(--vaadin-gap-xs, .25rem);
+  border-radius: var(--vaadin-radius-m, 8px);
+  background: var(--vaadin-background-container, rgba(0, 0, 0, .04));
+}
+
+/* The link around the photograph has to be the size of the photograph, so it
+   is a block that fills the frame rather than an inline box the height of one
+   line of text. */
+.product-card__image-link {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--vaadin-radius-s, 6px);
+}
+
+.product-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--vaadin-radius-s, 6px);
+}
+
+/*
+ * The lead time badge lies on the photograph, so it cannot borrow the page's
+ * colours the way a badge normally does. The contrast variant paints a five
+ * percent wash, which over a photo is no background at all: on the chocolate
+ * cake the dark navy text sat on dark red icing and could not be read in
+ * either colour scheme. A scrim of its own, the same in light and dark because
+ * the thing behind it is a photograph either way, is what makes it legible.
+ *
+ * The element name is in the selector for specificity, not for decoration:
+ * the contrast variant is painted by an attribute selector on the component,
+ * so a single class ties with it and loses on order. Element plus class plus
+ * attribute wins outright, in either theme.
+ */
+/* The catalogue's photographs sit back a little, so the names, prices and the
+   Add buttons carry the page. Only the storefront grid: the same card is used
+   for the home page picks, where the photograph is the point. */
+.storefront-view__grid .product-card__image {
+  opacity: .8;
+}
+
+vaadin-badge.product-card__badge[theme~="contrast"] {
+  position: absolute;
+  inset-block-start: var(--vaadin-gap-s, .5rem);
+  inset-inline-start: var(--vaadin-gap-s, .5rem);
+  max-inline-size: calc(100% - 2 * var(--vaadin-gap-s, .5rem));
+  background: rgba(20, 14, 10, .72);
+  color: #fff;
+  border-radius: var(--vaadin-radius-s, 6px);
+  padding: .2rem .45rem;
+  font-weight: 600;
+  line-height: 1.3;
+  backdrop-filter: blur(3px);
+}
+
+.product-card__title {
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin-block-start: var(--vaadin-gap-s, .5rem);
+  text-decoration: none;
+  color: inherit;
+}
+
+.product-card__title:hover {
+  text-decoration: underline;
+}
+
+.product-card__allergens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  min-height: 1.5rem;
+}
+
+.product-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: auto;
+  padding-block-start: var(--vaadin-gap-s, .5rem);
+}
+
+.product-card__price {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* The panel is the width of a product page and scrolls on its own. */
+.product-view {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--vaadin-padding-m, 1rem);
+  box-sizing: border-box;
+}
+
+/* A close cross, where a close cross goes. */
+.product-view__close {
+  display: block;
+  margin-inline-start: auto;
+}
+
+/*
+ * Photograph on the left with the name, the price and the allergens beside it,
+ * then the description and the actions across the full width underneath both.
+ */
+.product-view__layout {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) 1.6fr;
+  gap: var(--vaadin-gap-l, 1.5rem) var(--vaadin-gap-xl, 2rem);
+  align-items: start;
+}
+
+.product-view__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vaadin-gap-s, .5rem);
+}
+
+.product-view__header h1 {
+  margin: 0;
+}
+
+.product-view__body,
+.product-view__actions {
+  grid-column: 1 / -1;
+}
+
+.product-view__media img {
+  width: 100%;
+  border-radius: var(--vaadin-radius-l, 12px);
+}
+
+.product-view__price {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.product-view__allergens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-block: var(--vaadin-gap-s, .5rem);
+}
+
+.product-view__actions {
+  display: flex;
+  gap: var(--vaadin-gap-m, 1rem);
+  align-items: end;
+  justify-content: flex-end;
+}
+
+@media (max-width: 800px) {
+  .product-view__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card {
+    transition: none;
+  }
+}
