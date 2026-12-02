@@ -533,19 +533,26 @@ def status(project, conf):
 
 
 def docker_build(project, conf):
+    # Only the names go on the command line: docker reads the values from its environment, so they
+    # never show in a traceback or in ps.
     args = []
-    for k, v in conf['args'].items():
-        args += ['--build-arg', f'{k}={resolve(v)}']
+    for k in conf['args']:
+        args += ['--build-arg', k]
     print(f'docker build -f {conf["dockerfile"]} -m {conf["build_memory"]}m with {len(conf["args"])} build args')
     if subprocess.run(['docker', 'build', '-f', os.path.join(project, conf['dockerfile']), '-m',
-                       f'{conf["build_memory"]}m', *args, '-t', f'vherd-local/{conf["id"]}', project]).returncode:
+                       f'{conf["build_memory"]}m', *args, '-t', f'vherd-local/{conf["id"]}', project],
+                      env=secret_env(conf['args'])).returncode:
         sys.exit('docker build failed')
+
+
+def secret_env(values):
+    return {**os.environ, **{k: resolve(v) for k, v in values.items()}}
 
 
 def docker_run_args(conf):
     env = []
-    for k, v in conf['env'].items():
-        env += ['-e', f'{k}={resolve(v)}']
+    for k in conf['env']:
+        env += ['-e', k]
     memory = f'{conf["runtime_memory"]}m'
     return ['-p', f'{LOCAL_PORT}:8080', '-m', memory, '--memory-swap', memory, *env]
 
@@ -554,8 +561,11 @@ def check(project, conf):
     docker_build(project, conf)
     name = f'vherd-check-{conf["id"]}'
     subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
-    subprocess.run(['docker', 'run', '-d', '--name', name, *docker_run_args(conf), f'vherd-local/{conf["id"]}'],
-                   check=True, capture_output=True)
+    started = subprocess.run(['docker', 'run', '-d', '--name', name, *docker_run_args(conf), f'vherd-local/{conf["id"]}'],
+                             env=secret_env(conf['env']), capture_output=True, text=True)
+    if started.returncode:
+        subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
+        sys.exit(f'docker run failed (port {LOCAL_PORT} busy? set VHERD_LOCAL_PORT): {started.stderr.strip()}')
     try:
         for _ in range(90):
             code = http_status(f'http://localhost:{LOCAL_PORT}/')
@@ -593,7 +603,8 @@ def main():
         return docker_build(project, conf)
     if command == 'run':
         print(f'http://localhost:{LOCAL_PORT}/ under a {conf["runtime_memory"]} MB limit')
-        return subprocess.run(['docker', 'run', '--rm', *docker_run_args(conf), f'vherd-local/{conf["id"]}']).returncode
+        return subprocess.run(['docker', 'run', '--rm', *docker_run_args(conf), f'vherd-local/{conf["id"]}'],
+                              env=secret_env(conf['env'])).returncode
     if command == 'check':
         return check(project, conf)
     print(__doc__)
