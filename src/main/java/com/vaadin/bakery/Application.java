@@ -16,7 +16,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 // only over push. Without this the chat looks dead until the next request.
 @Push
 @Viewport("width=device-width, initial-scale=1")
+// The colours are the accent the icon is drawn on, so the splash screen and
+// the system bar of an installed app match it rather than Vaadin's blue.
 @PWA(name = "Bakery", shortName = "Bakery", offlinePath = "offline.html",
+        backgroundColor = "#b4541f", themeColor = "#b4541f",
         offlineResources = { "images/products/sourdough-loaf.webp" })
 // No theme is declared here on purpose: the shell loads exactly one at
 // runtime, from the theme selector, so plain Lumo and plain Aura can be

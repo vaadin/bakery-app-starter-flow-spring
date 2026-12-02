@@ -103,6 +103,7 @@ Touch targets never go below 44 pixels. Nothing depends on hover to be discovera
 
 - `@PWA(name = "Bakery", shortName = "Bakery", offlinePath = "offline.html", offlineResources = { "images/offline.webp" })` on the application shell.
 - Icons generated from one 512 pixel source, maskable variant included.
+- The source is `META-INF/resources/icons/icon.png`: the previous starter's chef's hat, white on the accent, `#b4541f`, rather than its blue. The manifest's `background_color` and `theme_color` are that accent too, so the splash screen and the system bar of an installed app match the icon.
 - The offline page is self contained: inline CSS, one image, the opening hours, the phone number, and a listener that reloads when the connection returns.
 - Installability is verified by a Lighthouse pass in the demo checklist, not by an automated test.
 
