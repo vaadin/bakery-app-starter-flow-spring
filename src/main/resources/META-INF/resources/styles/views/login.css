@@ -24,3 +24,27 @@ vaadin-login-overlay::part(form) {
 vaadin-login-overlay::part(description) {
   white-space: pre-line;
 }
+
+/*
+ * The title and the accounts on a band of the accent colour, which is how Lumo
+ * draws them and Aura does not: in Aura they sat on the card in grey and the
+ * screen had no colour above the button. The dark scheme's accent is light, so
+ * the text on it is the page's dark rather than white.
+ */
+vaadin-login-overlay::part(brand) {
+  background: var(--bakery-accent);
+  color: light-dark(#fff, var(--bakery-paper));
+  padding-block-end: 24px;
+}
+
+/* The title text is a slotted element that Aura colours itself, so the part
+   alone does not reach it. */
+vaadin-login-overlay::part(title),
+vaadin-login-overlay > [slot="title"] {
+  color: inherit;
+}
+
+vaadin-login-overlay::part(description) {
+  color: inherit;
+  opacity: .85;
+}
