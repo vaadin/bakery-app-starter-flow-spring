@@ -290,8 +290,8 @@ public class MainLayout extends AppLayout {
         administration.setPrefixComponent(new Icon(VaadinIcon.COG));
 
         // The route tree, from 25.4: a root entry with the entries nested under
-        // it. The storefront is a root whose children, the opening hours and
-        // the about page, say so with `@Menu(parent = StorefrontView.class)`,
+        // it. The storefront is a root whose child, the opening hours, says so
+        // with `@Menu(parent = StorefrontView.class)`,
         // so the Shop group is built from the tree and not from a guess. The
         // other two groups are labels with no view behind them, which `parent`
         // cannot name, so their roots are still placed by the first segment of

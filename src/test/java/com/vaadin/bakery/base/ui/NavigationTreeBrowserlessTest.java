@@ -39,7 +39,7 @@ class NavigationTreeBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.out();
         navigate(StorefrontView.class);
 
-        assertEquals(Map.of("shop", List.of("hours", "about")), groups());
+        assertEquals(Map.of("shop", List.of("hours")), groups());
     }
 
     /**
@@ -56,7 +56,7 @@ class NavigationTreeBrowserlessTest extends SpringBrowserlessTest {
         navigate(StorefrontView.class);
 
         var groups = groups();
-        assertEquals(List.of("hours", "about"), groups.get("shop"));
+        assertEquals(List.of("hours"), groups.get("shop"));
         assertEquals(List.of("orders", "kitchen"), groups.values().stream()
                 .filter(paths -> paths.contains("orders")).findFirst().orElseThrow(),
                 "the board and the kitchen side by side, as before: " + groups);

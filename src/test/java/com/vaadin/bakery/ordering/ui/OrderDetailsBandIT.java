@@ -9,10 +9,12 @@ import com.vaadin.testbench.BrowserTest;
  * BOARD-13. The tiles in an expanded row answer to the table, not to the window.
  *
  * This is the container query in the application, and the only test that can
- * see it. Opening the order panel narrows the table while the browser window
- * never moves, so a media query would notice nothing and the tiles would keep a
- * layout meant for twice the width. Nothing on the server can tell the
- * difference; the numbers only exist in the browser.
+ * see it. The table can be narrower than the window, beside a panel or in a
+ * narrower layout, while the browser window never moves, so a media query would
+ * notice nothing and the tiles would keep a layout meant for twice the width.
+ * Nothing on the server can tell the difference; the numbers only exist in the
+ * browser. The order panel used to be what narrowed the table; it opens over
+ * the board now, so the test narrows the grid itself.
  */
 class OrderDetailsBandIT extends BrowserIT {
 
@@ -56,29 +58,17 @@ class OrderDetailsBandIT extends BrowserIT {
         long wide = tilesPerRow();
         assertTrue(wide >= 2, "the band lays its tiles out in a row, found " + wide + " at " + whereAmI());
 
-        // The panel takes half the table and the window does not move. It opens
-        // from the edit column, which is the only way the board opens it: this
-        // used to dispatch a double click on a reference cell, from the days
-        // when the board listened for one, and it went on dispatching it into a
-        // board that had stopped listening. Nothing failed for a while because
-        // the wait that follows it was the assertion.
-        script("var button = document.querySelector("
-                + "'vaadin-grid-cell-content .order-board__edit');"
-                + "button.click();");
-        waitUntil("return document.querySelectorAll('.order-detail').length === 1;");
-
-        // Opening the panel closes the band on purpose: the panel says
-        // everything the band says and more, and two views of one order at once
-        // is one of them wasting half the board. So the band is opened again,
-        // now inside a table half the width, which is the whole measurement.
-        expandTheFirstRow();
-        waitUntil("return document.querySelectorAll('.order-board__tile').length > 0;");
+        // The table loses most of its width and the window does not move.
+        script("document.querySelector('vaadin-grid').style.width = '40%';");
+        waitUntil("var t = document.querySelector('.order-board__tile');"
+                + "return t && t.closest('.order-board__band').getBoundingClientRect().width"
+                + " < document.querySelector('.order-board__master').getBoundingClientRect().width * 0.5;");
 
         assertTrue(script("return window.innerWidth;").equals(windowWidth),
                 "the browser window never moved");
         long narrow = tilesPerRow();
         assertTrue(narrow > 0, "the band is still there at " + whereAmI());
-        assertTrue(narrow <= wide,
+        assertTrue(narrow < wide,
                 "the tiles reflowed to the narrower table: " + wide + " per row became " + narrow);
     }
 }

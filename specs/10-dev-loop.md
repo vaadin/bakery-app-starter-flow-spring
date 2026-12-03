@@ -43,7 +43,7 @@ The trap is the fourth. Batching a Java edit with a translation edit turns a 0.8
 
 ## What it does not do
 
-- **Java only.** It compiles with `javax.tools.JavaCompiler`, so the Kotlin about view is invisible to it and needs a normal restart. In a mixed project this is worth knowing before you spend twenty minutes wondering why nothing happened.
+- **Java only.** It compiles with `javax.tools.JavaCompiler`, so the Kotlin panels of the diagnostics page, `RunningPanels.kt`, are invisible to it and needs a normal restart. In a mixed project this is worth knowing before you spend twenty minutes wondering why nothing happened.
 - **Configuration needs `restart`.** `application.properties` is read at startup like any other resource.
 - **A stylesheet added at runtime with `page.addStyleSheet` is not pushed.** `apply` still says it pushed one, and the page keeps the old rules until it is reloaded. This application loads its palette that way, so an edit to `styles/themes/bakery.css` needs a reload even though `apply` looks green.
 - **A CSS push needs a page already open.** With no browser connected, `apply` says the resource reached the classpath and nothing about a push, which is honest and not the answer you wanted. Open the page first.

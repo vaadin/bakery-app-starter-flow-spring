@@ -21,7 +21,7 @@ Both are written as assertions, not as screenshots.
 
 | Scenario | Behaviour |
 | --- | --- |
-| No commercial licence | The kit degrades to no telemetry, the application boots, and the about page says so |
+| No commercial licence | The kit degrades to no telemetry, the application boots, and the diagnostics page says so |
 | The `observability` profile is off | `/admin/diagnostics` still works, because the event bus is part of the free platform. Only the Prometheus panels are absent |
 | No Prometheus running | The view shows the local counters and a note that no backend is configured |
 | A background job finishes after its UI is gone | The undelivered invocation warning is logged and the counter increments |

@@ -42,15 +42,17 @@ One exemption, and it is narrow. A view that Copilot generates under a `__copilo
 
 Any component that subscribes to something outside itself registers in `Component.whenAttached` and releases through the returned registration. No `onAttach` or `onDetach` overrides in the codebase.
 
-### About page
+### What is running
 
-`/about` lists the Vaadin version, the active Maven profiles, the state of every feature flag the application depends on, which assistant is answering and whether the observability backend is on. It does not report a licence: this build is licensed, see Licensing in `00-overview.md`. It is the first thing to open when a demo behaves strangely. It is written in Kotlin, see epic 14.
+Moved on 2026-12-03: what is running is the first three panels of the diagnostics page, `/admin/diagnostics`, admin only. The separate page was open to anybody and nothing on it means anything to a customer. The flags panel spans two columns. The Kotlin file is `diagnostics/RunningPanels.kt`, a component without a route that `DiagnosticsView` puts first.
+
+The panels list the Vaadin version, the active Maven profiles, the state of every feature flag the application depends on, which assistant is answering and whether the observability backend is on. It does not report a licence: this build is licensed, see Licensing in `00-overview.md`. They are the first thing to read when a demo behaves strangely. They are written in Kotlin, see epic 14.
 
 ## Edge cases
 
 | Scenario | Behaviour |
 | --- | --- |
-| A required feature flag is off | Startup logs an error naming the flag and the file, and the about page shows it in red. The application still boots |
+| A required feature flag is off | Startup logs an error naming the flag and the file, and the diagnostics page shows it in red. The application still boots |
 | No commercial licence | Development runs and the tests pass, because the licence is enforced in the browser and in the production build. A production build fails, which is the correct answer for a build of this version |
 | No OpenAI key | Boots. The assistant is off, said in red on every surface that offers one, and everything else on those screens works |
 | A locked user logs in | Refused with "This account is locked", not with "bad credentials" |
@@ -88,13 +90,13 @@ Any component that subscribes to something outside itself registers in `Componen
 - [x] The view title in the shell and the browser tab title follow the language
 - [x] No user visible string is written into the source rather than the bundles, annotation values included, asserted by a test that greps the sources
 
-### AC5: The about page tells the truth
+### AC5: What is running tells the truth
 - [x] It lists version, profiles, flags, the assistant and the observability state. It names the provider that is answering rather than reporting whether a key is set, which is the more useful of the two
 - [x] Turning off a flag changes what it reports
 
 ### Still open
 
-- The startup check names the Vaadin version, the active profiles and every required preview flag, and logs an error naming the flag and the file that sets it when one is off. It does not refuse to boot: the rest of the bakery works with a component missing, and a build that will not start tells nobody which flag it was. The list lives in `RequiredFeatures` and the about page paints the same one, so the log and the page cannot drift apart.
+- The startup check names the Vaadin version, the active profiles and every required preview flag, and logs an error naming the flag and the file that sets it when one is off. It does not refuse to boot: the rest of the bakery works with a component missing, and a build that will not start tells nobody which flag it was. The list lives in `RequiredFeatures` and the diagnostics page paints the same one, so the log and the page cannot drift apart.
 - The theme choice lives in a session scoped bean, so it does not survive a logout. Storing it per user was specified and is not built.
 - One claim still has no test: that returning from the login view lands on the originally requested route. It was observed by hand and is not defended by the suite.
 - The navigation filter is asserted in the browser tier, inside `SmokeIT`, and not browserless. The drawer is built from `MenuConfiguration.getMenuEntries`, which filters by the current user, on the thread holding the session lock: a browserless test that sets the security context from the test thread sees only the public entries however it signs in. The blind spot is in `FEEDBACK-25.3.md`.
@@ -123,7 +125,7 @@ The language menu ticks the language in force, one at a time, the way the theme 
 | FND-07 | Light mode | Toggling the theme | The `dark` theme attribute is present on the UI element | browserless | `ThemeToggleBrowserlessTest` |
 | FND-08 | Any component that subscribes to a shared source | Detaching the view | The registration is released, asserted by a counter | browserless | `AttachLifecycleTest` |
 | FND-16 | The required preview flags | Starting the application | Each is named with its state, and one that is off is an error naming the file that sets it | browserless | `StartupReportTest` |
-| FND-17 | A required flag turned off | Opening the about page | That row reads off | browserless | `StartupReportTest` |
+| FND-17 | A required flag turned off | Opening the diagnostics page | That row reads off | browserless | `StartupReportTest` |
 | FND-18 | A person who chose a theme | Signing in again | The choice comes back, and never chosen is not the same as chose the default | browserless | `AppearancePreferenceBrowserlessTest` |
 
 FND-05 and FND-09 look alike and are not. FND-05 opens a screen after the switch, so it is satisfied by a screen built fresh in the new language. FND-09 asserts on a screen that was already there and never navigates in between, which is the only way to tell a screen that follows the language from one that merely happened to be built after it changed. A test that navigates between the switch and the assertion does not prove FND-09 and must not be named as its evidence.

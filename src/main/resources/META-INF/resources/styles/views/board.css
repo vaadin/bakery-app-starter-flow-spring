@@ -1,6 +1,12 @@
 .order-board {
 }
 
+/* The panel laid over the board is a shade off the page, so it reads as a
+   sheet on top of the queue rather than more of it. */
+.order-board::part(detail) {
+  background: var(--bakery-surface-sunken);
+}
+
 /*
  * Two groups with the room between them. Browsing the board is on the left and
  * acting on the ticked rows is on the right, and when the window is too narrow
@@ -139,10 +145,13 @@ vaadin-grid-cell-content:has(.order-board__edit) {
    * One flow of equal boxes: a box per order line, then a box of allergens and
    * a box of history beside them. As many columns as fit, all the same width,
    * and a row's boxes all as tall as its tallest, which is what makes them read
-   * as one set of cards rather than three stacked sections.
+   * as one set of cards rather than three stacked sections. auto-fit rather
+   * than auto-fill: an order of two lines has four boxes, and auto-fill kept
+   * empty columns for the boxes it did not have, so the four sat on the left
+   * of a wide row.
    */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
   gap: var(--vaadin-gap-s, .5rem);
 }
 
@@ -473,7 +482,8 @@ vaadin-grid-cell-content:has(.order-board__edit) {
 }
 
 /*
- * Wide enough for one row: product, quantity, comment, price, remove. The text
+ * One line per item: product, quantity, price, remove, and the comment on a
+ * line under them when it shows. The text
  * tracks are minmax(0, ...) so they shrink instead of pushing the last columns
  * out, and the price track is fixed rather than auto so every row's remove
  * cross lands in the same place: an auto track is as wide as its own number,
@@ -482,8 +492,19 @@ vaadin-grid-cell-content:has(.order-board__edit) {
 .order-editor__row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) 5.5rem 4.5rem 2.25rem;
-  gap: var(--vaadin-gap-s, .5rem);
+  gap: var(--vaadin-gap-xs, .25rem) var(--vaadin-gap-s, .5rem);
   align-items: end;
+  /* Each item is a card, so its comment reads as part of it: close to its own
+     product, and a card's width away from the next one. */
+  padding: var(--vaadin-gap-s, .5rem);
+  border: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+  border-radius: var(--vaadin-radius-m, .5rem);
+}
+
+.order-editor__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vaadin-gap-s, .5rem);
 }
 
 .order-editor__row > * {
@@ -492,8 +513,8 @@ vaadin-grid-cell-content:has(.order-board__edit) {
 
 /*
  * The comment is the least used field on the row and it was the one costing a
- * line of every order. Hidden until the row has focus, and the track it sits in
- * goes with it; a row that already carries a comment keeps both, because a
+ * line of every order. Hidden until the row has focus; a row that already
+ * carries a comment keeps it, because a
  * written note that only appears when you happen to be standing on it is a note
  * nobody will read.
  *
@@ -511,9 +532,14 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   display: block;
 }
 
-.order-editor__row:focus-within,
-.order-editor__row--commented {
-  grid-template-columns: minmax(0, 2fr) 5.5rem minmax(0, 2fr) 4.5rem 2.25rem;
+/* Always on a line of its own, under the product and the quantity, at every
+   width. In a column of its own on a wide row it pushed the quantity, the price
+   and the cross sideways the moment it appeared, which with the reveal tied to
+   focus meant the row rearranged itself under the mouse. */
+.order-editor__row:focus-within .order-editor__comment,
+.order-editor__row--commented .order-editor__comment {
+  grid-column: 1 / 3;
+  grid-row: 2;
 }
 
 /* A placeholder holding its column open, not a price. */
@@ -536,30 +562,19 @@ vaadin-grid-cell-content:has(.order-board__edit) {
 }
 
 /*
- * Narrow, which is now every order panel. Two lines per item and no wasted
- * column: the product with its quantity and its remove cross, then the comment
- * with the price at the end of it. Three lines and a price of its own read as a
- * form per item rather than as a list of items.
+ * Narrow, which is now every order panel: tighter columns and less padding,
+ * so the product, its quantity, the price and the cross fit on one line.
  */
 @container (max-width: 34rem) {
   /*
-   * One line per item while the comment is away: product, quantity, price, the
-   * way out. The second line arrives with the comment and takes the price down
-   * with it, which is what leaves the comment the width of the panel.
+   * One line per item: product, quantity, price, the way out. The comment, when
+   * it is there, is a second line under the product and the quantity, as on a
+   * wide row, and nothing on the first line moves for it.
    */
   .order-editor__row {
     grid-template-columns: minmax(0, 1fr) 5.5rem auto 1.75rem;
     column-gap: var(--vaadin-gap-xs, .25rem);
-    /* Two pixels, so the comment reads as its own field rather than as the
-       bottom half of the product above it. */
-    row-gap: 2px;
     align-items: end;
-    padding-block-end: var(--vaadin-gap-s, .5rem);
-  }
-
-  .order-editor__row:focus-within,
-  .order-editor__row--commented {
-    grid-template-columns: minmax(0, 1fr) 5.5rem 1.75rem;
   }
 
   .order-editor__row .order-editor__product {
@@ -585,23 +600,6 @@ vaadin-grid-cell-content:has(.order-board__edit) {
     /* Every field is one input tall now, so the cross belongs on their line
        rather than at the bottom of a cell that is taller than they are. */
     align-self: center;
-  }
-
-  .order-editor__row:focus-within .order-editor__remove,
-  .order-editor__row--commented .order-editor__remove {
-    grid-column: 3;
-  }
-
-  .order-editor__row:focus-within .order-editor__comment,
-  .order-editor__row--commented .order-editor__comment {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .order-editor__row:focus-within .order-editor__price,
-  .order-editor__row--commented .order-editor__price {
-    grid-column: 2 / -1;
-    grid-row: 2;
   }
 
   /* A stepper does not need room for four digits. */
@@ -643,9 +641,11 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   gap: var(--vaadin-gap-m, 1rem);
 }
 
+/* A shade off the form, as the order panel is off the board, so the assistant
+   reads as a panel of its own rather than more of the form. */
 .phone-order__panel {
   gap: var(--vaadin-gap-s, .5rem);
-  background: var(--bakery-raised, var(--vaadin-background-color, #fff));
+  background: var(--bakery-surface-sunken);
 }
 
 .phone-order__panel-header {

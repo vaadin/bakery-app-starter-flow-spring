@@ -51,7 +51,7 @@ com.vaadin.experimental.aiComponents=true
 
 `breadcrumbsComponent` and `switchComponent` both declare `requiresServerRestart`, so flipping them at runtime does nothing useful. They are set in the file from the first commit.
 
-A startup check logs the state of every flag the application depends on and fails fast if a required one is off. The about view prints the same list, so a demo machine never lies about what is enabled.
+A startup check logs the state of every flag the application depends on and fails fast if a required one is off. The diagnostics page prints the same list, so a demo machine never lies about what is enabled.
 
 Each flagged component sits behind a tiny factory (`Switches.create(...)`, `Breadcrumbs.trailFor(...)`) so that a renamed or removed flag is a one file fix and degrades to a themed Checkbox or an anchor trail instead of breaking the build.
 
@@ -76,7 +76,7 @@ and install with `mvn flow:install-dev-cli`, not `mvn vaadin:install-dev-cli`. T
 ### What it can and cannot do
 
 - It compiles with `javax.tools.JavaCompiler` and resolves the classpath through Maven. **Java only.** Kotlin, Groovy and friends are not compiled by the loop.
-- Consequence for epic 14: the Kotlin about view does not hot swap. Editing the `.kt` file needs a normal restart. This is written into that epic and into `CLAUDE.md`, so no agent burns twenty minutes wondering why its Kotlin edit did nothing.
+- Consequence for epic 14: the Kotlin what is running panels, now on the diagnostics page, do not hot swap. Editing the `.kt` file needs a normal restart. This is written into that epic and into `CLAUDE.md`, so no agent burns twenty minutes wondering why its Kotlin edit did nothing.
 - It looks for a JetBrains Runtime in `~/.jdks`, `JAVA_HOME` and `JDK_HOME`. It does not currently look in `~/.vaadin/jdk`, which is where the IDE plugins put it. On a machine where `JAVA_HOME` already points at a JBR there is nothing to do.
 - Structural changes hot swap on a JetBrains Runtime. On a stock JDK they restart instead.
 
@@ -112,7 +112,7 @@ Enabled with `com.vaadin.experimental.copilotExperimentalFeatures=true` for the 
 - The Test Recorder, to bootstrap the TestBench ITs listed in `08-testing.md`, which are then hardened by hand.
 - The All Components view, as the quickest way to check what a 25.3 component looks like in the Aura theme.
 - The Aura theme editor, for the colour modes and accent colours of epic 12.
-- Kotlin support, on the about view of epic 14.
+- Kotlin support, on the what is running panels of epic 14, now part of the diagnostics page.
 
 ## Local commands
 

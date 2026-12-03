@@ -68,7 +68,7 @@ The three things worth knowing up front:
 
 - Open the browser **before** the first `apply`. A CSS push needs a page already connected.
 - Do not batch a translation bundle with a Java edit while iterating: one resource turns a 0.8 second hot swap into a 7 second restart.
-- It compiles Java only. The Kotlin about view is invisible to it and needs a restart.
+- It compiles Java only. The Kotlin panels of the diagnostics page are invisible to it and need a restart.
 
 ## Definition of Done
 

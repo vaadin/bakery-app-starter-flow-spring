@@ -2,7 +2,7 @@
 
 ## Overview
 
-The epic that makes the rest defensible: the test sweep, the translation sweep, the about page in Kotlin, the README, and the demo script.
+The epic that makes the rest defensible: the test sweep, the translation sweep, what is running in Kotlin, the README, and the demo script.
 
 Covers A16, A17, V14.
 
@@ -20,9 +20,11 @@ TestBench: exactly the closed list in `08-testing.md`, bootstrapped with the Cop
 
 `NoHardcodedStringsTest` scans the sources for user visible literals. Both bundles are complete: a key present in one and missing in the other fails the build. Spanish is reviewed by a human, not machine translated and forgotten.
 
-### About page, in Kotlin
+### What is running, in Kotlin
 
-`/about` is the one Kotlin file in the repository, written to exercise the Copilot Kotlin workflow. It lists the Vaadin version, the active profiles, every feature flag with its state, licence presence, AI provider in use, and observability status, each with a link to the view that demonstrates it.
+Moved on 2026-12-03: what is running is the first three panels of the diagnostics page, `/admin/diagnostics`, admin only. The separate page was open to anybody and nothing on it means anything to a customer. The flags panel spans two columns. The Kotlin file is `diagnostics/RunningPanels.kt`, a component without a route that `DiagnosticsView` puts first.
+
+It is the one Kotlin file in the repository, written to exercise the Copilot Kotlin workflow. It lists the Vaadin version, the active profiles, every feature flag with its state, licence presence, AI provider in use, and observability status, each with a link to the view that demonstrates it.
 
 `kotlin-maven-plugin` compiles it. The dev loop CLI compiles Java only, so editing this file requires a restart. That is written into `CLAUDE.md` and into the file's own header comment, because otherwise somebody will spend twenty minutes wondering why their edit did nothing.
 
@@ -47,7 +49,7 @@ The Aura pass from `05-theming.md` finished: palette in both schemes, contrast c
 - [x] No user visible literal outside the bundles
 - [x] Both bundles have the same key set
 
-### AC3: The about page tells the truth
+### AC3: What is running tells the truth
 - [x] It reports version, profiles, flags, the assistant and the observability state accurately
 - [x] It is written in Kotlin and compiles in the normal build
 
@@ -68,6 +70,6 @@ The Aura pass from `05-theming.md` finished: palette in both schemes, contrast c
 | POL-01 | The feature documents | Running the consistency check | Every named test class exists | unit | `SpecConsistencyTest` |
 | POL-02 | The source tree | Scanning for literals | None found | unit | `NoHardcodedStringsTest` |
 | POL-03 | Both bundles | Comparing key sets | Identical | unit | `TranslationCompletenessTest` |
-| POL-04 | The default profile | Opening the about page | Version, profiles and flag states are correct | browserless | `AboutViewBrowserlessTest` |
+| POL-04 | The default profile, signed in as admin | Opening the diagnostics page | Platform, flags and capabilities come first, the flags panel spans two columns, the states are correct, and `/about` is no longer a route | browserless | `RunningPanelsBrowserlessTest` |
 | POL-05 | A clean clone | Following the README | The application runs and the storefront loads | manual | `DEMO.md` checklist |
 | POL-06 | Light and dark | Rendering the main views | Contrast holds in both | testbench | `AuraDarkModeIT` |

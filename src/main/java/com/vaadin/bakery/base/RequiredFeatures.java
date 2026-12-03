@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * The preview features this application is built on, in one place.
  *
- * They were listed twice: once in the about page and once nowhere, which is why
+ * They were listed twice: once in the about page, now part of diagnostics, and once nowhere, which is why
  * nothing checked them at startup. A flag that is off does not break the build
  * and does not throw. It removes a component, and the first sign is a screen
  * that renders half of itself, usually in front of somebody.

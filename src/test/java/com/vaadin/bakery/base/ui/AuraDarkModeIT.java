@@ -99,7 +99,7 @@ class AuraDarkModeIT extends BrowserIT {
     void theMainViewsAreReadableInBothColourSchemes() {
         signIn("admin@bakery.test", "admin");
 
-        for (String route : List.of("/shop", "/orders", "/admin/dashboard", "/about")) {
+        for (String route : List.of("/shop", "/orders", "/admin/dashboard", "/admin/diagnostics")) {
             open(route);
             setScheme("light");
             assertReadable(route + " in light");
@@ -112,7 +112,7 @@ class AuraDarkModeIT extends BrowserIT {
     @BrowserTest
     void darkModeChangesWhatIsPainted() {
         signIn("admin@bakery.test", "admin");
-        open("/about");
+        open("/admin/diagnostics");
 
         setScheme("light");
         var light = (String) script("return getComputedStyle(document.body).backgroundColor;");

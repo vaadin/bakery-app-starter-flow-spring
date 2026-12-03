@@ -24,7 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
  * A preview flag that is off does not break the build and does not throw. It
  * removes a component, and the first sign is a screen missing half of itself in
  * front of somebody. So the flags are checked at startup, named with the file
- * that sets them, and the about page paints the same list from the same source.
+ * that sets them, and the diagnostics page paints the same list from the same source.
  */
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("test")
@@ -80,9 +80,9 @@ class StartupReportTest extends SpringBrowserlessTest {
      * says rather than only what the log said once at boot.
      */
     @Test
-    void turningAFlagOffChangesWhatTheAboutPageReports() {
+    void turningAFlagOffChangesWhatTheDiagnosticsPageReports() {
         signIn();
-        navigate("about", com.vaadin.bakery.base.ui.AboutView.class);
+        navigate("admin/diagnostics", com.vaadin.bakery.diagnostics.DiagnosticsView.class);
         assertFalse(flagTableText().toLowerCase().contains("off"), "everything is on to begin with");
 
         flags().setEnabled("copilotExperimentalFeatures", false);
@@ -90,7 +90,7 @@ class StartupReportTest extends SpringBrowserlessTest {
         // operation, so the view is not rebuilt and reads its old answer. The
         // row is in specs/FEEDBACK-PLATFORM.md.
         navigate("hours", com.vaadin.bakery.base.ui.OpeningHoursView.class);
-        navigate("about", com.vaadin.bakery.base.ui.AboutView.class);
+        navigate("admin/diagnostics", com.vaadin.bakery.diagnostics.DiagnosticsView.class);
 
         assertTrue(flagTableText().toLowerCase().contains("off"), "and the page says so: " + flagTableText());
     }
@@ -101,7 +101,7 @@ class StartupReportTest extends SpringBrowserlessTest {
                 .map(table -> table.getElement().getTextRecursively())
                 .filter(text -> text.contains("copilotExperimentalFeatures"))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("the about page has no flag table"));
+                .orElseThrow(() -> new AssertionError("the diagnostics page has no flag table"));
     }
 
     private void signIn() {

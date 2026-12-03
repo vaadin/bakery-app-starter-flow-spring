@@ -1,0 +1,5 @@
+/* The page takes the width it is given: its panels read better wide than boxed
+   into 72rem with the rest of the row empty. */
+.hours-view {
+  width: 100%;
+}

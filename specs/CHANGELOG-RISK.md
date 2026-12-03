@@ -18,7 +18,7 @@ Everything in this application that depends on an API that is preview, experimen
 | Observability Kit | 5.0.0-beta1, versioned on its own | 25.4.0-rc1, versioned with the platform. `ComponentResolver` removed | Epic 13 | Property names under `vaadin.observability`, endpoint paths |
 | browserless test | 1.2.0-beta1, versioned on its own | 25.4.0-rc1, versioned with the platform. Kotlin extension functions removed, `UploadTester` semantics changed | Every browserless test | Never hand pin. Let the BOM manage it |
 | Dev loop CLI | `install-dev-cli` hidden by `vaadin-maven-plugin`, `flow-maven-plugin` workaround | `install-dev-cli` is a `vaadin-maven-plugin` goal again | Tooling | Nothing once epic 17 removes the workaround |
-| Dev loop CLI, Kotlin | Compiles Java only | Rechecked in epic 17 | Epic 14 about view | Whether Kotlin support arrived |
+| Dev loop CLI, Kotlin | Compiles Java only | Rechecked in epic 17 | Epic 14 diagnostics panels, `RunningPanels.kt` | Whether Kotlin support arrived |
 | `bindChildren` on a container | Present and working | Unchanged | Every list rendering | Nothing |
 | `Crud` and `Dashboard` | Stable commercial components | Unchanged | Feature 15 | Nothing |
 | Dev loop CLI, JBR discovery | Does not search `~/.vaadin/jdk` | Rechecked in epic 17 | Tooling | Whether `~/.vaadin/jdk` was added |

@@ -319,7 +319,7 @@ public class DashboardView extends VerticalLayout {
         // properties instead, and those follow the colour scheme.
         configuration.getChart().setStyledMode(true);
         // The panel already carries the heading, and the attribution belongs on
-        // the about page rather than under every panel.
+        // the diagnostics page rather than under every panel.
         configuration.setTitle("");
         configuration.disableCredits();
         return chart;

@@ -70,7 +70,7 @@
 }
 
 /* A table fills its column and no more. Without this a single long word takes
-   the table past the panel's edge: "breadcrumbsComponent" on the about page put
+   the table past the panel's edge: "breadcrumbsComponent" on the about page, now diagnostics, put
    it 9 pixels out. Row headers only, because that is where the unbreakable
    identifiers are, and allowing it everywhere let a column narrow until the
    word "State" broke across two lines. */

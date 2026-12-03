@@ -113,7 +113,7 @@ public class AssistantConfiguration {
         }
     }
 
-    /** What the about page and every assistant panel ask before offering one. */
+    /** What the diagnostics page and every assistant panel ask before offering one. */
     public record AssistantStatus(String name, Supplier<LlmProvider> perOrchestrator, Reason reason) {
 
         public boolean isAvailable() {

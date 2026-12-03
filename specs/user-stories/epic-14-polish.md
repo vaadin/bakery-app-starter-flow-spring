@@ -43,11 +43,11 @@
 
 **Tasks:**
 - [x] `kotlin-maven-plugin` for one source file
-- [ ] `/about` listing version, profiles, flags, licence, AI provider and observability, each linking to its demo view
+- [ ] `/about`, now the first panels of `/admin/diagnostics`, listing version, profiles, flags, licence, AI provider and observability, each linking to its demo view
 - [x] Header comment and a `CLAUDE.md` note that the dev loop does not hot swap Kotlin
 
 **25.3 APIs:** Copilot Kotlin support, exercised while writing it.
-**Verified by:** `AboutViewBrowserlessTest`
+**Verified by:** `RunningPanelsBrowserlessTest`
 
 ---
 
@@ -81,7 +81,7 @@
 - The TestBench list is closed and empty. Nothing was recorded with the Copilot Test Recorder, and there is no `it` profile to run it under.
 - Multi user coverage exists for the kitchen board. The conversation half is missing because the conversation is not live.
 - The Spanish was never reviewed by a human.
-- The about page rows do not link to the view that demonstrates them.
+- The what is running rows do not link to the view that demonstrates them.
 - Contrast, motion and axe were never checked: `prefers-reduced-motion` appears in one stylesheet, and no view has had an accessibility pass.
 - Nobody has cloned this fresh and walked `DEMO.md` end to end.
 

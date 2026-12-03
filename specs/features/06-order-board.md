@@ -28,15 +28,15 @@ Covers B1, B6, B9, A9, A10, K4.
 
 Expanding a row opens a band underneath it. This is the quick answer, for the question "what is in this one", asked while keeping an eye on the rest of the queue.
 
-- The band never sits flush against the left edge with the rest of the row empty. Its content is held in a comfortable reading column, centred across the width of the row.
+- The band never sits flush against the left edge with the rest of the row empty. Its boxes share the whole width of the row, as many to a line as fit at their minimum width, so an order of two lines has four wide boxes rather than four narrow ones and an empty half.
 - The items are the point, so they are the largest thing in the band: each one a tile carrying its quantity as the prominent figure, the product beneath it, and any comment on that line beneath that. Somebody glancing at the band should read the quantities before they read anything else.
-- The tiles reflow according to **how wide the table is, not how wide the window is**. Narrowing the table, or opening the order panel beside it, changes how many tiles sit on a row even though the browser window never changed.
+- The tiles reflow according to **how wide the table is, not how wide the window is**. Narrowing the table changes how many tiles sit on a row even though the browser window never changed.
 - Allergens follow as one line of chips, and the last two things that happened to the order follow as a short timeline.
 - Expanding a row leaves the selection exactly as it was, and selecting a row does not expand it. A baker can read one order while a different one is selected for a bulk action.
 
 ### Opening an order
 
-Opening an order reveals a panel beside the list, and over it when there is not enough room for both. The list stays on screen and keeps its place.
+Opening an order lays a panel over the right of the list, on a background a shade off the page so it reads as a sheet on top of the queue. The list keeps its full width underneath, stays on screen and keeps its place.
 
 - The address carries the order's reference while the panel is open, so the order can be linked to and the link shared. Following such a link arrives at the list with that order already open, not at a bare page.
 - Closing the panel returns to the plain list. Pressing Escape, clicking outside the panel, and the panel's own close control all do it.
@@ -64,7 +64,7 @@ An order reaches the bakery two ways, and one of them has three doors. The appli
 
 ### The panel's width
 
-The detail panel is a fixed 26rem, the width of a phone, with the master expanded beside it. Not a share of the window: the panel holds one order and a column that grows with the monitor holds the same order in a wider column, which is how a form of five fields ends up with a hundred millimetres of nothing down its right side. What the extra width is worth goes to the list, which has seven columns.
+The detail panel is a fixed 32rem, always an overlay over the master (`setForceOverlay`), with the master expanded to the full width underneath. Not a share of the window: the panel holds one order and a column that grows with the monitor holds the same order in a wider column, which is how a form of five fields ends up with a hundred millimetres of nothing down its right side. What the extra width is worth goes to the list, which has seven columns.
 
 ## Edge cases
 
@@ -98,7 +98,7 @@ The detail panel is a fixed 26rem, the width of a phone, with the master expande
 - [x] Selecting a row does not open its details
 
 ### AC4: The details band reads well
-- [x] The band's content is centred across the row rather than flush left
+- [x] The band's boxes fill the width of the row rather than gathering on the left
 - [x] Each item appears as a tile whose quantity is its most prominent element
 - [x] Narrowing the table reflows the tiles, with the browser window unchanged
 - [x] Allergens and the last two history entries are both present
@@ -137,9 +137,10 @@ The detail panel is a fixed 26rem, the width of a phone, with the master expande
 - AC1 is the weakest covered part of this epic. The board is tested for sorting, for search by name and by reference, and nothing yet asserts the date grouping, the sticky group heading, the today and later default with its toggle to the past, or search by phone and by email.
 - Selecting a row not opening its details is untested. The other direction, expanding not changing the selection, is.
 - The band's allergens and its last two history entries are not asserted. The tiles and their quantities are.
-- The band's centring and its reflow are now measured by `OrderDetailsBandIT`, which is the only place they can be: the tiles answer to the width of the table through a container query, and opening the order panel narrows the table while the browser window never moves.
+- The band's centring and its reflow are now measured by `OrderDetailsBandIT`, which is the only place they can be: the tiles answer to the width of the table through a container query, and the table can narrow while the browser window never moves. The order panel opened over the board from the 25.4 migration on, so the test narrows the grid itself.
 - An order placed by a customer being recorded as an online order is not asserted anywhere. The counter and the telephone both are, which makes this the only channel taken on trust.
 - Keyboard operability of the column menu, the panel and the editor is unproven. Browserless cannot press Tab, so this needs either a browser test or removing the claim.
+- Escape does not close the order panel when it was opened with a click on the edit column. Known, not worked around, kept to be tested again on every new version. The layout moves focus to the first tabbable element of the panel, which is the overflow button of the breadcrumbs while they still measure zero pixels; a moment later the breadcrumbs fit and hide that button with focus in it, focus falls to `body`, the board behind is `inert`, and `detail-escape-press` never fires. The click outside and the Close button still close it. The catalogue product panel, which does not start with breadcrumbs, closes with Escape; the counter order assistant was not tried, and the kitchen summary listens for no Escape at all. To test it: open `/orders`, click the pencil of any row, press Escape; it is fixed when the panel closes. Reported as https://github.com/vaadin/web-components/issues/13577, same on 25.3.7.
 
 ## Changed by the second polish pass
 
@@ -162,7 +163,7 @@ The board's shape moved in `16-polish-02.md`, which is where the reasons are. Wh
 | BOARD-10 | The column menu | Opening it | Every column is listed with its current state, and toggling one changes the table | browserless | `ColumnVisibilityBrowserlessTest` |
 | BOARD-11 | A table showing one column | Turning that column off | Refused, the table keeps a column | browserless | `ColumnVisibilityBrowserlessTest` |
 | BOARD-12 | An expanded row | Reading the band | One tile per line, each carrying its quantity, plus allergens and the last two history entries | browserless | `OrderBoardBrowserlessTest` |
-| BOARD-13 | An expanded row in a wide table | Opening the order panel so the table narrows | The tiles reflow, with the browser window unchanged | testbench | `OrderDetailsBandIT` |
+| BOARD-13 | An expanded row in a wide table | Narrowing the table to under half its width | The tiles reflow, with the browser window unchanged | testbench | `OrderDetailsBandIT` |
 | BOARD-14 | The list | Opening an order | The list is still on screen and the address carries the reference | browserless | `OrderPanelBrowserlessTest` |
 | BOARD-15 | An address naming an order | Following it directly | The list is shown with that order already open | browserless | `OrderPanelBrowserlessTest` |
 | BOARD-16 | An open order panel | Pressing Escape | The panel closes and the address returns to the list | browserless | `OrderPanelBrowserlessTest` |

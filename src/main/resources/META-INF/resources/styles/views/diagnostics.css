@@ -18,6 +18,18 @@
   align-items: stretch;
 }
 
+/* What this machine can do: one badge and its name per line. */
+.diagnostics__capabilities {
+  display: grid;
+  gap: var(--vaadin-gap-s, .5rem);
+}
+
+.diagnostics__capability {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
 .diagnostics__row {
   display: flex;
   justify-content: space-between;

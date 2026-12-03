@@ -1,5 +1,6 @@
 package com.vaadin.bakery.diagnostics;
 
+import com.vaadin.bakery.assistant.AssistantConfiguration.AssistantStatus;
 import com.vaadin.bakery.ordering.OrderQueryCounter;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.base.i18n.Translations;
@@ -20,6 +21,7 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import java.time.Duration;
 import java.time.Instant;
+import org.springframework.core.env.Environment;
 
 /**
  * What the platform is doing, from inside.
@@ -54,13 +56,15 @@ public class DiagnosticsView extends VerticalLayout {
     private final PlatformEventRecorder recorder;
     private final OrderQueryCounter orderCounter;
     private final ObservabilityStatus kit;
+    private final RunningPanels running;
     private final Div panels = new Div();
 
     public DiagnosticsView(PlatformEventRecorder recorder, OrderQueryCounter orderCounter,
-            ObservabilityStatus kit) {
+            ObservabilityStatus kit, Environment environment, AssistantStatus assistant) {
         this.recorder = recorder;
         this.orderCounter = orderCounter;
         this.kit = kit;
+        this.running = new RunningPanels(environment, assistant);
         addClassName("diagnostics");
 
         panels.addClassName("diagnostics__panels");
@@ -120,6 +124,10 @@ public class DiagnosticsView extends VerticalLayout {
 
     private void render(java.util.Locale locale) {
         panels.removeAll();
+        // What is running comes first: when a demo behaves strangely, the
+        // version, the flags and the assistant answer most questions before
+        // any counter does.
+        running.build(this, locale).forEach(panels::add);
         panels.add(panel(getTranslation(locale, "diagnostics.locks"),
                 row(getTranslation(locale, "diagnostics.locks.requested"), recorder.lockRequests()),
                 row(getTranslation(locale, "diagnostics.locks.acquired"), recorder.lockAcquisitions()),

@@ -198,12 +198,12 @@ public class PhoneOrderView extends MasterDetailLayout {
         channel.addClassName("phone-order__channel");
 
         Translations.bind(whatTheySaid, whatTheySaid::setLabel, "assistant.whatTheySaid");
-        // One line that grows to eight as they talk, rather than a fixed block
-        // of eight that is empty most of the time. An explicit height would
-        // defeat the growing, so there is none.
+        // Four lines to start with, so it reads as the place to paste a
+        // message rather than a one line field, and it grows to twelve as they
+        // talk. An explicit height would defeat the growing, so there is none.
         whatTheySaid.setWidthFull();
-        whatTheySaid.setMinRows(1);
-        whatTheySaid.setMaxRows(8);
+        whatTheySaid.setMinRows(4);
+        whatTheySaid.setMaxRows(12);
         Translations.bind(whatTheySaid, whatTheySaid::setPlaceholder, "assistant.whatTheySaid.placeholder");
         // Spoken rather than typed, while the customer talks. The assistant
         // reads the same text whichever way it arrived.
@@ -302,7 +302,7 @@ public class PhoneOrderView extends MasterDetailLayout {
     }
 
     /** What the assistant gets when it is beside the form rather than over it. */
-    private static final String ASSISTANT_WIDTH = "24rem";
+    private static final String ASSISTANT_WIDTH = "32rem";
 
     /** Package private: a test opens and closes it without a mouse. */
     void openAssistant() {
@@ -330,7 +330,7 @@ public class PhoneOrderView extends MasterDetailLayout {
      * the input, the photograph is the other input, and one button sends
      * whichever of them is filled.
      *
-     * The provider is not named here any more. It is on the about page, which
+     * The provider is not named here any more. It is on the diagnostics page, which
      * is where a reader looks for what the build is made of, and a badge over
      * every assistant repeated it without ever being the answer to a question
      * somebody had while taking an order.

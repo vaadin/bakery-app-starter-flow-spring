@@ -39,7 +39,7 @@ Every item was reproduced in the browser before it was changed, and every one wa
 - The allergen chips are the platform's `Badge`, which both themes style.
 - The internal note has the same air above and below it as the blocks around it.
 - Confirmed and Cancelled are told apart by hue and, on the board's chips, by a line through the cancelled word: a second cue that survives any theme, either colour scheme and a reader who cannot separate two greys.
-- A line's comment appears when the row has focus and stays hidden otherwise. A line that already carries a comment shows it always, because a note that only appears when you stand on it is a note nobody reads.
+- A line's comment appears when the row has focus and stays hidden otherwise. A line that already carries a comment shows it always, because a note that only appears when you stand on it is a note nobody reads. Wherever it shows, it is a line of its own under the product and the quantity, at every width, so nothing on the item's line moves when it appears: as a fifth column on a wide row it pushed the quantity, the price and the cross sideways, and the − and + of the quantity do not keep focus in the row, so a click on them made the row rearrange itself under the mouse. Each item is a card, a thin border round the product, the quantity, the price, the cross and the comment, with the comment a few pixels under its product and the next card a gap further, so a comment reads as part of its own item rather than as the top of the next one.
 
 ### Conversation
 

@@ -20,7 +20,7 @@ The facts below were checked against the 25.4.0-rc1 artifacts on Maven Central, 
 | Node.js | 24 | 26 | Downloaded into `~/.vaadin` when the installed one is older. The Dockerfile already installs `libatomic1`, which the Node build needs on a slim image |
 | browserless test | 1.2.0-beta1, versioned on its own | 25.4.0-rc1, versioned with the platform | Still managed by the BOM, still never hand pinned |
 | Observability Kit | 5.0.0-beta1 | 25.4.0-rc1 | `observability.kit.starter.version` in the BOM |
-| Kotlin | 2.1.20 | Unchanged unless the Copilot Kotlin editing of 25.4 asks for a newer compiler. Checked when the about view is first edited through Copilot, not guessed | |
+| Kotlin | 2.1.20 | Unchanged unless the Copilot Kotlin editing of 25.4 asks for a newer compiler. Checked when the Kotlin panels of the diagnostics page are first edited through Copilot, not guessed | |
 
 The `vaadin-prereleases` repository stays, because rc1 is a prerelease and the AI and PDF artifacts are resolved through it during the transition.
 
@@ -136,7 +136,7 @@ Every open workaround is retested on rc1. A workaround that 25.4 makes unnecessa
 | Hibernate Validator messages are English | `ValidationMessages.properties` | Retest |
 | `DownloadHandler` runs unlocked | `billing/ui/InvoiceListView.java` | Retest |
 | Stale service worker | manual clearing | Retest with the redesigned offline page |
-| Dev loop compiles Java only, Kotlin needs a restart | `AboutView.kt` | Retest, and the timing table in `10-dev-loop.md` is measured again |
+| Dev loop compiles Java only, Kotlin needs a restart | `RunningPanels.kt` | Retest, and the timing table in `10-dev-loop.md` is measured again |
 | Dev loop compiles without `-parameters` | `./mvnw clean verify` after a session | Retest |
 | Dev loop does not find the JBR under `~/.vaadin/jdk` | Tooling | Retest |
 | A new bean hot swaps as stable but is not registered | Restart | Retest |
@@ -146,7 +146,7 @@ Every open workaround is retested on rc1. A workaround that 25.4 makes unnecessa
 
 - The version string moves in `CLAUDE.md` (stack table), `README.md`, `REPORT.md` and `DEMO.md`. Comments that say "in 25.3" about behaviour that 25.4 still has stay true and are left alone. Comments that point at a `FEEDBACK-25.3.md` row stay, because the row is still where the finding lives.
 - Agent instructions that pin documentation queries to `vaadin_version: "25.3"`, in `CLAUDE.md` and `.claude/commands/story/implement.md`, move to `"25.4"`.
-- The application keeps its name, Bakery 25.3. It is the name of the hackathon this was built for, not a version claim, and the about view reads the real version from `Version.getFullVersion()`.
+- The application keeps its name, Bakery 25.3. It is the name of the hackathon this was built for, not a version claim, and the diagnostics page reads the real version from `Version.getFullVersion()`.
 - The dev loop skill files under `.agents/skills/vaadin-devloop/` and `.claude/skills/vaadin-devloop/` are written by the install goal. They are regenerated with the 25.4 install rather than edited by hand.
 
 ## Edge cases

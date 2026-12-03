@@ -180,7 +180,7 @@ These are the acceptance tests, written in the language of the actor. Each one i
 | A14 | Open a diagnostics view showing session lock contention, RPC traffic and data provider queries |
 | A15 | Read Prometheus metrics, Interaction Insights, UI state size, per view JDBC and Web Vitals |
 | A16 | Switch between light and dark, and between Lumo and Aura |
-| A17 | Open an about page listing the running version and every enabled 25.3 feature |
+| A17 | Open a page listing the running version and every enabled 25.3 feature: the about page, merged into the diagnostics page on 2026-12-03 |
 
 ## Glossary
 
@@ -240,7 +240,7 @@ Every feature lands in exactly one epic. If an epic is cut, this table says what
 | `UI.getLastUpdateSentTimestamp`, undelivered invocation warnings | 13 |
 | Observability Kit 5, Interaction Insights, UI state size, per view JDBC, Web Vitals | 13 |
 | Browserless multi user and multi window testing | 14 |
-| Copilot Kotlin support | 14, the about view is written in Kotlin |
+| Copilot Kotlin support | 14, the what is running panels of the diagnostics page are written in Kotlin |
 | Copilot Test Recorder, FormLayout editor, All Components view | 14, documented in the demo script |
 
 What of that list did not land, as of this pass:
@@ -322,5 +322,5 @@ The application moved to 25.4.0-rc1 in phase 3. The same rule as for 25.3: every
 | HTTP range requests on download handlers | Not needed. The largest download is an invoice CSV |
 | Charts `ChartFunction` formatters | Not needed. The dashboard sets no formatter. If `strict` is ever taken, this is where a formatter would go |
 | LangChain4j provider | Out, as in 25.3: one provider, the real one |
-| Copilot: Kotlin view editing, browserless test generation, Component Gallery, optimistic updates | Documented in the demo script, as the 25.3 Copilot features are. The about view is still the Kotlin file that Kotlin editing is tried on |
+| Copilot: Kotlin view editing, browserless test generation, Component Gallery, optimistic updates | Documented in the demo script, as the 25.3 Copilot features are. `RunningPanels.kt`, the what is running panels of the diagnostics page, is still the Kotlin file that Kotlin editing is tried on |
 | Quarkus extension and CDI add on in the Flow repository, Java module path support, Hilla generator in Java | Out. A Spring Boot application with Flow views only |

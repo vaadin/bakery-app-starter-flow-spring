@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 /**
  * What this machine can actually do, said once at startup.
  *
- * The about page answers the same question and answers it better, but somebody
+ * The diagnostics page answers the same question and answers it better, but somebody
  * has to already suspect something to open it. This is the line in the log that
  * a person reads when a screen looks wrong and they have not thought of the
  * flags yet.
@@ -55,7 +55,7 @@ public class StartupReport implements VaadinServiceInitListener {
         }
     }
 
-    /** The ones that are off, which is what the about page paints red. */
+    /** The ones that are off, which is what the diagnostics page paints red. */
     public static List<RequiredFeatures.Feature> missing(FeatureFlags flags) {
         return RequiredFeatures.ALL.stream()
                 .filter(feature -> !flags.isEnabled(feature.id()))

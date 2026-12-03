@@ -65,7 +65,7 @@
 
 **Tasks:**
 - [x] Paste and parse filler using regular expressions and the shared product matcher
-- [ ] Say on the about page which provider is answering
+- [ ] Say on the diagnostics page which provider is answering
 - [x] Every AI test green against the mock with no network
 
 **Verified by:** `AiFallbackBrowserlessTest`
@@ -78,7 +78,7 @@
 - US-12.2 and US-12.4 are not started. `FormAIController`, `GridAIController` and `ChartAIController` are all commercial, `vaadin-ai-extensions-flow` is a dependency that nothing imports, and the field markers, source tracking, confidence and per turn session context come with them.
 - `ToolException` and `setBackgroundExecution(true)` are unused.
 - Off topic prompts are recognised and rejected. Postponing an over budget one is not built.
-- The about page names the provider that is answering. It does not say why an assistant is absent, because none of the commercial ones was ever shown.
+- The diagnostics page names the provider that is answering. It does not say why an assistant is absent, because none of the commercial ones was ever shown.
 
 ## Definition of Done
 

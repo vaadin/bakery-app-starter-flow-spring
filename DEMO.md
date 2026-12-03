@@ -2,7 +2,7 @@
 
 Two walks: five minutes for a room that wants to see 25.3, fifteen for a room that wants to see the application. Everything except the assistant works on a laptop with no key and no network. The assistant needs both, and there is nothing standing in for it: where it is off, the screen says so in red, which is itself worth showing.
 
-Before you start: `./mvnw`, then open `/about`. It tells you what this machine can actually do, and it takes five seconds to read.
+Before you start: `./mvnw`, sign in as admin, then open `/admin/diagnostics`. It tells you what this machine can actually do, and it takes five seconds to read.
 
 ## Five minutes
 
@@ -39,7 +39,7 @@ Everything above, plus:
 | Symptom | What to do |
 | --- | --- |
 | The assistant panel is red | It is off, and the panel says which switch: the `ai` profile, or the key. Start it with `./mvnw -Pai` from a shell that has exported `OPENAI_API_KEY` |
-| A commercial component refuses | This build expects a Vaadin Pro subscription and has no fallbacks by design. `/about` says what the machine is missing |
+| A commercial component refuses | This build expects a Vaadin Pro subscription and has no fallbacks by design. `/admin/diagnostics` says what the machine is missing |
 | The kitchen board is empty | The dataset shifts by whole weeks, so a demo late in the week can be quiet. `DemoDataShifter` already nudges a few of today's orders, but you can confirm one from `/orders` |
 | Metrics are not there | They need `-Pobservability` and `docker compose up -d`. The diagnostics view works without either |
 | Nothing is styled | Check that `/styles.css` and `/styles/base/layout.css` both return 200. This bit us once, and it is written up in `specs/FEEDBACK-25.3.md` |

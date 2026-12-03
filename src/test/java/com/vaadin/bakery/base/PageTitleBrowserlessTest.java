@@ -3,7 +3,6 @@ package com.vaadin.bakery.base;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.vaadin.bakery.Application;
-import com.vaadin.bakery.base.ui.AboutView;
 import com.vaadin.bakery.ordering.ui.CartView;
 import com.vaadin.bakery.ordering.ui.CheckoutSlotView;
 import com.vaadin.browserless.SpringBrowserlessTest;
@@ -43,8 +42,5 @@ class PageTitleBrowserlessTest extends SpringBrowserlessTest {
 
         navigate(CheckoutSlotView.class);
         assertEquals("Pickup", title(), "not the application name, the step's own");
-
-        navigate(AboutView.class);
-        assertEquals("About", title());
     }
 }

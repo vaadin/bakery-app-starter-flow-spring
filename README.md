@@ -20,7 +20,7 @@ A bakery that sells online and runs its counter. Visitors browse a catalogue and
 
 Sign in with `admin@bakery.test` / `admin`, `baker@bakery.test` / `baker` or `barista@bakery.test` / `barista`. They are demo credentials and they are in the source, on purpose.
 
-The default build needs no commercial licence and no OpenAI key. Open `/about` to see exactly what is running on the machine in front of you.
+The default build needs no commercial licence and no OpenAI key. Sign in as admin and open `/admin/diagnostics` to see exactly what is running on the machine in front of you.
 
 | Profile | What it adds |
 | --- | --- |
@@ -37,7 +37,7 @@ export OPENAI_API_KEY=...
 ./mvnw -Pai
 ```
 
-The about page names the provider that is answering, so a demo never has to guess what it is talking to. The one test that really calls OpenAI is excluded by default:
+The diagnostics page names the provider that is answering, so a demo never has to guess what it is talking to. The one test that really calls OpenAI is excluded by default:
 
 ```
 ./mvnw test -Pai -Dtest=LiveAssistantTest -Dsurefire.excludedGroups=
@@ -119,8 +119,7 @@ What each row answers, and where the metric names came from, is in `specs/07-obs
 | `/orders` | Hidden columns that genuinely cost nothing, row details independent of selection, translated grid i18n |
 | `/kitchen` | One shared signal, every screen in the kitchen |
 | `/orders/new` | A counter order filled from what the customer said, or from a photograph of a scribbled note. With no key the form is still a form and an order taken by hand still lands |
-| `/admin/diagnostics` | Session locks, RPC traffic and data provider queries, from the service event bus. No licence and no backend needed |
-| `/about` | Version, profiles, flags, and which assistant is answering |
+| `/admin/diagnostics` | What is running first: version, profiles, flags and which assistant is answering. Then session locks, RPC traffic and data provider queries, from the service event bus. No licence and no backend needed |
 
 ## The specifications
 

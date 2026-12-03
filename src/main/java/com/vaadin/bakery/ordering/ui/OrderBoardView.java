@@ -223,13 +223,16 @@ public class OrderBoardView extends MasterDetailLayout {
         var master = new Div(toolbar(), grid);
         master.addClassName("order-board__master");
         setMaster(master);
-        // A phone's width, fixed, so the panel looks the same on every screen
-        // and the editor inside it has one shape to be right in rather than a
-        // range. The master takes the slack: with neither side expanding, the
-        // layout leaves the difference belonging to nobody, which on a 1428px
-        // window was 180 pixels of blank panel to the right of the scrollbar.
+        // A fixed width, so the panel looks the same on every screen and the
+        // editor inside it has one shape to be right in rather than a range.
+        // The master takes the slack: with neither side expanding, the layout
+        // leaves the difference belonging to nobody, which on a 1428px window
+        // was 180 pixels of blank panel to the right of the scrollbar.
         setDetailSize(DEFAULT_DETAIL_SIZE);
         setExpandMaster(true);
+        // Always over the board rather than beside it: the queue keeps its
+        // full width, and the panel reads as a sheet laid on top of it.
+        setForceOverlay(true);
         setOverlayContainment(MasterDetailLayout.OverlayContainment.LAYOUT);
 
         // Escape and a click outside are the two ways everybody already knows.
@@ -245,7 +248,7 @@ public class OrderBoardView extends MasterDetailLayout {
     }
 
     /** The panel width the board hands out unless a panel asks for more. */
-    private static final String DEFAULT_DETAIL_SIZE = "26rem";
+    private static final String DEFAULT_DETAIL_SIZE = "32rem";
 
     /**
      * Widens the panel area for a panel that needs it, and

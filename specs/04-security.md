@@ -20,7 +20,6 @@ Staff authenticate with email and password. Customers never authenticate: they h
 | `/cart`, `/checkout/**` | `@AnonymousAllowed` |
 | `/track/{reference}` | `@AnonymousAllowed`, guarded by the reference itself |
 | `/login` | `@AnonymousAllowed` |
-| `/about` | `@AnonymousAllowed` |
 | `/orders/**` | `@RolesAllowed({ADMIN, BARISTA, BAKER})` |
 | `/kitchen` | `@RolesAllowed({ADMIN, BAKER})` |
 | `/admin/products/**`, `/admin/categories`, `/admin/locations`, `/admin/closures` | `@RolesAllowed({ADMIN})` |

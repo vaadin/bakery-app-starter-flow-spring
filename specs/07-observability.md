@@ -79,7 +79,7 @@ Four rows and twenty three panels. Every panel is built from a metric this appli
 
 Two details the queries had to get right, and both are the kind of thing that makes a dashboard look broken. A Micrometer summary arrives as `_count`, `_sum` and `_max`, so an average is `rate(sum) / rate(count)` and the worst case is the `_max` gauge, never an average of averages. And every route grouped query excludes `route=""`, which is the series for requests belonging to no view: left in, it draws a line labelled "Value" in the legend of every panel and means nothing.
 
-Without a licence the kit degrades to no telemetry rather than a startup failure, and the about view says so.
+Without a licence the kit degrades to no telemetry rather than a startup failure, and the diagnostics page says so.
 
 ## What we want the metrics to prove
 

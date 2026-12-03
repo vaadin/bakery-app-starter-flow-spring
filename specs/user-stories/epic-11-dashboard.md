@@ -33,7 +33,7 @@
 **Tasks:**
 - [ ] Charts under the `commercial` profile
 - [x] Table with CSS bars and `ProgressBar` theme neutral variants, which is what the panels draw today
-- [ ] Both paths tested against the same numbers, and named on the about page
+- [ ] Both paths tested against the same numbers, and named on the diagnostics page
 
 **Verified by:** `DashboardFallbackBrowserlessTest`, `ChartsRenderIT`
 
