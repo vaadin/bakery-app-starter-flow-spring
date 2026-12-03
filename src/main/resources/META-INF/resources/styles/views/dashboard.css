@@ -10,6 +10,28 @@
      content is two lines, as tall as a chart panel and left a hand's width of
      nothing under it. The charts set their own height and no longer need it. */
   --vaadin-dashboard-row-min-height: 0;
+  /* The dashboard pads itself by default, which set every card a step in from
+     the title and the range above it. The page already has its padding. */
+  --vaadin-dashboard-padding: 0;
+  --vaadin-dashboard-gap: var(--vaadin-gap-m, 1rem);
+}
+
+/* The title is padded and the content was not, so the numbers and the edges of
+   the charts sat on the card's border. The content gets the title's inset. */
+.dashboard__panels vaadin-dashboard-widget::part(content) {
+  padding: 0 var(--vaadin-gap-m, .75rem) var(--vaadin-gap-m, .75rem);
+}
+
+.dashboard__panels .dashboard__banner-widget::part(content) {
+  padding: 0;
+}
+
+/* A row is as tall as its tallest card, a chart, so the period's numbers had a
+   card of empty space under them. They sit in the middle of it instead. */
+.dashboard__panels vaadin-dashboard-widget > .dashboard__counters {
+  height: 100%;
+  align-content: center;
+  justify-content: space-around;
 }
 
 /* Four numbers in one widget. They wrap instead of shrinking, because half a
@@ -43,6 +65,26 @@
   width: 100%;
   height: 100%;
   min-height: 14rem;
+  /*
+   * The bakery's own colours rather than the charts' default blue and teal:
+   * the accent first, then crust, cocoa, sage, berry and slate, warm enough to
+   * belong to the page and far enough apart to tell six order states apart.
+   * light-dark() because styled mode follows the colour scheme.
+   */
+  --vaadin-charts-color-0: light-dark(#b4541f, #f0a06a);
+  --vaadin-charts-color-1: light-dark(#d9962b, #f2c46b);
+  --vaadin-charts-color-2: light-dark(#6b3f26, #c9a08a);
+  --vaadin-charts-color-3: light-dark(#5f8a52, #a9c99a);
+  --vaadin-charts-color-4: light-dark(#a33d58, #e591a6);
+  --vaadin-charts-color-5: light-dark(#4f6b84, #a7bfd4);
+  --vaadin-charts-color-6: light-dark(#c9a66b, #e6cfa0);
+  --vaadin-charts-color-7: light-dark(#6d4c7d, #c4a8d4);
+  --vaadin-charts-color-8: light-dark(#8a8a3c, #cfcf8a);
+  --vaadin-charts-color-9: light-dark(#3f7f7a, #93c9c4);
+}
+
+.dashboard__chart--tall {
+  min-height: 24rem;
 }
 
 @media (max-width: 30rem) {

@@ -1,5 +1,13 @@
-.checkout-view {
-  max-width: 46rem;
+/*
+ * The steps sit in the basket's column: the same width and the same centre, so
+ * going from the basket to the first step moves nothing on the page. They used
+ * to be a 46rem column on the left, under a basket centred in 60rem.
+ */
+.checkout-view > * {
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+  box-sizing: border-box;
 }
 
 .checkout-view__steps {

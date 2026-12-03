@@ -279,6 +279,10 @@ public class DashboardView extends VerticalLayout {
             return emptyState(locale);
         }
         var chart = chart(ChartType.BAR);
+        // Ten bars need the room of ten bars: at the height of the other
+        // charts they came out as hairlines with their labels on top of each
+        // other.
+        chart.addClassName("dashboard__chart--tall");
         var configuration = chart.getConfiguration();
 
         var names = new XAxis();

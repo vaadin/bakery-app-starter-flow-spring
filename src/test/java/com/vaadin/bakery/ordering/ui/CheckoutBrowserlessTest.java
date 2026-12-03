@@ -116,6 +116,21 @@ class CheckoutBrowserlessTest extends SpringBrowserlessTest {
                 .booked();
     }
 
+    /**
+     * CHK-11. A customer arriving at an empty contact step meets an empty form,
+     * not four red messages: the step asks whether it could continue in order
+     * to enable Continue, and that question must not answer on the fields.
+     */
+    @Test
+    void anEmptyContactStepShowsNoErrorsUntilContinue() {
+        navigate(CheckoutContactView.class);
+
+        assertFalse(find(TextField.class).withLabel("First name").single().isInvalid(), "first name");
+        assertFalse(find(TextField.class).withLabel("Last name").single().isInvalid(), "last name");
+        assertFalse(find(EmailField.class).single().isInvalid(), "email");
+        assertFalse(find(TextField.class).withLabel("Phone").single().isInvalid(), "phone");
+    }
+
     @Test
     void aHalfFilledContactStepIsAllowedToLeave() {
         navigate(CheckoutContactView.class);

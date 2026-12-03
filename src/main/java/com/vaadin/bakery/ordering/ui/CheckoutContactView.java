@@ -117,7 +117,12 @@ public class CheckoutContactView extends VerticalLayout {
         add(form, actions);
     }
 
+    /**
+     * Whether Continue can go ahead, asked without saying so: validate() puts
+     * its messages on the fields, and this runs while the view is built, so a
+     * customer arriving at an empty form found every field already red.
+     */
     private boolean isSubmitReady() {
-        return binder.validate(Default.class, OnSubmit.class).isOk();
+        return binder.isValid(Default.class, OnSubmit.class);
     }
 }

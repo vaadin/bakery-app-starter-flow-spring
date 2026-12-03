@@ -12,6 +12,8 @@ Covers V12, V13, C1, C4, C5.
 
 Checkout is a step view, not one long form and not a wizard that throws away what it was told. Three routes under one parent, declared with `@RouteParent`, so the breadcrumb trail is router driven and nobody writes a trail by hand.
 
+The steps sit in the basket's column, 60rem wide and centred, so going from the basket to the first step moves nothing on the page. A step's fields carry no messages when somebody arrives at it: whether Continue can go ahead is asked without marking the fields, and the messages appear when Continue is pressed or a field is edited.
+
 Every step carries Back and Continue. Continue validates the step it is leaving, with everything that step owes the order, and moves on only when that holds: a step refuses at the point where the missing thing can be typed, and it puts the message on the field and the cursor in the first one. **Back never validates anything**: leaving a step half filled is what a person does when they need to go and check something, and refusing to let them is how a form makes an enemy.
 
 Nothing typed is ever lost. Going back to a step shows exactly what was in it, however many times the visitor moves in either direction, and a browser refresh reopens the step they were on with their values in place. That is a property of where the state lives, the session signal bean, rather than of each step remembering to save on the way out.
@@ -121,4 +123,5 @@ The groups are what make the two questions expressible. The shape rules, `@Email
 | CHK-08 | A tracking page open | A barista confirming the order | The page shows confirmed without a reload | browserless | `TrackingLiveBrowserlessTest` |
 | CHK-09 | A tracking link with a wrong token | Opening it | Not found | browserless | `TrackingBrowserlessTest` |
 | CHK-10 | A confirmed order | Attempting to cancel as the customer | Refused, and the action is not offered | browserless | `TrackingBrowserlessTest` |
+| CHK-11 | An empty draft | Arriving at the contact step | No field shows a message until Continue is pressed or a field is edited | browserless | `CheckoutBrowserlessTest` |
 | CHK-11 | A past order with a discontinued product | Reordering | The cart holds the rest and names the skipped one | browserless | `TrackingBrowserlessTest` |

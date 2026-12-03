@@ -29,6 +29,10 @@ Revenue, orders by state and top products are Charts. This build is licensed for
 
 The counters and utilisation panels stay plain: a `Div` per counter and `ProgressBar` in its theme neutral variants. Nothing is gained by charting a single number.
 
+### How the page sits
+
+The cards start where the title and the range above them start: the dashboard's own padding is off, because the page already pads itself, and the gap between cards is the page's medium gap. A card's content has the same inset as its title, so numbers and chart edges never sit on the border. The period's numbers are centred in their card, which is as tall as the chart beside it. The charts use the bakery's palette, accent first, through the `--vaadin-charts-color-*` properties of styled mode with `light-dark()` values, and the top products chart is taller than the others because it carries ten bars.
+
 ### Performance
 
 The dashboard is the heaviest page in the application and it is the one the observability epic measures. Every query it issues is attributable to this view in the JDBC spans, and the target is a single digit number of queries per load.
