@@ -85,10 +85,22 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--vaadin-gap-s, .5rem);
   font-weight: 700;
   font-size: 1.25rem;
   padding: var(--vaadin-gap-m, 1rem);
   letter-spacing: -0.02em;
+}
+
+/* The icon at the height of the name's line, with the rounded corners an app
+   icon has everywhere else. */
+.brand__logo {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--vaadin-radius-m, .5rem);
+  flex: none;
 }
 
 .app-header {

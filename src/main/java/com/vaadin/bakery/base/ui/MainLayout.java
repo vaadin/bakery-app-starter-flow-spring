@@ -16,6 +16,8 @@ import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -133,8 +135,18 @@ public class MainLayout extends AppLayout {
                 .orElse("");
     }
 
+    /**
+     * The application icon beside its name. The icon is the PWA one, at the
+     * size Vaadin already generates from it, and named relatively so it is
+     * found under the proxy prefix on v-herd too. It says nothing the name
+     * beside it does not, so it is hidden from a screen reader.
+     */
     private Component brand() {
-        var brand = Translations.bindText(new Span(), "app.name");
+        var logo = new Image("icons/icon-96x96.png", "");
+        logo.addClassName("brand__logo");
+        logo.getElement().setAttribute("aria-hidden", "true");
+        var name = Translations.bindText(new Span(), "app.name");
+        var brand = new Div(logo, name);
         brand.addClassName("brand");
         return brand;
     }
