@@ -35,6 +35,12 @@ public class LocationService {
                 .toList();
     }
 
+    /** The ones that take orders, for a pickup picker. */
+    @Transactional(readOnly = true)
+    public List<PickupLocation> active() {
+        return all().stream().filter(PickupLocation::isActive).toList();
+    }
+
     @Transactional
     public PickupLocation save(PickupLocation location) {
         if (!location.getClosesAt().isAfter(location.getOpensAt())) {

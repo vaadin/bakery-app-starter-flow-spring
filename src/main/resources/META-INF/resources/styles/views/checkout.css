@@ -10,6 +10,29 @@
   box-sizing: border-box;
 }
 
+/* The customer's page for one order: a column in the middle of the screen,
+   like the checkout that led to it, rather than everything against the left. */
+.tracking-view {
+  align-items: center;
+}
+
+.tracking-view > * {
+  width: 100%;
+  max-width: 48rem;
+  box-sizing: border-box;
+}
+
+.tracking-view__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vaadin-gap-m, 1rem);
+}
+
+.tracking-view__header h2 {
+  margin: 0;
+}
+
 .checkout-view__steps {
   margin-block-end: var(--vaadin-gap-m, 1rem);
 }
@@ -41,6 +64,11 @@
   min-width: 9rem;
   opacity: .7;
   font-variant-numeric: tabular-nums;
+}
+
+.tracking-view__who {
+  opacity: .7;
+  font-size: .9em;
 }
 
 .tracking-view__actions {

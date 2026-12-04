@@ -51,6 +51,23 @@ public class InvoiceService {
                 .orElse("");
     }
 
+    /** The foot of every invoice page, as the markdown somebody wrote; empty when nothing is. */
+    @Transactional(readOnly = true)
+    public String bakeryFooter() {
+        return details.findAll().stream()
+                .findFirst()
+                .map(BakeryDetails::getFooterMarkdown)
+                .filter(java.util.Objects::nonNull)
+                .orElse("");
+    }
+
+    @Transactional
+    public void saveBakeryFooter(String markdown) {
+        var row = details.findAll().stream().findFirst().orElseGet(BakeryDetails::new);
+        row.setFooterMarkdown(markdown);
+        details.save(row);
+    }
+
     /**
      * Writes the letterhead. The row is whichever one is there, and a bakery
      * that has never had one gets it created here rather than by a migration

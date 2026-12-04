@@ -24,6 +24,22 @@ public class BakeryDetails extends AbstractEntity {
     @Column(length = 2000)
     private String headerMarkdown;
 
+    /**
+     * The foot of every page: the registration the law asks for, how to pay,
+     * how to reach the bakery. Markdown too, for the same reason.
+     */
+    @Size(max = 2000)
+    @Column(length = 2000)
+    private String footerMarkdown;
+
+    public String getFooterMarkdown() {
+        return footerMarkdown;
+    }
+
+    public void setFooterMarkdown(String footerMarkdown) {
+        this.footerMarkdown = footerMarkdown;
+    }
+
     public String getHeaderMarkdown() {
         return headerMarkdown;
     }

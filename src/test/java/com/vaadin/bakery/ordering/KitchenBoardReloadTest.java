@@ -58,4 +58,62 @@ class KitchenBoardReloadTest extends SpringBrowserlessTest {
 
         assertEquals(0, repeated.size(), "every order is on the wall once, repeated: " + repeated);
     }
+
+    @Autowired
+    private OrderService orders;
+
+    @Autowired
+    private SlotService slots;
+
+    @Autowired
+    private PickupLocationRepository locations;
+
+    @Autowired
+    private com.vaadin.bakery.catalogue.CatalogueService catalogue;
+
+    @Autowired
+    private com.vaadin.bakery.people.CustomerService customers;
+
+    /**
+     * KIT-14. An order placed and moved somewhere other than the kitchen
+     * reaches the kitchen. The board loaded once and heard only its own moves,
+     * so an order put into preparation from the order board never showed up
+     * on the wall until the application restarted.
+     */
+    @Test
+    void anOrderMovedOnTheOrderBoardReachesTheKitchen() {
+        TestLogin.asAdmin();
+        navigate(KitchenBoardView.class);
+        board.ensureLoaded();
+
+        // Today or tomorrow, the two days the kitchen shows, whichever some
+        // location still hands orders over on.
+        record Pickup(PickupLocation location, java.time.LocalDate date, java.time.LocalTime time) {
+        }
+        var pickup = java.util.stream.Stream.of(slots.today(), slots.today().plusDays(1))
+                .flatMap(day -> locations.findByActiveTrueOrderByNameAsc().stream()
+                        .filter(candidate -> slots.load(candidate, day, day, 0).getFirst().isSelectable())
+                        .flatMap(candidate -> slots.nextPickupTime(candidate, day).stream()
+                                .map(time -> new Pickup(candidate, day, time))))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("some location is open today or tomorrow: "
+                        + slots.today()));
+        var tomorrow = pickup.date();
+        var location = pickup.location();
+        var product = catalogue.availableProducts().stream()
+                .filter(candidate -> candidate.getLeadTimeDays() == 0 && candidate.isAvailableOn(tomorrow.getDayOfWeek()))
+                .findFirst()
+                .orElseThrow();
+        var customer = customers.findOrCreate("Manlo", "Kitchen", "manlo.kitchen@example.test", "+34 600 000 003");
+        var placed = orders.place(java.util.List.of(new CartLine(product.getId(), 1, null)), customer, location,
+                tomorrow, pickup.time(), Channel.ONLINE, null, null);
+
+        var confirmed = orders.changeState(placed, OrderState.CONFIRMED, "ordering.history.confirmed", null);
+        orders.changeState(confirmed, OrderState.IN_PREPARATION, "ordering.history.in_preparation", null);
+
+        var ticket = board.snapshot().stream().filter(candidate -> candidate.orderId().equals(placed.getId()))
+                .findFirst();
+        assertEquals(java.util.Optional.of(OrderState.IN_PREPARATION), ticket.map(KitchenTicket::state),
+                "on the wall, in preparation");
+    }
 }

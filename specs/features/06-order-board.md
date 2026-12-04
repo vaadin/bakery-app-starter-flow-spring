@@ -124,6 +124,18 @@ The detail panel is a fixed 32rem, always an overlay over the master (`setForceO
 ### AC8: Accessibility
 - [x] The select all box, the row boxes and every sorter are named
 - [x] Reference, customer, pickup, state and total sort from their headers, both ways, with pickup order breaking ties
+
+### AC10: A pickup can be moved
+- [x] The staff who take orders move an order's location, day and time from its panel, with the checkout's picker, until it is ready
+- [x] The customer moves it from the tracking page while it is new, the same rule as cancelling
+- [x] A move is checked like a new order: open that day and time, far enough ahead for its products, every product baked that weekday
+- [x] The history says from where and when to where and when, and the kitchen hears of it
+
+### AC11: Every change is in the history, with who made it
+- [x] The customer changes the items of a new order from the tracking page, in the counter's line editor, and not once it is confirmed
+- [x] A product added to an order, by anybody, is held to its notice and its weekdays against the pickup day; one already on it is not
+- [x] State, items, pickup, who took it in the kitchen and the internal note each write a history entry, named for the staff member, or for the customer when it was them
+- [x] The tracking page says which entries were the customer's and which the bakery's, and leaves out the kitchen and the internal note
 - [x] Select all selects every order the filter matches, and a bulk action over more than 25 of them says how many before it runs
 - [ ] The column menu, the order panel and the line editor are reachable and operable from the keyboard
 
@@ -177,5 +189,14 @@ The board's shape moved in `16-polish-02.md`, which is where the reasons are. Wh
 | BOARD-23 | A baker | Trying to hand an order over or cancel one | Refused, and the order does not move | unit | `OrderServiceTest` |
 | BOARD-24 | A barista and an order the kitchen left behind | Moving it on themselves | Allowed, so the counter can unstick it | unit | `OrderServiceTest` |
 | BOARD-25 | The board | Sorting by the customer column, each way | The rows come back in that order | browserless | `OrderBoardBrowserlessTest` |
+| BOARD-26 | A confirmed order | The staff moving its pickup | The new day and time are the order's, and the history names both | browserless | `RescheduleBrowserlessTest` |
+| BOARD-27 | A ready order, and a move to a time the shop is closed at | Moving it | Both refused | browserless | `RescheduleBrowserlessTest` |
+| BOARD-28 | A new order, then the same order confirmed | The customer moving it | Moved while new, refused once confirmed | browserless | `RescheduleBrowserlessTest` |
+| BOARD-29 | The tracking page of a new order, then of a confirmed one | Looking for the move | Offered, then not | browserless | `RescheduleBrowserlessTest` |
+| BOARD-30 | A new order, then the same order confirmed | The customer changing its items | Changed while new, as the customer's in the history; refused once confirmed | browserless | `RescheduleBrowserlessTest` |
+| BOARD-31 | An order two days out | Adding a product that needs three days' notice | Refused, naming the product | browserless | `RescheduleBrowserlessTest` |
+| BOARD-32 | An order | Taking it in the kitchen and changing its note twice to the same text | One entry each, with who; the same note again is no entry | browserless | `RescheduleBrowserlessTest` |
+| BOARD-33 | A new order taken in the kitchen and with a note | Opening its tracking page | The item change is offered, entries say "by you", and the kitchen and note entries are not there | browserless | `RescheduleBrowserlessTest` |
+| BOARD-34 | An order | Saving its lines unchanged, then changed | The first leaves the version alone, so the second is not refused as a concurrent edit | browserless | `RescheduleBrowserlessTest` |
 
 BOARD-13 is the only case here that a browser has to answer. Everything else is about what the application does, which is settled without one. The reflow is about what the layout does at a given table width, and no component API can be asked that question.

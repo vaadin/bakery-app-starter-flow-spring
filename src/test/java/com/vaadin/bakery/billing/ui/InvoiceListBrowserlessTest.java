@@ -205,6 +205,8 @@ class InvoiceListBrowserlessTest extends SpringBrowserlessTest {
             roundTrip();
             var reduced = view.vatFields().get(com.vaadin.bakery.catalogue.VatRate.REDUCED);
             assertEquals(10, reduced.getValue(), "the seeded Spanish reduced rate");
+            assertFalse(view.vatFields().containsKey(com.vaadin.bakery.catalogue.VatRate.ZERO),
+                    "no VAT is nought by definition, so it is not offered");
             assertEquals(4, view.vatFields().get(com.vaadin.bakery.catalogue.VatRate.SUPER_REDUCED).getValue(),
                     "and the super-reduced one bread carries");
 
@@ -218,6 +220,48 @@ class InvoiceListBrowserlessTest extends SpringBrowserlessTest {
             assertEquals(before, after, "and every line already placed keeps its own");
         } finally {
             vatRates.save(java.util.Map.of(com.vaadin.bakery.catalogue.VatRate.REDUCED, 10));
+        }
+    }
+
+    /**
+     * POL2-27. The footer prints at the foot of the page, every line of it,
+     * and a line longer than the page is broken rather than cut off.
+     */
+    @Test
+    void theFooterPrintsAtTheFootOfThePage() throws Exception {
+        var invoice = invoices.findAll().getFirst();
+        var document = invoiceService.document(invoice.getNumber(), invoice.getOrder().getTrackingToken())
+                .orElseThrow();
+        var english = java.util.Locale.ENGLISH;
+        var longLine = "Registered in Madrid " + "and nowhere else ".repeat(12) + "END";
+
+        var bytes = com.vaadin.bakery.billing.InvoicePdf.render(document, "# Bakery", "Bakery S.L.\n" + longLine,
+                english, (key, arguments) -> UI.getCurrent().getTranslation(english, key, arguments),
+                url -> java.util.Optional.empty());
+
+        var text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(bytes))
+                .getTextFromPage(1);
+        assertTrue(text.contains("Bakery S.L."), text);
+        assertTrue(text.contains("END"), "the end of the long line is on the page: " + text);
+        assertTrue(text.indexOf("Bakery S.L.") > text.indexOf(invoice.getNumber()),
+                "and the footer comes after the invoice itself");
+    }
+
+    /** POL2-28. The footer is written in the settings dialog, next to the letterhead. */
+    @Test
+    void theFooterIsWrittenInTheSettings() {
+        TestLogin.asAdmin();
+        var view = navigate(InvoiceListView.class);
+        var written = invoiceService.bakeryFooter();
+        try {
+            view.openSettings();
+            roundTrip();
+            test(view.footerText()).setValue("Bakery S.L., IBAN ES00 0000");
+            test(find(com.vaadin.flow.component.button.Button.class).withText("Save").single()).click();
+
+            assertEquals("Bakery S.L., IBAN ES00 0000", invoiceService.bakeryFooter());
+        } finally {
+            invoiceService.saveBakeryFooter(written);
         }
     }
 }

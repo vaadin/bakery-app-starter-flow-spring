@@ -54,7 +54,7 @@ import java.util.Locale;
  */
 @Route("admin/dashboard")
 @PageTitle("Dashboard")
-@Menu(order = 25, title = "Dashboard", icon = "vaadin:chart")
+@Menu(order = 19, title = "Dashboard", icon = "vaadin:chart")
 @RolesAllowed({ Role.ADMIN_NAME, Role.BARISTA_NAME })
 public class DashboardView extends VerticalLayout {
 

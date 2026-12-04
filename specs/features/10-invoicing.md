@@ -29,7 +29,7 @@ Grid of number, date, customer, net, VAT, gross, status. Filters by status, date
 
 ### VAT rates
 
-The kinds of VAT rate are fixed, the four the EU VAT Directive allows: standard, reduced, super-reduced and zero. A product carries a kind. What each kind is worth is a setting, edited as a table under the letterhead in the "Invoice settings" dialog, because it is the country's and not the bakery's. The seed is Spain's: 21, 10, 4 and 0, with bread at 4.
+The kinds of VAT rate are fixed, the four the EU VAT Directive allows: standard, reduced, super-reduced and zero. A product carries a kind. What each kind is worth is a setting, edited as three fields on one line under the letterhead in the "Invoice settings" dialog, because it is the country's and not the bakery's. No VAT is not among them: it is nought by definition. The seed is Spain's: 21, 10 and 4, with bread at 4.
 
 A change applies to what is charged from then on: the cart, the order editor and every order placed afterwards. An order line copies the percentage when the order is placed, and an invoice line copies it from the order line, so nothing already placed or invoiced moves. The product editor shows each kind with what it is worth today.
 

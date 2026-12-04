@@ -16251,16 +16251,17 @@ insert into invoice_line (id, version, invoice_id, position, description, quanti
 insert into invoice_line (id, version, invoice_id, position, description, quantity, unit_price_cents, vat_rate_percent, net_cents, vat_cents, gross_cents) values (2956, 0, 1059, 0, 'Chocolate brownie', 4, 300, 10, 1200, 120, 1320);
 insert into invoice_line (id, version, invoice_id, position, description, quantity, unit_price_cents, vat_rate_percent, net_cents, vat_cents, gross_cents) values (2957, 0, 1059, 1, 'Lemon tart', 1, 2200, 10, 2200, 220, 2420);
 
--- vat_rate_setting: 4 rows
+-- vat_rate_setting: 3 rows
 insert into vat_rate_setting (id, version, rate, percent) values (1, 0, 'STANDARD', 21);
 insert into vat_rate_setting (id, version, rate, percent) values (2, 0, 'REDUCED', 10);
 insert into vat_rate_setting (id, version, rate, percent) values (3, 0, 'SUPER_REDUCED', 4);
-insert into vat_rate_setting (id, version, rate, percent) values (4, 0, 'ZERO', 0);
 
 -- bakery_details: 1 rows
-insert into bakery_details (id, version, header_markdown) values (1, 0, '![Bakery](icons/icon.png)
+insert into bakery_details (id, version, header_markdown, footer_markdown) values (1, 0, '![Bakery](icons/icon.png)
 # Bakery
 Calle Mayor 1, 28013 Madrid
-VAT ESB12345678');
+VAT ESB12345678', 'Bakery S.L., Registro Mercantil de Madrid, Tomo 12345, Folio 67, Hoja M-123456, CIF B12345678
+Payment by transfer to IBAN ES12 3456 7890 1234 5678 9012 within 14 days
+bakery.example | hello@bakery.example | +34 910 000 000');
 
 alter sequence entity_seq restart with 10000;

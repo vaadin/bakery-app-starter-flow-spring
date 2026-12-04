@@ -616,13 +616,20 @@ function emit(dialect) {
       l.vatRatePercent, l.netCents, l.vatCents, l.grossCents]));
 
   insert('vat_rate_setting', ['id', 'version', 'rate', 'percent'],
-    Object.entries(VAT_PERCENT).map(([rate, percent], index) => [index + 1, 0, q(rate), percent]));
+    // No VAT is nought by definition, so it is not a setting.
+    Object.entries(VAT_PERCENT).filter(([rate]) => rate !== 'ZERO')
+      .map(([rate, percent], index) => [index + 1, 0, q(rate), percent]));
 
   // The letterhead every invoice prints until somebody writes their own. The
   // logo is the application's own icon, read from inside the application, so
   // the default build still needs no network.
-  insert('bakery_details', ['id', 'version', 'header_markdown'],
-    [[1, 0, q('![Bakery](icons/icon.png)\n# Bakery\nCalle Mayor 1, 28013 Madrid\nVAT ESB12345678')]]);
+  insert('bakery_details', ['id', 'version', 'header_markdown', 'footer_markdown'],
+    [[1, 0, q('![Bakery](icons/icon.png)\n# Bakery\nCalle Mayor 1, 28013 Madrid\nVAT ESB12345678'),
+      // What a Spanish invoice carries at its foot: the company's registration,
+      // how to pay, and how to reach it.
+      q('Bakery S.L., Registro Mercantil de Madrid, Tomo 12345, Folio 67, Hoja M-123456, CIF B12345678\n' +
+        'Payment by transfer to IBAN ES12 3456 7890 1234 5678 9012 within 14 days\n' +
+        'bakery.example | hello@bakery.example | +34 910 000 000')]]);
 
   // The sequence has to clear the explicit identifiers the dataset uses.
   const highest = Math.max(orderItems.length, orders.length, customers.length, invoiceLines.length) + 1000;

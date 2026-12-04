@@ -4,6 +4,7 @@ import com.vaadin.bakery.base.Money;
 import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -18,6 +19,8 @@ import org.openpdf.text.Phrase;
 import org.openpdf.text.Rectangle;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.ColumnText;
+import org.openpdf.text.pdf.PdfPageEventHelper;
 import org.openpdf.text.pdf.PdfWriter;
 
 /**
@@ -65,9 +68,24 @@ public final class InvoicePdf {
 
     public static byte[] render(InvoiceDocument invoice, String letterhead, Locale locale, Words words,
             Images images) {
+        return render(invoice, letterhead, null, locale, words, images);
+    }
+
+    public static byte[] render(InvoiceDocument invoice, String letterhead, String footer, Locale locale, Words words,
+            Images images) {
         var bytes = new ByteArrayOutputStream();
-        var document = new Document(PageSize.A4, 56, 56, 56, 56);
-        PdfWriter.getInstance(document, bytes);
+        var footerLines = footer == null ? List.<String>of()
+                : footer.lines().map(InvoicePdf::plain).filter(line -> !line.isBlank())
+                        .flatMap(line -> wrap(line, PageSize.A4.getWidth() - 2 * MARGIN).stream())
+                        .toList();
+        // The body stops above the footer, so a long invoice runs onto a second
+        // page rather than under it.
+        float bottom = MARGIN + (footerLines.isEmpty() ? 0 : footerLines.size() * FOOTER_LEADING + FOOTER_GAP);
+        var document = new Document(PageSize.A4, MARGIN, MARGIN, MARGIN, bottom);
+        var writer = PdfWriter.getInstance(document, bytes);
+        if (!footerLines.isEmpty()) {
+            writer.setPageEvent(new Footer(footerLines));
+        }
         document.open();
         var dates = DATE.withLocale(locale);
 
@@ -175,6 +193,63 @@ public final class InvoicePdf {
         } catch (Exception notAnImage) {
             return Optional.empty();
         }
+    }
+
+    private static final float MARGIN = 56;
+    private static final float FOOTER_LEADING = 10;
+    private static final float FOOTER_GAP = 14;
+
+    /**
+     * The foot of every page: a rule across the text width, and the lines
+     * under it, centred and small, ending at the bottom margin.
+     */
+    private static final class Footer extends PdfPageEventHelper {
+
+        private final List<String> lines;
+
+        Footer(List<String> lines) {
+            this.lines = lines;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            var canvas = writer.getDirectContent();
+            float left = document.left();
+            float right = document.right();
+            float top = MARGIN + lines.size() * FOOTER_LEADING + FOOTER_GAP / 2;
+            canvas.saveState();
+            canvas.setLineWidth(0.5f);
+            canvas.moveTo(left, top);
+            canvas.lineTo(right, top);
+            canvas.stroke();
+            canvas.restoreState();
+            float y = top - FOOTER_LEADING;
+            for (var line : lines) {
+                ColumnText.showTextAligned(canvas, Element.ALIGN_CENTER, new Phrase(line, SMALL),
+                        (left + right) / 2, y, 0);
+                y -= FOOTER_LEADING;
+            }
+        }
+    }
+
+    /** A footer line broken at spaces to fit the text width, since a drawn line does not wrap. */
+    private static List<String> wrap(String line, float width) {
+        var font = SMALL.getCalculatedBaseFont(false);
+        var wrapped = new java.util.ArrayList<String>();
+        var current = new StringBuilder();
+        for (var word : line.split(" ")) {
+            var candidate = current.isEmpty() ? word : current + " " + word;
+            if (!current.isEmpty() && font.getWidthPoint(candidate, SMALL.getSize()) > width) {
+                wrapped.add(current.toString());
+                current = new StringBuilder(word);
+            } else {
+                current = new StringBuilder(candidate);
+            }
+        }
+        if (!current.isEmpty()) {
+            wrapped.add(current.toString());
+        }
+        return wrapped;
     }
 
     private static void spacer(Document document) {

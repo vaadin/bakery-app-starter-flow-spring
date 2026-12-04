@@ -19,7 +19,7 @@ The shape is part of what it does, because this screen lives on a wall and nobod
 - The panel is as wide as the summary needs and no wider, so it covers as little of the board as it can. Its width follows its contents rather than a figure chosen up front, because the product names decide how wide the table has to be.
 - Columns by state: confirmed, in preparation, ready. Today by default, with a toggle for tomorrow.
 - Each ticket shows the slot time, the customer's first name, the items with quantities and comments, allergen warnings, and who claimed it.
-- The board is backed by a shared signal carrying the ticket list, typed with a Jackson `TypeReference` so a list of records round trips properly.
+- The board is backed by a shared signal carrying the ticket list, typed with a Jackson `TypeReference` so a list of records round trips properly. The order service publishes an `OrderChanged` event on every write, and the board brings that one ticket up to date after the commit, so the kitchen hears about orders it did not move itself. It shows today and tomorrow.
 - Subscription happens in `whenAttached` and is released through the returned registration. No `onAttach` override anywhere.
 - Moving a ticket is a service call. The service writes the state and updates the shared signal, so every session sees it. A moved ticket flashes briefly on the other screens so a baker notices.
 - Claim assigns the ticket to the current baker. Claiming an already claimed ticket asks before stealing it.
@@ -52,6 +52,7 @@ The board is used on a tablet with flour on it. Targets are at least 44 pixels, 
 - [x] A state change made by one baker appears on another baker's board with no reload
 - [x] The same change appears on the customer's tracking page
 - [x] The changed ticket is visually flagged for a moment on the observing screens
+- [x] An order placed or moved anywhere else, the shop, the counter, the phone or the order board, reaches the board with no reload
 
 ### AC2: Claiming is safe
 - [x] A ticket claimed by one baker shows their name everywhere
@@ -104,3 +105,4 @@ A ticket can be dragged from one column to the next, obeying exactly the rules t
 | KIT-10 | A board open on one screen | Somebody else moving a ticket | That ticket's card is flagged here, and a ticket moved here is not | browserless | `StaleTicketBrowserlessTest` |
 | KIT-07 | Two real browsers | Moving a ticket in one | The other updates | testbench | `KitchenBoardPushIT` |
 | KIT-08 | A board with its three columns measured | Opening the production summary | The columns measure the same as before, and the panel is no wider than its own table | testbench | `KitchenSummaryOverlayIT` |
+| KIT-14 | A kitchen board open | An order for today or tomorrow placed and put into preparation outside the kitchen | It is on the board, in preparation | browserless | `KitchenBoardReloadTest` |

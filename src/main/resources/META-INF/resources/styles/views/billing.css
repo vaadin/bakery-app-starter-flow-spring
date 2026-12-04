@@ -72,6 +72,27 @@
   margin: 0;
 }
 
+/* The footer editor sits under the letterhead one, and is shorter: a few
+   small lines. Its preview looks like the foot of the page, a rule and small
+   centred text. */
+.invoice-list__details--footer {
+  margin-block-start: var(--vaadin-gap-l, 1.5rem);
+  grid-template-rows: auto 8rem auto;
+}
+
+.invoice-list__preview--footer {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+  font-size: .8rem;
+}
+
+.invoice-list__preview--footer > * {
+  border-block-start: 1px solid var(--vaadin-border-color, rgba(0, 0, 0, .3));
+  padding-block-start: .4rem;
+}
+
 /* A logo at the height the PDF gives it. */
 .invoice-list__preview img {
   display: block;
@@ -86,10 +107,10 @@
   font-size: 1rem;
 }
 
-/* Two rates to a row, so four take two lines instead of four. */
+/* The three rates a country sets, on one line. */
 .invoice-list__vat {
   display: grid;
-  grid-template-columns: max-content max-content max-content max-content;
+  grid-template-columns: repeat(3, max-content max-content);
   align-items: center;
   column-gap: var(--vaadin-gap-l, 1.5rem);
   row-gap: var(--vaadin-gap-xs, .25rem);

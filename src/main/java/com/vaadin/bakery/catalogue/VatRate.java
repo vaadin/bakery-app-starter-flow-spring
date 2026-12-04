@@ -25,6 +25,11 @@ public enum VatRate {
         return defaultPercent;
     }
 
+    /** Zero is zero by definition, so it is never a setting. */
+    public boolean isEditable() {
+        return this != ZERO;
+    }
+
     public String translationKey() {
         return "catalogue.vat." + name();
     }

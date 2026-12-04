@@ -27,7 +27,7 @@ public class VatRates {
     }
 
     public int percent(VatRate rate) {
-        return all().get(rate);
+        return rate.isEditable() ? all().get(rate) : 0;
     }
 
     /** Every kind, in the enum's order, with its percentage. */
@@ -39,7 +39,9 @@ public class VatRates {
             for (var rate : VatRate.values()) {
                 read.put(rate, rate.defaultPercent());
             }
-            settings.findAll().forEach(row -> read.put(row.getRate(), row.getPercent()));
+            settings.findAll().stream()
+                    .filter(row -> row.getRate().isEditable())
+                    .forEach(row -> read.put(row.getRate(), row.getPercent()));
             known = Map.copyOf(read);
             percents = known;
         }
@@ -50,6 +52,9 @@ public class VatRates {
     public void save(Map<VatRate, Integer> changed) {
         var rows = settings.findAll();
         changed.forEach((rate, percent) -> {
+            if (!rate.isEditable()) {
+                return;
+            }
             if (percent == null || percent < 0 || percent > 100) {
                 throw new IllegalArgumentException("A VAT percentage is between 0 and 100: " + percent);
             }

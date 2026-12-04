@@ -32,9 +32,11 @@ public class OrderService {
     private final CustomerService customers;
     private final OrderActivity activity;
     private final VatRates vatRates;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public OrderService(OrderRepository orders, ProductRepository products, SlotService slots, Clock clock,
-            CustomerService customers, OrderActivity activity, VatRates vatRates) {
+            CustomerService customers, OrderActivity activity, VatRates vatRates,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.orders = orders;
         this.products = products;
         this.slots = slots;
@@ -42,6 +44,7 @@ public class OrderService {
         this.customers = customers;
         this.activity = activity;
         this.vatRates = vatRates;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -203,31 +206,50 @@ public class OrderService {
         return orders.findById(id);
     }
 
-    /** The kitchen board, as data. Read inside a transaction, used outside one. */
+    /**
+     * The kitchen board, as data. Read inside a transaction, used outside one.
+     */
     @Transactional(readOnly = true)
     public List<KitchenTicket> kitchenTickets(LocalDate from, LocalDate to) {
         return orders.findByPickupDateBetweenAndStateInOrderByPickupDateAscPickupTimeAsc(from, to,
                         OrderState.kitchenColumns())
                 .stream()
-                .map(order -> {
-                    var full = orders.findByReference(order.getReference()).orElse(order);
-                    return new KitchenTicket(full.getId(), full.getReference(), full.getPickupDate(),
-                            full.getPickupTime(), full.getCustomer().getFirstName(), full.getState(),
-                            full.getItems().stream()
-                                    .map(item -> item.getQuantity() + " x " + item.getProduct().getName()
-                                            + (item.getComment() == null || item.getComment().isBlank()
-                                                    ? "" : " (" + item.getComment() + ")"))
-                                    .toList(),
-                            full.getItems().stream()
-                                    .flatMap(item -> item.getProduct().getAllergens().stream())
-                                    .map(allergen -> allergen.translationKey())
-                                    .distinct()
-                                    .sorted()
-                                    .toList(),
-                            full.getAssignedBaker() == null ? null : full.getAssignedBaker().getFullName(),
-                            full.getAssignedBaker() == null ? null : full.getAssignedBaker().getId());
-                })
+                .map(this::kitchenTicket)
                 .toList();
+    }
+
+    /**
+     * One order as the kitchen sees it, when it belongs on the board: picked up
+     * between {@code from} and {@code to} and in a kitchen column. Empty when it
+     * does not, which is how a ticket that left the board is told to go.
+     * A transaction of its own, because the board asks after another one
+     * commits, and joining that finished transaction is not a read to rely on.
+     */
+    @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public Optional<KitchenTicket> kitchenTicket(Long orderId, LocalDate from, LocalDate to) {
+        return orders.findById(orderId)
+                .filter(order -> !order.getPickupDate().isBefore(from) && !order.getPickupDate().isAfter(to))
+                .filter(order -> OrderState.kitchenColumns().contains(order.getState()))
+                .map(this::kitchenTicket);
+    }
+
+    private KitchenTicket kitchenTicket(Order order) {
+        var full = orders.findByReference(order.getReference()).orElse(order);
+        return new KitchenTicket(full.getId(), full.getReference(), full.getPickupDate(),
+                full.getPickupTime(), full.getCustomer().getFirstName(), full.getState(),
+                full.getItems().stream()
+                        .map(item -> item.getQuantity() + " x " + item.getProduct().getName()
+                                + (item.getComment() == null || item.getComment().isBlank()
+                                        ? "" : " (" + item.getComment() + ")"))
+                        .toList(),
+                full.getItems().stream()
+                        .flatMap(item -> item.getProduct().getAllergens().stream())
+                        .map(allergen -> allergen.translationKey())
+                        .distinct()
+                        .sorted()
+                        .toList(),
+                full.getAssignedBaker() == null ? null : full.getAssignedBaker().getFullName(),
+                full.getAssignedBaker() == null ? null : full.getAssignedBaker().getId());
     }
 
     @Transactional(readOnly = true)
@@ -239,8 +261,8 @@ public class OrderService {
     /**
      * The whole of placing an order, in one transaction. Everything is
      * revalidated here because a cart may have been open for an hour: the
-     * product may have gone, the price may have changed, and the slot may have
-     * filled up while the customer was choosing.
+     * product may have gone, the price may have changed, and the day may have
+     * been closed while the customer was choosing.
      */
     @Transactional
     public Order place(List<CartLine> cart, Customer customer, PickupLocation location, LocalDate date,
@@ -293,7 +315,7 @@ public class OrderService {
         order.setReference(nextReference());
         order.setTrackingToken(newToken());
         order.addHistory(new OrderHistoryItem(OrderState.NEW, "ordering.history.placed", createdBy));
-        return orders.save(order);
+        return changed(orders.save(order));
     }
 
     /**
@@ -340,12 +362,29 @@ public class OrderService {
                             + order.getVersion() + " and the database has " + current.getVersion());
         }
 
+        // A product the order did not have is held to the rules a new order is:
+        // baked that weekday, and early enough. One already on it was accepted
+        // when it was ordered, and a day closer is not a reason to refuse it.
+        var had = current.getItems().stream().map(item -> item.getProduct().getId())
+                .collect(java.util.stream.Collectors.toSet());
         var items = new java.util.ArrayList<OrderItem>();
         for (CartLine line : lines) {
             Product product = products.findById(line.productId())
                     .orElseThrow(() -> new DomainException.NotFound("catalogue.product.gone"));
             if (!product.isAvailable()) {
                 throw new DomainException.RuleViolation("ordering.product.unavailable", product.getName());
+            }
+            if (!had.contains(product.getId())) {
+                if (!product.isAvailableOn(current.getPickupDate().getDayOfWeek())) {
+                    throw new DomainException.RuleViolation("ordering.product.notOnThatDay", product.getName());
+                }
+                // Only for a product that asks for notice: one baked every morning
+                // goes on any order, even one being corrected after its day.
+                if (product.getLeadTimeDays() > 0
+                        && current.getPickupDate().isBefore(LocalDate.now(clock).plusDays(product.getLeadTimeDays()))) {
+                    throw new DomainException.RuleViolation("ordering.product.tooSoon", product.getName(),
+                            product.getLeadTimeDays());
+                }
             }
             var item = new OrderItem();
             item.setProduct(product);
@@ -356,35 +395,38 @@ public class OrderService {
             items.add(item);
         }
 
-        // Mutated in place rather than replaced: the collection has orphan
-        // removal, and Hibernate only tracks removals against the very
-        // instance it manages, not a new list handed to the setter.
         // What the change cost, and what it was, before it is applied, so the
         // history can say what moved rather than only that something did.
         var wasCents = current.getTotalGrossCents();
         var was = current.getItems().stream()
                 .map(item -> new CartLine(item.getProduct().getId(), item.getQuantity(), item.getComment()))
                 .toList();
-
-        current.getItems().clear();
-        current.getItems().addAll(items);
-        current.recalculateTotals();
+        int nowCents = items.stream().mapToInt(item -> item.net().cents() + item.vat().cents()).sum();
 
         // Saving is one button for the whole panel, so this runs whenever
         // anything on it was saved: a state moved, a note typed, the lines left
         // exactly as they were. An order whose history says its lines changed
         // when they did not is an order nobody can read the history of, and the
         // total is compared as well because the same lines reprice when a
-        // product's price has moved since the order was taken.
-        if (was.equals(lines) && wasCents == current.getTotalGrossCents()) {
+        // product's price has moved since the order was taken. Compared before
+        // the order is touched: replacing its items with equal ones still
+        // bumped its version, and the next save from the same screen failed.
+        if (was.equals(lines) && wasCents == nowCents) {
             return current;
         }
+
+        // Mutated in place rather than replaced: the collection has orphan
+        // removal, and Hibernate only tracks removals against the very
+        // instance it manages, not a new list handed to the setter.
+        current.getItems().clear();
+        current.getItems().addAll(items);
+        current.recalculateTotals();
 
         var detail = wasCents == current.getTotalGrossCents() ? null
                 : wasCents + ">" + current.getTotalGrossCents();
         current.addHistory(new OrderHistoryItem(current.getState(), "ordering.history.linesChanged",
                 detail, actor));
-        return orders.save(current);
+        return changed(orders.save(current));
     }
 
     /**
@@ -397,10 +439,16 @@ public class OrderService {
      * against work nobody else had touched.
      */
     @Transactional
-    public void updateInternalNote(String reference, String note) {
+    public void updateInternalNote(String reference, String note, User actor) {
         orders.findByReference(reference).ifPresent(order -> {
-            order.setInternalNote(note == null || note.isBlank() ? null : note);
-            orders.save(order);
+            var written = note == null || note.isBlank() ? null : note;
+            if (java.util.Objects.equals(written, order.getInternalNote())) {
+                return;
+            }
+            order.setInternalNote(written);
+            // That it changed and who changed it; the note itself is on the panel.
+            order.addHistory(new OrderHistoryItem(order.getState(), "ordering.history.noteChanged", actor));
+            changed(orders.save(order));
         });
     }
 
@@ -436,7 +484,95 @@ public class OrderService {
         // The customer watching their tracking page is on the other end of
         // this, and so is every board showing the order.
         activity.changed(saved.getReference());
-        return saved;
+        return changed(saved);
+    }
+
+    /**
+     * The customer's own change to what they ordered, from the tracking page:
+     * only while the bakery has not confirmed it, the same rule as moving the
+     * pickup and cancelling. The history records it as the customer's.
+     */
+    @Transactional
+    public Order updateLinesAsCustomer(Order order, List<CartLine> lines) {
+        var current = orders.findById(order.getId())
+                .orElseThrow(() -> new DomainException.NotFound("ordering.order.notFound"));
+        if (current.getState() != OrderState.NEW) {
+            throw new DomainException.RuleViolation("ordering.edit.customerTooLate");
+        }
+        return updateLines(order, lines, null);
+    }
+
+    /** The states in which the staff may still move a pickup: nothing is ready yet. */
+    private static final java.util.Set<OrderState> MOVABLE = java.util.EnumSet.of(OrderState.NEW,
+            OrderState.CONFIRMED, OrderState.IN_PREPARATION);
+
+    /**
+     * Moves the pickup to another place, day or time, for a customer who rang.
+     * Allowed until the order is ready, and checked like a new order: the
+     * location open that day and at that time, the day far enough ahead for
+     * every product on it, and every product baked that weekday.
+     */
+    @Transactional
+    public Order reschedule(Order order, PickupLocation location, LocalDate date, LocalTime time, User actor) {
+        var current = orders.findByReference(order.getReference())
+                .orElseThrow(() -> new DomainException.NotFound("ordering.order.notFound"));
+        if (!MOVABLE.contains(current.getState())) {
+            throw new DomainException.RuleViolation("ordering.reschedule.tooLate");
+        }
+        return moveTo(current, location, date, time, actor);
+    }
+
+    /**
+     * The customer's own change, from the tracking page: only while the bakery
+     * has not confirmed the order, the same rule as cancelling it.
+     */
+    @Transactional
+    public Order rescheduleAsCustomer(Order order, PickupLocation location, LocalDate date, LocalTime time) {
+        var current = orders.findByReference(order.getReference())
+                .orElseThrow(() -> new DomainException.NotFound("ordering.order.notFound"));
+        if (current.getState() != OrderState.NEW) {
+            throw new DomainException.RuleViolation("ordering.reschedule.customerTooLate");
+        }
+        return moveTo(current, location, date, time, null);
+    }
+
+    private Order moveTo(Order current, PickupLocation location, LocalDate date, LocalTime time, User actor) {
+        if (location == null || date == null || time == null) {
+            throw new DomainException.RuleViolation("ordering.slot.notChosen");
+        }
+        if (location.equals(current.getPickupLocation()) && date.equals(current.getPickupDate())
+                && time.equals(current.getPickupTime())) {
+            return current;
+        }
+        int maxLeadTime = 0;
+        for (var item : current.getItems()) {
+            var product = item.getProduct();
+            if (!product.isAvailableOn(date.getDayOfWeek())) {
+                throw new DomainException.RuleViolation("ordering.product.notOnThatDay", product.getName());
+            }
+            maxLeadTime = Math.max(maxLeadTime, product.getLeadTimeDays());
+        }
+        if (date.isBefore(LocalDate.now(clock).plusDays(maxLeadTime))) {
+            throw new DomainException.RuleViolation("ordering.slot.leadTimeViolated", maxLeadTime);
+        }
+        if (!slots.isOpenAt(location, date, time) || !slots.options(location, date).contains(time)) {
+            throw new DomainException.RuleViolation("ordering.slot.closedThen", location.getName(), time.toString());
+        }
+        // As data, both halves: the view formats the dates in the reader's language.
+        var detail = pickup(current.getPickupDate(), current.getPickupTime(), current.getPickupLocation())
+                + ">" + pickup(date, time, location);
+        current.setPickupLocation(location);
+        current.setPickupDate(date);
+        current.setPickupTime(time);
+        current.addHistory(new OrderHistoryItem(current.getState(), "ordering.history.rescheduled", detail, actor));
+        var saved = orders.save(current);
+        activity.changed(saved.getReference());
+        return changed(saved);
+    }
+
+    /** "2026-12-05 12:30 Bakery", the form a reschedule's history detail keeps. */
+    private static String pickup(LocalDate date, LocalTime time, PickupLocation location) {
+        return date + " " + time + " " + location.getName();
     }
 
     /** A customer may withdraw only while nothing has been baked. */
@@ -455,13 +591,29 @@ public class OrderService {
         var current = orders.findById(order.getId())
                 .orElseThrow(() -> new DomainException.NotFound("ordering.order.notFound"));
         current.setAssignedBaker(baker);
-        return orders.save(current);
+        // Who took it, written by whoever took it.
+        current.addHistory(new OrderHistoryItem(current.getState(), "ordering.history.assigned",
+                baker == null ? null : baker.getFullName(), baker));
+        return changed(orders.save(current));
     }
 
     @Transactional
     public Order save(Order order) {
         order.recalculateTotals();
-        return orders.save(order);
+        return changed(orders.save(order));
+    }
+
+    /**
+     * Tells whoever keeps a copy of the orders, the kitchen board first of all,
+     * that this one changed. Every write path ends here, so an order placed in
+     * the shop or moved on the order board reaches the kitchen as well as one
+     * moved in the kitchen itself.
+     */
+    private Order changed(Order order) {
+        // The customer's tracking page and every panel open on the order.
+        activity.changed(order.getReference());
+        events.publishEvent(new OrderChanged(order.getId()));
+        return order;
     }
 
     String nextReference() {

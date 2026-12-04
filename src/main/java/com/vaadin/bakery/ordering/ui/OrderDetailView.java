@@ -57,11 +57,16 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
     private final CurrentUser currentUser;
     private final CatalogueService catalogue;
     private final OrderActivity activity;
+    private final com.vaadin.bakery.ordering.SlotService slots;
+    private final com.vaadin.bakery.ordering.LocationService locations;
     private final UnsavedChanges unsaved = new UnsavedChanges();
 
     public OrderDetailView(OrderService orders, InvoiceService invoices, CurrentUser currentUser,
-            CatalogueService catalogue, OrderActivity activity) {
+            CatalogueService catalogue, OrderActivity activity, com.vaadin.bakery.ordering.SlotService slots,
+            com.vaadin.bakery.ordering.LocationService locations) {
         this.orders = orders;
+        this.slots = slots;
+        this.locations = locations;
         this.activity = activity;
         this.invoices = invoices;
         this.currentUser = currentUser;
@@ -123,6 +128,25 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
         facts.add(fact(VaadinIcon.MAP_MARKER, locale -> order.getPickupLocation().getName()));
         facts.add(fact(VaadinIcon.CLOCK, locale -> order.getPickupDate().format(DATE.withLocale(locale))
                 + " " + order.getPickupTime().format(TIME)));
+        // A customer rang to come another day: the staff who take orders move
+        // it, until it is ready. The panel is drawn again from the saved order,
+        // because the move bumps the version the lines editor was given.
+        if (invoice == null && actor != null && actor.getRole() != Role.BAKER
+                && java.util.EnumSet.of(com.vaadin.bakery.ordering.OrderState.NEW,
+                        com.vaadin.bakery.ordering.OrderState.CONFIRMED,
+                        com.vaadin.bakery.ordering.OrderState.IN_PREPARATION).contains(order.getState())) {
+            var move = new Button(new Icon(VaadinIcon.CALENDAR_CLOCK), event -> new PickupChangeDialog(slots,
+                    locations.active(), order,
+                    (location, date, time) -> orders.reschedule(order, location, date, time, actor),
+                    () -> {
+                        unsaved.settled();
+                        removeAll();
+                        orders.byReference(order.getReference()).ifPresent(this::render);
+                    }).open());
+            move.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+            Translations.bind(move, move::setText, "ordering.reschedule.open");
+            facts.add(move);
+        }
         if (order.getCustomerNote() != null && !order.getCustomerNote().isBlank()) {
             var note = fact(VaadinIcon.COMMENT, locale -> SafeHtml.text(order.getCustomerNote()));
             note.addClassName("order-detail__fact--note");
@@ -233,7 +257,7 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
             // Last, and by reference: it loads the row itself, so it cannot
             // trip the version check the two above rely on.
             if (!internalNote.isReadOnly()) {
-                orders.updateInternalNote(order.getReference(), internalNote.getValue());
+                orders.updateInternalNote(order.getReference(), internalNote.getValue(), actor);
             }
             unsaved.settled();
             OrderBoardView.refreshBehind(this);
@@ -362,16 +386,29 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
      */
     private String text(com.vaadin.bakery.ordering.OrderHistoryLine entry, java.util.Locale locale) {
         var message = getTranslation(locale, entry.messageKey());
+        if ("ordering.history.assigned".equals(entry.messageKey()) && entry.detail() != null) {
+            return message + ": " + entry.detail();
+        }
         if (entry.detail() == null || !entry.detail().contains(">")) {
             return message;
         }
         var halves = entry.detail().split(">", 2);
+        if ("ordering.history.rescheduled".equals(entry.messageKey())) {
+            return message + ": " + pickup(halves[0], locale) + " \u2192 " + pickup(halves[1], locale);
+        }
         var change = isNumeric(halves[0]) && isNumeric(halves[1])
                 ? com.vaadin.bakery.base.Money.ofCents(Integer.parseInt(halves[0])).format(locale)
                         + " \u2192 " + com.vaadin.bakery.base.Money.ofCents(Integer.parseInt(halves[1])).format(locale)
                 : getTranslation(locale, "ordering.state." + halves[0])
                         + " \u2192 " + getTranslation(locale, "ordering.state." + halves[1]);
         return message + ": " + change;
+    }
+
+    /** "2026-12-05 12:30 Bakery", as kept by a reschedule, in the reader's words. */
+    private String pickup(String stored, java.util.Locale locale) {
+        var parts = stored.split(" ", 3);
+        return java.time.LocalDate.parse(parts[0]).format(DATE.withLocale(locale)) + " " + parts[1]
+                + (parts.length > 2 ? ", " + parts[2] : "");
     }
 
     private static boolean isNumeric(String value) {

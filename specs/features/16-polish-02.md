@@ -83,7 +83,8 @@ The form is the page. The assistant is a panel beside it with a close button of 
 - The bakery's own details are written once, in markdown, from the "Invoice settings" button on the invoice list, and print at the top of every invoice. An administrator writes them; a barista does not. With none written, the document prints the bakery's name, which is what it always printed, and the editor's preview shows that name rather than an empty box. What is typed and the preview are two boxes of the same size, side by side.
 - A letterhead line that is only an image, `![logo](https://...)`, is the logo: the preview shows it, and the PDF draws it 48 points high above the name. The server fetches it for the PDF, so `LetterheadImages` fetches only from a public https address, with no redirects, in at most 3 seconds, up to 1 MB, and only PNG, JPEG or GIF. An image that fails any of that is left out of the PDF and logged, never printed as its markdown and never an error. A fetched image is kept for the life of the application.
 - A path with no scheme, `icons/icon.png`, is one of the application's own static files: the preview resolves it against the application, and the PDF reads it from the classpath with no request. Only plain folder names and an image extension are accepted, so it cannot climb out of the static root.
-- The dataset seeds a letterhead, so a fresh application prints one: the application's icon, "Bakery", and a sample address and VAT number. It is an ordinary row, edited or emptied from the same dialog.
+- The invoice has a footer too, written in the same dialog under the letterhead with its own preview. It prints at the foot of every page, small and centred under a rule across the text width, and the body stops above it, so a long invoice runs onto a second page rather than under it. A line longer than the page is broken at spaces. It is where a Spanish invoice puts what the top has no room for: the company's registration, how to pay, and how to reach the bakery. Nothing written, nothing printed.
+- The dataset seeds a letterhead and a footer, so a fresh application prints both: the application's icon, "Bakery", and a sample address and VAT number at the top; a sample registration, IBAN and contact line at the foot. It is an ordinary row, edited or emptied from the same dialog.
 
 ### Diagnostics
 
@@ -117,6 +118,7 @@ The form is the page. The assistant is a panel beside it with a close button of 
 - [x] **POL2-24** The diagnostics subtitle is true, and names whether a key was found here.
 - [x] **POL2-25** A letterhead image prints as the logo, and one that cannot be fetched is left out.
 - [x] **POL2-26** The server fetches a letterhead image only from a public https address.
+- [x] **POL2-27** The invoice has a footer, edited beside the letterhead, at the foot of every page under a rule.
 
 ## Still open
 
@@ -150,6 +152,8 @@ The form is the page. The assistant is a panel beside it with a close button of 
 | POL2-15 | An expanded row on the board | Reading the band's allergen chips | Each one is the platform's `Badge`, which both themes style | browserless | `OrderBandContentBrowserlessTest` |
 | POL2-25 | A letterhead whose first line is an image | Writing the PDF with the image fetched, and again with it not | One image on the page the first time, none the second, and the markdown is never printed | browserless | `InvoiceListBrowserlessTest` |
 | POL2-26 | Letterhead image URLs that are http, loopback, private, link local or not a URL, and own paths that climb out | Fetching them | Each is refused before any request is made, and `icons/icon.png` is read from the application | unit | `LetterheadImagesTest` |
+| POL2-27 | A footer with a line longer than the page | Writing the PDF | Every line is on the page, the long one broken, after the invoice itself | browserless | `InvoiceListBrowserlessTest` |
+| POL2-28 | The invoice settings dialog | Writing the footer and saving | It is the footer every invoice prints | browserless | `InvoiceListBrowserlessTest` |
 
 POL2-14 is the only one here that a browser has to answer, and it is the only one that is about a measurement. The rest are decisions, and a decision is answered where it is made.
 

@@ -42,8 +42,18 @@
   gap: var(--vaadin-gap-l, 1.5rem);
 }
 
+/* Each number in a frame of its own, the figure over its label and both
+   centred, so a row of them reads as a row of tiles rather than a sentence. */
 .dashboard__counter {
   display: grid;
+  justify-items: center;
+  text-align: center;
+  min-width: 7rem;
+  padding: var(--vaadin-gap-s, .5rem) var(--vaadin-gap-m, 1rem);
+  border: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .12));
+  border-radius: var(--vaadin-radius-m, 8px);
+  background: var(--vaadin-background-color, #fff);
+  box-sizing: border-box;
 }
 
 .dashboard__counter span:first-child {

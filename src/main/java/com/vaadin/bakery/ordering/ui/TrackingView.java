@@ -46,9 +46,17 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
     private final OrderService orders;
     private final CartSignals cart;
     private final OrderActivity activity;
+    private final com.vaadin.bakery.ordering.SlotService slots;
+    private final com.vaadin.bakery.ordering.LocationService locations;
+    private final com.vaadin.bakery.catalogue.CatalogueService catalogue;
 
-    public TrackingView(OrderService orders, CartSignals cart, OrderActivity activity) {
+    public TrackingView(OrderService orders, CartSignals cart, OrderActivity activity,
+            com.vaadin.bakery.ordering.SlotService slots, com.vaadin.bakery.ordering.LocationService locations,
+            com.vaadin.bakery.catalogue.CatalogueService catalogue) {
         this.orders = orders;
+        this.catalogue = catalogue;
+        this.slots = slots;
+        this.locations = locations;
         this.cart = cart;
         this.activity = activity;
         addClassName("tracking-view");
@@ -82,11 +90,12 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
     }
 
     private void render(Order order, String token) {
-        add(Translations.bindText(new H2(), "tracking.title", order.getReference()));
-
+        // The order and where it is, on one line.
         var state = Translations.bindText(new Badge(), order.getState().translationKey());
         state.addThemeVariants(variantFor(order.getState()));
-        add(state);
+        var header = new Div(Translations.bindText(new H2(), "tracking.title", order.getReference()), state);
+        header.addClassName("tracking-view__header");
+        add(header);
 
         add(Translations.bindText(new Paragraph(), locale -> getTranslation(locale, "tracking.slot",
                 order.getPickupLocation().getName(),
@@ -109,18 +118,40 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
 
         var timeline = new Div();
         timeline.addClassName("tracking-view__timeline");
-        order.getHistory().forEach(entry -> {
-            var when = Translations.bindText(new Span(), locale ->
-                    entry.getTimestamp().atZone(ZoneId.systemDefault()).format(STAMP.withLocale(locale)));
-            timeline.add(new Div(when, Translations.bindText(new Span(), entry.getMessage())));
-        });
+        // The bakery's own bookkeeping, who took it in the kitchen and the
+        // internal note, is the staff's and stays off the customer's page.
+        order.getHistory().stream()
+                .filter(entry -> !STAFF_ONLY.contains(entry.getMessage()))
+                .forEach(entry -> {
+                    var when = Translations.bindText(new Span(), locale ->
+                            entry.getTimestamp().atZone(ZoneId.systemDefault()).format(STAMP.withLocale(locale)));
+                    // Who did it: the customer, or somebody at the bakery.
+                    var who = Translations.bindText(new Span(), entry.getCreatedBy() == null
+                            ? "tracking.by.you" : "tracking.by.bakery");
+                    who.addClassName("tracking-view__who");
+                    timeline.add(new Div(when, Translations.bindText(new Span(), entry.getMessage()), who));
+                });
         add(Translations.bindText(new H2(), "tracking.history"), timeline);
 
         var actions = new Div();
         actions.addClassName("tracking-view__actions");
 
-        // Withdrawing is only fair while nothing has been baked.
+        // Withdrawing, or moving the pickup, is only the customer's to do while
+        // the bakery has not confirmed the order. After that it is a phone call.
         if (order.getState() == OrderState.NEW) {
+            var move = Translations.bindText(new Button("", event -> new PickupChangeDialog(slots,
+                    locations.active(), order,
+                    (location, date, time) -> orders.rescheduleAsCustomer(order, location, date, time),
+                    () -> { }).open()), "ordering.reschedule.open");
+            move.setIcon(new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.CALENDAR_CLOCK));
+            move.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            actions.add(move);
+
+            var edit = Translations.bindText(new Button("", event -> editItems(order)), "tracking.edit.open");
+            edit.setIcon(new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.EDIT));
+            edit.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            actions.add(edit);
+
             var cancel = Translations.bindText(new Button("", event -> confirmCancel(order, token)),
                     "tracking.cancel");
             cancel.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
@@ -143,6 +174,44 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
             default -> BadgeVariant.CONTRAST;
         };
     }
+
+    /**
+     * The customer's own lines, in the editor the counter uses, while the
+     * bakery has not confirmed the order. A product added is held to its
+     * notice against the pickup day; the service says so if it is too soon.
+     */
+    private void editItems(Order order) {
+        var dialog = new com.vaadin.flow.component.dialog.Dialog();
+        Translations.bind(dialog, dialog::setHeaderTitle, "tracking.edit.title");
+        dialog.setWidth("min(44rem, 95vw)");
+        // A fixed height, the lines scrolling inside it. A row shows its comment
+        // field while it is being edited and hides it on blur, and a dialog
+        // sized to its content shrank and re-centred between the press and the
+        // release of a click on Save, so the click landed on nothing.
+        dialog.setHeight("min(32rem, 90vh)");
+        var editor = new OrderLineEditor(catalogue);
+        editor.setLines(order.getItems().stream()
+                .map(item -> new com.vaadin.bakery.ordering.CartLine(item.getProduct().getId(), item.getQuantity(),
+                        item.getComment()))
+                .toList());
+        // The editor shows its own total.
+        dialog.add(editor);
+        var save = Translations.bindText(new Button("", event -> {
+            try {
+                orders.updateLinesAsCustomer(order, editor.getLines());
+                dialog.close();
+            } catch (DomainException refused) {
+                Notification.show(getTranslation(refused.translationKey(), refused.arguments()));
+            }
+        }), "tracking.edit.save");
+        save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(Translations.bindText(new Button("", event -> dialog.close()), "admin.cancel"),
+                save);
+        dialog.open();
+    }
+
+    private static final java.util.Set<String> STAFF_ONLY = java.util.Set.of("ordering.history.assigned",
+            "ordering.history.noteChanged");
 
     private void confirmCancel(Order order, String token) {
         var dialog = new ConfirmDialog();
