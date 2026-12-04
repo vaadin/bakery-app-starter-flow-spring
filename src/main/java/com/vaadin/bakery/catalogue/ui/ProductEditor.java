@@ -94,8 +94,10 @@ public class ProductEditor extends Dialog {
         var vat = new ComboBox<VatRate>();
         Translations.bind(vat, vat::setLabel, "admin.product.vat");
         vat.setItems(VatRate.values());
-        Translations.onLocale(vat, locale ->
-                vat.setItemLabelGenerator(rate -> getTranslation(locale, rate.translationKey())));
+        // The kind and what it is worth today, so the choice is not a guess.
+        Translations.onLocale(vat, locale -> vat.setItemLabelGenerator(rate -> getTranslation(locale,
+                "catalogue.vat.withPercent", getTranslation(locale, rate.translationKey()),
+                catalogue.vatPercent(rate))));
 
         var allergenPicker = new MultiSelectComboBox<Allergen>();
         Translations.bind(allergenPicker, allergenPicker::setLabel, "admin.product.allergens");

@@ -1,17 +1,28 @@
 package com.vaadin.bakery.catalogue;
 
-/** Spanish rates. The percentage is stored on the order line as a snapshot. */
+/**
+ * The kinds of VAT rate a product can carry, as the EU VAT Directive shapes
+ * them since 2022/542: one standard rate, reduced rates, a super-reduced rate
+ * below 5 percent for essentials, and zero.
+ *
+ * The kind belongs to the product and the percentage belongs to the country,
+ * so the percentage is not here: it is a row of {@link VatRateSetting}, edited
+ * next to the invoice header, and copied onto every order line when the order
+ * is placed. The values below are only what a fresh database is seeded with,
+ * Spain's: 21, 10, 4 and 0, with all bread at 4 since February 2025.
+ */
 public enum VatRate {
-    ZERO(0), REDUCED(10), STANDARD(21);
+    STANDARD(21), REDUCED(10), SUPER_REDUCED(4), ZERO(0);
 
-    private final int percent;
+    private final int defaultPercent;
 
-    VatRate(int percent) {
-        this.percent = percent;
+    VatRate(int defaultPercent) {
+        this.defaultPercent = defaultPercent;
     }
 
-    public int percent() {
-        return percent;
+    /** What a database with no row for this kind uses. */
+    public int defaultPercent() {
+        return defaultPercent;
     }
 
     public String translationKey() {

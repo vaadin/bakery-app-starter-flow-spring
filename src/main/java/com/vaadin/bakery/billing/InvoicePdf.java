@@ -5,10 +5,13 @@ import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Pattern;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
 import org.openpdf.text.FontFactory;
+import org.openpdf.text.Image;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
@@ -18,12 +21,11 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
 /**
- * An invoice as a PDF, for the PDF viewer.
+ * An invoice as a PDF, the one document an invoice is.
  *
- * The same content as the printable page, in the same order: letterhead,
- * number and dates, who is billed, the lines, VAT per rate, the totals and the
- * terms. The printable page stays the document somebody prints; this one is
- * what opens in the application and what the viewer downloads.
+ * Letterhead, number and dates, who is billed, the lines, VAT per rate, the
+ * totals and the terms. It opens in the application's PDF viewer, and it is
+ * what prints: the viewer hands the same bytes to the browser in a new tab.
  *
  * Written with OpenPDF, which is pure Java and runs nothing outside the JVM.
  * Helvetica in the Windows Latin 1 encoding, which covers Spanish and the euro
@@ -37,6 +39,16 @@ public final class InvoicePdf {
         String get(String key, Object... arguments);
     }
 
+    /** The bytes of an image the letterhead links, or nothing. */
+    @FunctionalInterface
+    public interface Images {
+        Optional<byte[]> fetch(String url);
+    }
+
+    /** A letterhead line that is only an image: `![alt](url)`. */
+    private static final Pattern IMAGE = Pattern.compile("^\\s*!\\[[^\\]]*\\]\\((\\S+?)\\)\\s*$");
+    private static final float LOGO_HEIGHT = 48;
+
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMMM yyyy");
     private static final String ENCODING = "Cp1252";
     private static final Font TITLE = font(16, Font.BOLD);
@@ -48,6 +60,11 @@ public final class InvoicePdf {
     }
 
     public static byte[] render(InvoiceDocument invoice, String letterhead, Locale locale, Words words) {
+        return render(invoice, letterhead, locale, words, url -> Optional.empty());
+    }
+
+    public static byte[] render(InvoiceDocument invoice, String letterhead, Locale locale, Words words,
+            Images images) {
         var bytes = new ByteArrayOutputStream();
         var document = new Document(PageSize.A4, 56, 56, 56, 56);
         PdfWriter.getInstance(document, bytes);
@@ -57,11 +74,23 @@ public final class InvoicePdf {
         if (letterhead == null || letterhead.isBlank()) {
             document.add(new Paragraph(words.get("app.name"), TITLE));
         } else {
-            // The letterhead is markdown written for the page. Here it is lines
-            // of text: the first as the name, the rest as the address.
-            var lines = letterhead.lines().map(InvoicePdf::plain).filter(line -> !line.isBlank()).toList();
-            document.add(new Paragraph(lines.getFirst(), TITLE));
-            lines.stream().skip(1).forEach(line -> document.add(new Paragraph(line, BODY)));
+            // The letterhead is markdown written for the preview. Here it is
+            // lines: a line that is only an image is the image, the first line
+            // of text is the name, and the rest are the address. An image that
+            // cannot be fetched is left out rather than printed as its markdown.
+            boolean named = false;
+            for (var line : letterhead.lines().toList()) {
+                var image = IMAGE.matcher(line);
+                if (image.matches()) {
+                    images.fetch(image.group(1)).flatMap(InvoicePdf::logo).ifPresent(document::add);
+                    continue;
+                }
+                var text = plain(line);
+                if (!text.isBlank()) {
+                    document.add(new Paragraph(text, named ? BODY : TITLE));
+                    named = true;
+                }
+            }
         }
         spacer(document);
         if (invoice.status() == InvoiceStatus.VOID) {
@@ -134,6 +163,18 @@ public final class InvoicePdf {
     /** A markdown line as the text it shows: no heading marks, no emphasis. */
     static String plain(String markdown) {
         return markdown.replaceFirst("^\\s*#+\\s*", "").replaceAll("[*_`]", "").strip();
+    }
+
+    /** An image scaled to the letterhead's height, or nothing if it is not one. */
+    private static Optional<Image> logo(byte[] bytes) {
+        try {
+            var image = Image.getInstance(bytes);
+            image.scaleToFit(LOGO_HEIGHT * 4, LOGO_HEIGHT);
+            image.setSpacingAfter(6);
+            return Optional.of(image);
+        } catch (Exception notAnImage) {
+            return Optional.empty();
+        }
     }
 
     private static void spacer(Document document) {

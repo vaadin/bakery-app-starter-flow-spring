@@ -21,13 +21,20 @@ public class InvoiceService {
     private final OrderRepository orders;
     private final BakeryDetailsRepository details;
     private final Clock clock;
+    private final LetterheadImages images;
 
     public InvoiceService(InvoiceRepository invoices, OrderRepository orders,
-            BakeryDetailsRepository details, Clock clock) {
+            BakeryDetailsRepository details, Clock clock, LetterheadImages images) {
         this.invoices = invoices;
         this.orders = orders;
         this.details = details;
         this.clock = clock;
+        this.images = images;
+    }
+
+    /** An image the letterhead links, for the PDF; see {@link LetterheadImages}. */
+    public Optional<byte[]> letterheadImage(String url) {
+        return images.fetch(url);
     }
 
     /**
@@ -124,7 +131,7 @@ public class InvoiceService {
             line.setDescription(item.getProduct().getName());
             line.setQuantity(item.getQuantity());
             line.setUnitPriceCents(item.getUnitPriceCents());
-            line.setVatRatePercent(item.getVatRate().percent());
+            line.setVatRatePercent(item.getVatRatePercent());
             line.setNetCents(item.net().cents());
             line.setVatCents(item.vat().cents());
             line.setGrossCents(item.gross().cents());

@@ -123,6 +123,7 @@ The detail panel is a fixed 32rem, always an overlay over the master (`setForceO
 
 ### AC8: Accessibility
 - [x] The select all box, the row boxes and every sorter are named
+- [x] Reference, customer, pickup, state and total sort from their headers, both ways, with pickup order breaking ties
 - [x] Select all selects every order the filter matches, and a bulk action over more than 25 of them says how many before it runs
 - [ ] The column menu, the order panel and the line editor are reachable and operable from the keyboard
 
@@ -175,5 +176,6 @@ The board's shape moved in `16-polish-02.md`, which is where the reasons are. Wh
 | BOARD-22 | A new order with no lines | Saving | Refused, saying why, and nothing is written | browserless | `OrderCreationBrowserlessTest` |
 | BOARD-23 | A baker | Trying to hand an order over or cancel one | Refused, and the order does not move | unit | `OrderServiceTest` |
 | BOARD-24 | A barista and an order the kitchen left behind | Moving it on themselves | Allowed, so the counter can unstick it | unit | `OrderServiceTest` |
+| BOARD-25 | The board | Sorting by the customer column, each way | The rows come back in that order | browserless | `OrderBoardBrowserlessTest` |
 
 BOARD-13 is the only case here that a browser has to answer. Everything else is about what the application does, which is settled without one. The reflow is about what the layout does at a given table width, and no component API can be asked that question.

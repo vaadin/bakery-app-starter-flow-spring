@@ -100,20 +100,11 @@ class CheckoutBrowserlessTest extends SpringBrowserlessTest {
                 .findFirst()
                 .orElseThrow()
                 .date();
-        var time = slots.nextFreeTime(location, date).orElseThrow();
+        var time = slots.nextPickupTime(location, date).orElseThrow();
         state().location().set(location);
         state().date().set(date);
         state().time().set(time);
         return new Slot(location, date, time);
-    }
-
-    /** How many orders that slot is carrying right now. */
-    private int booked(Slot slot) {
-        return slots.options(slot.location(), slot.date()).stream()
-                .filter(option -> option.time().equals(slot.time()))
-                .findFirst()
-                .orElseThrow()
-                .booked();
     }
 
     /**
@@ -282,7 +273,6 @@ class CheckoutBrowserlessTest extends SpringBrowserlessTest {
         cart().add(croissant.getId(), 2, "Sliced");
         fillContact("ana.complete@example.com");
         var slot = chooseSlot();
-        int bookedBefore = booked(slot);
 
         navigate(CheckoutReviewView.class);
         var place = find(Button.class).withText("Place the order").single();
@@ -302,11 +292,10 @@ class CheckoutBrowserlessTest extends SpringBrowserlessTest {
         assertNotNull(order.getTrackingToken());
         assertEquals(0, cart().count(), "the basket is emptied once the order exists");
 
-        // The slot is booked, not merely remembered on the order.
+        // The day, the place and the time the customer chose are the order's.
         assertEquals(slot.location(), order.getPickupLocation());
         assertEquals(slot.date(), order.getPickupDate());
         assertEquals(slot.time(), order.getPickupTime());
-        assertEquals(bookedBefore + 1, booked(slot), "the slot carries one order more than it did");
 
         // An order starts with its own arrival written down.
         assertFalse(order.getHistory().isEmpty(), "there is a first history entry");

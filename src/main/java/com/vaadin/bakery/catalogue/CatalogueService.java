@@ -18,9 +18,11 @@ public class CatalogueService {
     private final AllergenRepository allergens;
     private final ProductImageRepository images;
     private final OrderRepository orders;
+    private final VatRates vatRates;
 
     public CatalogueService(ProductRepository products, CategoryRepository categories, AllergenRepository allergens,
-            ProductImageRepository images, OrderRepository orders) {
+            ProductImageRepository images, OrderRepository orders, VatRates vatRates) {
+        this.vatRates = vatRates;
         this.products = products;
         this.categories = categories;
         this.allergens = allergens;
@@ -160,5 +162,10 @@ public class CatalogueService {
             case "image/webp" -> webp;
             default -> false;
         };
+    }
+
+    /** What a product's VAT rate is worth today, for a price shown before the order is placed. */
+    public int vatPercent(VatRate rate) {
+        return vatRates.percent(rate);
     }
 }

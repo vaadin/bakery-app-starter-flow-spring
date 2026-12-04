@@ -1,4 +1,4 @@
-# Feature 04: Cart and pickup slots
+# Feature 04: Cart and pickup day and time
 
 ## Overview
 
@@ -18,23 +18,20 @@ Covers V5 to V11.
 
 ### Location and date
 
-- The visitor picks a pickup location. Changing it re invalidates the calendar, because closures and capacity are per location.
+- The visitor picks a pickup location. Changing it re invalidates the calendar, because closures and opening hours are per location.
 - The date picker disables:
   - weekdays the location is closed, with `setDisabledWeekdays`,
   - closure dates for that location,
-  - any date earlier than today plus the largest lead time in the cart,
-  - days whose every slot is full.
-- Each rendered day carries metadata from a `DateMetadataProvider`: remaining capacity, and a custom part name so a nearly full day looks different from an empty one. Tooltip text explains why a day is disabled, using the closure reason when there is one.
+  - any date earlier than today plus the largest lead time in the cart.
+- Each rendered day carries metadata from a `DateMetadataProvider`: a custom part name, `closed` or `free`, and the reason a day is disabled, using the closure reason when there is one.
 - Changing the location or the cart contents calls `refreshDateMetadata()` rather than rebuilding the picker.
 
 ### Time
 
-- The time picker offers the location's slots between opening and closing, at the location's slot length, minus the ones already full.
-- The default time is prefilled with the next free slot on the chosen date. That is the 25.3 DateTimePicker default time behaviour, and it saves the most common click.
-
-### Capacity
-
-Capacity is advisory in the picker and authoritative in the service. Between choosing a slot and submitting, another customer may take the last place, so the submit path re checks and reports it clearly.
+- The time is when the customer will come, so the bakery has the order ready by then. It is not a slot: there is no capacity behind it, and no time is ever full.
+- The time picker offers the location's opening periods every 15 minutes: one period, or two for a shop that closes at midday, with nothing offered while it is closed. On today, times already past are not offered.
+- The default time is the first one the day offers. It saves the most common click.
+- The service is authoritative: an order for a day or a time the location is closed at is refused with the location and the time named, whatever the picker offered.
 
 ### The cart line on a phone
 
@@ -48,8 +45,7 @@ Named areas rather than a narrower version of the same columns, which is what it
 | --- | --- |
 | The cart holds a two day lead time cake | Today and tomorrow are disabled, and the picker explains why |
 | The cart is emptied while a date is chosen | The date stays, and the constraint relaxes on the next refresh |
-| A day is fully booked | Disabled, with "fully booked" as the reason |
-| The chosen slot fills up before submit | Submit is refused with the slot named, the calendar refreshes, and the cart is untouched |
+| The chosen time is one the location is closed at by the time it is submitted | Submit is refused with the location and time named, and the cart is untouched |
 | The location changes after a date was chosen | The date is kept if it is still valid, cleared with a message if it is not |
 | A product becomes unavailable while it sits in the cart | The line is flagged on the cart page and blocks checkout until it is removed |
 | The session expires | The cart page explains that the basket expired and offers the catalogue |
@@ -65,26 +61,24 @@ Named areas rather than a narrower version of the same columns, which is what it
 - [x] Closed weekdays for the chosen location are not selectable
 - [x] Closure dates are not selectable and show their reason
 - [x] Dates before the cart's earliest possible day are not selectable
-- [ ] A fully booked day is not selectable and says so
 
 ### AC3: Metadata renders
-- [x] Each selectable day shows its remaining capacity
-- [x] A nearly full day is visually distinct from an empty one
+- [x] A closed day is visually distinct from an open one
 - [ ] Changing the location refreshes the metadata without rebuilding the picker
 
 ### AC4: Time defaults are useful
-- [x] Choosing a date prefills the next free time on that date
-- [x] Full times are not offered
+- [x] Choosing a date prefills the first time of that date
+- [x] No time is offered while the location is closed, including at midday for a shop with two periods
 
-### AC5: Capacity is enforced
-- [x] Submitting into a slot that just filled is refused with the slot named and nothing is written
+### AC5: Opening hours are enforced
+- [x] An order for a time the location is closed at is refused with the location and the time named, and nothing is written
 
 ### Still open
 
 - Changing a quantity to something other than zero is not asserted against the badge and the totals. Removal is, and adding is, and the case in between is not.
-- A fully booked **day** being unselectable is still untested at the day level. The time level is now covered: `fullSlotsAreNotOffered` fills a slot to its capacity and asserts the time reports nothing left, is not available, is refused by the authoritative check, and is stepped over by the default the picker offers. It used to assert that no option reported a negative remaining count, which `SlotOption.remaining` guarantees with a `Math.max` whatever the database holds: it passed on an empty calendar and would have passed with the rule deleted.
 - Changing the location refreshes the metadata without rebuilding the picker: implemented, never asserted.
-- CART-06 and CART-07 are browser tier by design and wait on `DatePickerMetadataIT`. The capacity number and the part name are covered browserless, the hover reason is not.
+- CART-06 is browser tier by design and waits on `DatePickerMetadataIT`. The part name is covered browserless, the hover reason is not.
+- Pickup times were slots once, with a length and a capacity per location, and a day could be full. They were removed: the time only tells the bakery when to have the order ready.
 
 ## Test cases
 
@@ -96,8 +90,6 @@ Named areas rather than a narrower version of the same columns, which is what it
 | CART-04 | A cart containing a two day lead time product | Opening the date picker | Today and tomorrow are disabled | browserless | `SlotSelectionBrowserlessTest` |
 | CART-05 | A location closed on Sundays | Opening the date picker | Every Sunday is disabled | browserless | `SlotSelectionBrowserlessTest` |
 | CART-06 | A holiday closure with a reason | Hovering that day | The reason is shown | testbench | `DatePickerMetadataIT` |
-| CART-07 | A day with two places left | Opening the picker | That day shows a remaining capacity of two | testbench | `DatePickerMetadataIT` |
-| CART-08 | A date chosen | Opening the time picker | The default is the next free slot | browserless | `SlotSelectionBrowserlessTest` |
-| CART-09 | A slot with one place, taken concurrently | Submitting | Refused with the slot named, cart intact | browserless | `SlotConcurrencyTest` |
-| CART-11 | A slot filled to its capacity | Asking for that day's times | The time reports nothing left, is not available, and the picker's default steps over it | browserless | `SlotSelectionBrowserlessTest` |
+| CART-08 | A date chosen | Opening the time picker | The default is the first time of the day | browserless | `SlotSelectionBrowserlessTest` |
+| CART-11 | A shop that closes at midday | Asking for a day's times, and ordering for a time it is closed at | Nothing is offered while it is closed, and the order is refused with the location and time named | browserless | `SlotSelectionBrowserlessTest` |
 | CART-10 | A product made unavailable while in the cart | Opening the cart | The line is flagged and checkout is blocked | browserless | `CartBrowserlessTest` |

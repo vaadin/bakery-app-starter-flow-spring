@@ -27,7 +27,7 @@ Two simple grids on one page with inline creation. Reordering categories by drag
 
 ### Locations and closures, routes `/admin/locations` and `/admin/closures`
 
-- Locations: name, address, opening and closing time, slot length, capacity, closed weekdays, active.
+- Locations: name, address, opening hours as one period or two for a shop that closes at midday, closed weekdays, active. The periods are the pickup times the storefront offers, every 15 minutes; a second period needs both ends and starts after the first one ends. A `Crud` like staff and closures, under Administration between them. A location must close after it opens, said at the field and enforced by `LocationService`. A location that has ever had an order is never deleted, because the order names it: the refusal says to untick "Takes orders", which takes it out of the shop and keeps the history readable. Deleting one with no orders takes its closures with it.
 - Closures: a calendar oriented list. Adding a closure for a location immediately changes what the storefront date picker offers, which is the demo worth showing.
 - A closure that would strand existing orders warns and lists them before saving.
 
@@ -71,13 +71,13 @@ A `ComboBox` in partial match mode over customers, matching on any part of name,
 - [x] Typing a fragment from the middle of a category name finds it
 - [x] The customer picker matches on name, email and phone fragments
 
-### AC4: People rules hold
+### AC4: Staff rules hold
 - [x] Opening a user and saving without typing a password leaves the password unchanged
 - [x] Deleting yourself is refused
 - [x] A locked user cannot be edited or deleted
 
 ### AC5: The lists are `Crud`, except the one that is not
-- [x] People and closures are `Crud`, with its new item button, its editor and its delete confirmation
+- [x] Staff and closures are `Crud`, with its new item button, its editor and its delete confirmation
 - [x] The catalogue keeps `GridPro` and gets a new product control of its own
 - [x] Every catalogue column a person would sort by is sortable
 - [x] The catalogue filters are a header row inside the grid
@@ -85,7 +85,8 @@ A `ComboBox` in partial match mode over customers, matching on any part of name,
 ### AC6: Configuration reaches the storefront
 - [x] Adding a closure removes that day from the public date picker
 - [x] A closure over open orders warns, names them, and saves nothing until it is answered
-- [ ] Changing a location's slot length changes the offered times
+- [x] Changing a location's opening hours changes the offered times, and a second period leaves nothing offered while it is closed
+- [x] Locations are edited in a `Crud`, a location that closes before it opens is refused, and one with orders is kept
 
 ### Still open
 
@@ -93,7 +94,6 @@ A `ComboBox` in partial match mode over customers, matching on any part of name,
 - The preview showed the raw markdown while the public page renders it cleaned, so anything the safelist strips looked fine to whoever wrote it and vanished for everybody else. Both sides clean now, and `MarkdownPreviewBrowserlessTest` compares them.
 - The markdown preview matching what the public page renders has no test.
 - Two of the three upload routes wait on the browser tier: drag and drop, `UploadDropZoneIT`, and clipboard paste, `ClipboardPasteIT`. The validation half is covered browserless, including a file that only claims to be an image.
-- Changing a location's slot length changing the offered times is untested. Closures are covered.
 
 ## Changed by the second polish pass
 
@@ -117,3 +117,8 @@ The products screen moved in `16-polish-02.md`: edit and delete are two named ic
 | ADM-12 | A new closure on a day with orders | Saving | The warning lists the affected orders | browserless | `ClosureAdminBrowserlessTest` |
 | ADM-13 | A closure saved | Opening the public date picker | That day is disabled with the reason | browserless | `SlotSelectionBrowserlessTest` |
 | ADM-14 | The catalogue admin | Opening it | A new product can be started, every listed column sorts, and the filters narrow the grid from its own header row | browserless | `CatalogueCrudBrowserlessTest` |
+| ADM-15 | The seeded locations | Opening the locations screen | Every one is listed | browserless | `LocationAdminBrowserlessTest` |
+| ADM-16 | A location with one period | Saving it with a second one | The storefront offers times in both, every 15 minutes, and none in between | browserless | `LocationAdminBrowserlessTest` |
+| ADM-17 | A location | Saving it closing before it opens | Refused | browserless | `LocationAdminBrowserlessTest` |
+| ADM-19 | A location | Saving a second period with one end, or starting before the first ends | Refused | browserless | `LocationAdminBrowserlessTest` |
+| ADM-18 | A location with orders | Deleting it | Refused, and the message says to switch it off | browserless | `LocationAdminBrowserlessTest` |

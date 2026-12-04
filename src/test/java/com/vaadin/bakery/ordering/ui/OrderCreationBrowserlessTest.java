@@ -58,7 +58,7 @@ class OrderCreationBrowserlessTest extends SpringBrowserlessTest {
         var product = catalogue.availableProducts().getFirst();
         var location = locations.findByActiveTrueOrderByNameAsc().getFirst();
         var date = slots.today().plusDays(7);
-        var time = slots.nextFreeTime(location, date).orElseThrow();
+        var time = slots.nextPickupTime(location, date).orElseThrow();
         var customer = customers.findOrCreate("Ada", "Nord", "ada@example.test", "+34600000000");
         return orders.place(List.of(new CartLine(product.getId(), 3, null)), customer, location, date, time,
                 channel, null, null);
@@ -66,7 +66,7 @@ class OrderCreationBrowserlessTest extends SpringBrowserlessTest {
 
     /**
      * The first selectable day at or after the given lead time, for a
-     * deterministic slot. Never today: {@code SlotService.nextFreeTime} only
+     * deterministic slot. Never today: {@code SlotService.nextPickupTime} only
      * filters by the current time of day when the chosen date equals
      * {@code today()}, so a test that could land on today would go red once
      * every slot for today has passed, depending purely on when it happens to
@@ -98,7 +98,7 @@ class OrderCreationBrowserlessTest extends SpringBrowserlessTest {
     void anOrderWithNoLinesIsRefused() {
         var location = locations.findByActiveTrueOrderByNameAsc().getFirst();
         var date = slots.today().plusDays(7);
-        var time = slots.nextFreeTime(location, date).orElseThrow();
+        var time = slots.nextPickupTime(location, date).orElseThrow();
         var customer = customers.findOrCreate("Ada", "Nord", "ada@example.test", "+34600000000");
 
         var refusal = assertThrows(DomainException.class, () -> orders.place(List.of(), customer, location,

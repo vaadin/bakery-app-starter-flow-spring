@@ -1,7 +1,6 @@
 package com.vaadin.bakery.ordering;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -29,28 +28,6 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     @EntityGraph(value = Order.GRAPH_BRIEF)
     Page<Order> findAll(org.springframework.data.jpa.domain.Specification<Order> specification, Pageable pageable);
 
-    long countByPickupLocationAndPickupDateAndPickupTimeAndStateIn(
-            PickupLocation location, LocalDate date, LocalTime time, List<OrderState> states);
-
-    /** Slot load for a whole range in one query, for the date metadata provider. */
-    @Query("""
-            select o.pickupDate as date, o.pickupTime as time, count(o) as booked
-            from Order o
-            where o.pickupLocation = :location
-              and o.pickupDate between :from and :to
-              and o.state <> com.vaadin.bakery.ordering.OrderState.CANCELLED
-            group by o.pickupDate, o.pickupTime
-            """)
-    List<SlotLoadRow> loadPerSlot(PickupLocation location, LocalDate from, LocalDate to);
-
-    interface SlotLoadRow {
-        LocalDate getDate();
-
-        LocalTime getTime();
-
-        long getBooked();
-    }
-
     /**
      * Every line sold in a range, in one query.
      *
@@ -61,7 +38,7 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
      */
     @Query("""
             select p.name as product, i.quantity as quantity,
-                   i.unitPriceCents as unitPriceCents, i.vatRate as vatRate
+                   i.unitPriceCents as unitPriceCents, i.vatRatePercent as vatRatePercent
             from Order o join o.items i join i.product p
             where o.pickupDate between :from and :to
               and o.state in :states
@@ -75,10 +52,12 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
         int getUnitPriceCents();
 
-        com.vaadin.bakery.catalogue.VatRate getVatRate();
+        int getVatRatePercent();
     }
 
     long countByStateAndPickupDate(OrderState state, LocalDate date);
 
     boolean existsByReference(String reference);
+
+    boolean existsByPickupLocation(PickupLocation location);
 }

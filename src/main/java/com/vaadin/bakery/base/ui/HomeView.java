@@ -19,7 +19,6 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.signals.local.ListSignal;
-import java.time.format.DateTimeFormatter;
 import java.util.stream.Collectors;
 
 /** The front door: what is open today, and what is worth buying. */
@@ -42,10 +41,11 @@ public class HomeView extends VerticalLayout {
 
         var hours = new Div();
         hours.addClassName("home-view__hours");
-        var formatter = DateTimeFormatter.ofPattern("HH:mm");
         locations.findByActiveTrueOrderByNameAsc().forEach(location -> {
-            var line = Translations.bindText(new Span(), "home.hours.line", location.getName(),
-                    location.getOpensAt().format(formatter), location.getClosesAt().format(formatter));
+            var line = new Span();
+            Translations.onLocale(line, locale -> line.setText(getTranslation(locale, "home.hours.line",
+                    location.getName(), location.describeHours((key, arguments) ->
+                            getTranslation(locale, key, arguments)))));
             line.addClassName("home-view__hours-line");
             hours.add(line);
         });

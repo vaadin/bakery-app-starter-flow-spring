@@ -9,6 +9,8 @@ import com.vaadin.bakery.billing.Invoice;
 import com.vaadin.bakery.billing.InvoiceRepository;
 import com.vaadin.bakery.billing.InvoiceService;
 import com.vaadin.bakery.billing.InvoiceStatus;
+import com.vaadin.bakery.catalogue.VatRate;
+import com.vaadin.bakery.catalogue.VatRates;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.base.i18n.Translations;
 import com.vaadin.flow.component.badge.Badge;
@@ -21,6 +23,7 @@ import com.vaadin.bakery.base.ui.RowActions;
 import com.vaadin.bakery.base.security.CurrentUser;
 import com.vaadin.flow.component.download.Download;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AttachmentType;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -56,6 +59,8 @@ import java.util.Locale;
 public class InvoiceListView extends VerticalLayout {
 
     private Dialog pdfDialog;
+    private Anchor pdfPrint;
+    private java.util.Map<VatRate, com.vaadin.flow.component.textfield.IntegerField> vatFields;
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(InvoiceListView.class);
 
@@ -64,6 +69,7 @@ public class InvoiceListView extends VerticalLayout {
     private final InvoiceRepository invoices;
     private final InvoiceService invoiceService;
     private final CurrentUser currentUser;
+    private final VatRates vatRates;
     private final Grid<Invoice> grid = new Grid<>();
     private final ValueSignal<String> search = new ValueSignal<>("");
     private final ValueSignal<InvoiceStatus> status = new ValueSignal<>(null);
@@ -84,7 +90,8 @@ public class InvoiceListView extends VerticalLayout {
     private volatile Locale exportLocale = Locale.ENGLISH;
 
     public InvoiceListView(InvoiceRepository invoices, InvoiceService invoiceService,
-            CurrentUser currentUser) {
+            CurrentUser currentUser, VatRates vatRates) {
+        this.vatRates = vatRates;
         this.invoices = invoices;
         this.invoiceService = invoiceService;
         this.currentUser = currentUser;
@@ -93,16 +100,23 @@ public class InvoiceListView extends VerticalLayout {
 
         grid.setSizeFull();
         // A column is not in the component tree, so the grid owns the binding.
-        var number = grid.addColumn(Invoice::getNumber).setAutoWidth(true);
+        var number = grid.addColumn(Invoice::getNumber).setAutoWidth(true)
+                .setComparator(Invoice::getNumber);
         Translations.bind(grid, number::setHeader, "billing.invoice.number");
+        // Sorted by what the cells mean, not by the text they show: a date
+        // written out, an amount with its currency and a status badge would
+        // all sort wrongly as strings.
         var date = grid.addColumn(invoice -> invoice.getIssuedAt().format(DATE.withLocale(getLocale())))
-                .setAutoWidth(true);
+                .setAutoWidth(true).setComparator(Invoice::getIssuedAt);
         Translations.bind(grid, date::setHeader, "billing.invoice.date");
         var customer = grid.addColumn(Invoice::getBillingName).setFlexGrow(2);
+        customer.setComparator(invoice -> invoice.getBillingName().toLowerCase(Locale.ROOT));
         Translations.bind(grid, customer::setHeader, "billing.invoice.customer");
-        var gross = grid.addColumn(invoice -> invoice.gross().format(getLocale())).setAutoWidth(true);
+        var gross = grid.addColumn(invoice -> invoice.gross().format(getLocale())).setAutoWidth(true)
+                .setComparator(Invoice::gross);
         Translations.bind(grid, gross::setHeader, "cart.gross", "");
-        var statusColumn = grid.addComponentColumn(this::statusBadge);
+        var statusColumn = grid.addComponentColumn(this::statusBadge)
+                .setComparator(Invoice::getStatus);
         Translations.bind(grid, statusColumn::setHeader, "billing.invoice.status");
         grid.addComponentColumn(this::actions).setHeader("");
 
@@ -143,7 +157,7 @@ public class InvoiceListView extends VerticalLayout {
         if (currentUser.get().map(user -> user.getRole() == Role.ADMIN).orElse(false)) {
             var details = Translations.bindText(new Button("", event -> openBakeryDetails()),
                     "billing.details.open");
-            details.setIcon(new Icon(VaadinIcon.BUILDING));
+            details.setIcon(new Icon(VaadinIcon.EDIT));
             details.addThemeVariants(ButtonVariant.TERTIARY);
             toolbar.add(details);
         }
@@ -175,27 +189,22 @@ public class InvoiceListView extends VerticalLayout {
     }
 
     /**
-     * The two things anybody does to one invoice, as icons.
+     * What anybody does to one invoice, as icons: open it, and mark it paid
+     * while it is unpaid. Printing is in the viewer it opens.
      *
      * Words in a row of a table are read once and then never again, and these
-     * two are on every row. The name goes where the board's bulk actions keep
+     * are on every row. The name goes where the board's bulk actions keep
      * theirs: in the accessible name and the tooltip, so nothing is lost to a
      * screen reader or to somebody who has not met the icon before.
      */
     private Div actions(Invoice invoice) {
-        var print = new Anchor("invoices/" + invoice.getNumber() + "/print?t="
-                + invoice.getOrder().getTrackingToken(), new Icon(VaadinIcon.PRINT));
-        print.setTarget("_blank");
-        print.addClassName("invoice-list__icon");
-        named(print, print::setAriaLabel, "billing.invoice.print");
-
         // The invoice as a PDF, in the 25.4 viewer, without leaving the list.
         var view = new Button(new Icon(VaadinIcon.FILE_TEXT_O), event -> openPdf(invoice));
         view.addThemeVariants(ButtonVariant.TERTIARY);
         view.addClassName("invoice-list__icon");
         named(view, view::setAriaLabel, "billing.invoice.view");
 
-        var actions = RowActions.of(view, print);
+        var actions = RowActions.of(view);
         if (invoice.getStatus() == InvoiceStatus.ISSUED) {
             var markPaid = new Button(new Icon(VaadinIcon.CHECK), event -> {
                 try {
@@ -216,7 +225,7 @@ public class InvoiceListView extends VerticalLayout {
 
     /**
      * The PDF is written when the dialog opens, on the UI thread, from the
-     * same document the printable page reads, and served from those bytes: the
+     * invoice document, read inside a transaction, and served from those bytes: the
      * download handler runs without the session lock, and has nothing left to
      * ask the session for.
      */
@@ -227,11 +236,23 @@ public class InvoiceListView extends VerticalLayout {
             return;
         }
         var bytes = InvoicePdf.render(document.get(), invoiceService.bakeryHeader(), locale,
-                (key, arguments) -> getTranslation(locale, key, arguments));
+                (key, arguments) -> getTranslation(locale, key, arguments), invoiceService::letterheadImage);
         var fileName = invoice.getNumber() + ".pdf";
-        var viewer = new PdfViewer(DownloadHandler.fromInputStream(event -> new DownloadResponse(
-                new ByteArrayInputStream(bytes), fileName, "application/pdf", bytes.length)));
+        DownloadHandler pdf = DownloadHandler.fromInputStream(event -> new DownloadResponse(
+                new ByteArrayInputStream(bytes), fileName, "application/pdf", bytes.length));
+        var viewer = new PdfViewer(pdf);
         viewer.setFileName(fileName);
+        // The viewer has no print button. The same bytes, inline in a new tab,
+        // open in the browser's own PDF viewer, which prints the PDF and not
+        // the page around the dialog. This is the only way to print an invoice.
+        var print = new Anchor();
+        print.setHref(pdf, AttachmentType.INLINE);
+        print.setTarget("_blank");
+        print.add(new Icon(VaadinIcon.PRINT));
+        print.addClassName("invoice-list__icon");
+        named(print, print::setAriaLabel, "billing.invoice.print");
+        viewer.getToolbarActions().add(print);
+        pdfPrint = print;
         // The dialog names the invoice, so the viewer's own header would say it
         // twice; without it the toolbar stays open.
         viewer.setHeaderVisible(false);
@@ -258,6 +279,21 @@ public class InvoiceListView extends VerticalLayout {
         pdfDialog = dialog;
     }
 
+    /** The VAT percentage fields of the open settings dialog, for the test that opens one. */
+    java.util.Map<VatRate, com.vaadin.flow.component.textfield.IntegerField> vatFields() {
+        return vatFields;
+    }
+
+    /** Opens the settings dialog, for the test that edits it. */
+    void openSettings() {
+        openBakeryDetails();
+    }
+
+    /** The print link in the open viewer's toolbar, for the test that opens one. */
+    Anchor pdfPrint() {
+        return pdfPrint;
+    }
+
     /** The open invoice dialog, for the test that opens one. */
     Dialog pdfDialog() {
         return pdfDialog;
@@ -278,38 +314,82 @@ public class InvoiceListView extends VerticalLayout {
      * print. Markdown rather than a form: what belongs in a letterhead is a
      * company number here and a registration number there, and a set of boxes
      * would be the wrong set of boxes somewhere.
+     *
+     * The VAT percentages are here too, because they are the other thing on an
+     * invoice that depends on where the bakery is rather than on the order.
      */
     private void openBakeryDetails() {
         var dialog = new com.vaadin.flow.component.dialog.Dialog();
         Translations.bind(dialog, dialog::setHeaderTitle, "billing.details.title");
-        dialog.setWidth("42rem");
+        dialog.setWidth("min(56rem, 95vw)");
 
-        var written = new ValueSignal<>(invoiceService.bakeryHeader());
+        // With nothing written the PDF prints the bakery's name, so that is
+        // what the preview shows, rather than an empty box.
+        var fallback = "# " + getTranslation("app.name");
+        var stored = invoiceService.bakeryHeader();
+        var written = new ValueSignal<>(stored.isBlank() ? fallback : stored);
         var markdown = new com.vaadin.flow.component.textfield.TextArea();
-        Translations.bind(markdown, markdown::setLabel, "billing.details.header");
-        Translations.bind(markdown, markdown::setHelperText, "billing.details.helper");
+        Translations.bind(markdown, markdown::setAriaLabel, "billing.details.header");
         Translations.bind(markdown, markdown::setPlaceholder, "billing.details.placeholder");
         markdown.setValueChangeMode(ValueChangeMode.LAZY);
-        markdown.setWidthFull();
-        markdown.setHeight("11rem");
-        markdown.setValue(written.peek());
-        // Cleaned on the way to the preview, because that is what the printed
-        // document renders: the same safelist, so nothing looks right here and
+        markdown.setValue(stored);
+        // Cleaned on the way to the preview, because that is what the PDF
+        // renders: the same safelist, so nothing looks right here and
         // disappears on paper.
-        markdown.addValueChangeListener(event ->
-                written.set(com.vaadin.bakery.base.SafeHtml.clean(event.getValue())));
+        markdown.addValueChangeListener(event -> written.set(event.getValue().isBlank()
+                ? fallback : com.vaadin.bakery.base.SafeHtml.clean(event.getValue())));
 
         var preview = new com.vaadin.flow.component.markdown.Markdown(written);
-        // Same as the printed document: a line break somebody typed is a line
-        // break, or the preview is not a preview.
+        // Same as the PDF: a line break somebody typed is a line break, or the
+        // preview is not a preview.
         preview.setLineBreaks(true);
         preview.addClassName("invoice-list__preview");
 
-        var body = new Div(markdown, preview);
+        // The two boxes are cells of one grid row, with their captions in the
+        // row above and the help under both, so they are the same size by
+        // construction instead of by a label height guessed in CSS.
+        var label = Translations.bindText(new Span(), "billing.details.header");
+        var previewLabel = Translations.bindText(new Span(), "admin.product.preview");
+        var helper = Translations.bindText(new Span(), "billing.details.helper");
+        label.addClassName("invoice-list__caption");
+        previewLabel.addClassName("invoice-list__caption");
+        helper.addClassName("invoice-list__help");
+        var body = new Div(label, previewLabel, markdown, preview, helper);
         body.addClassName("invoice-list__details");
-        dialog.add(body);
+
+        // What each kind of rate is worth here. The kinds are fixed, the EU's
+        // four; the numbers are the country's, so they are the editable part.
+        var vatTitle = Translations.bindText(new com.vaadin.flow.component.html.H3(), "billing.vat.title");
+        vatTitle.addClassName("invoice-list__vat-title");
+        var vatTable = new Div();
+        vatTable.addClassName("invoice-list__vat");
+        var percents = new java.util.EnumMap<VatRate, com.vaadin.flow.component.textfield.IntegerField>(VatRate.class);
+        vatRates.all().forEach((rate, percent) -> {
+            var name = Translations.bindText(new Span(), rate.translationKey());
+            var field = new com.vaadin.flow.component.textfield.IntegerField();
+            field.setMin(0);
+            field.setMax(100);
+            field.setStepButtonsVisible(true);
+            field.setValue(percent);
+            field.setSuffixComponent(new Span("%"));
+            field.setWidth("8rem");
+            Translations.bind(field, field::setAriaLabel, rate.translationKey());
+            percents.put(rate, field);
+            vatTable.add(name, field);
+        });
+        var vatHelp = Translations.bindText(new Span(), "billing.vat.helper");
+        vatHelp.addClassName("invoice-list__help");
+        dialog.add(body, vatTitle, vatTable, vatHelp);
+        vatFields = percents;
 
         var save = Translations.bindText(new Button("", event -> {
+            if (percents.values().stream().anyMatch(field -> field.getValue() == null || field.isInvalid())) {
+                percents.values().forEach(field -> field.setInvalid(field.getValue() == null || field.isInvalid()));
+                return;
+            }
+            var changed = new java.util.EnumMap<VatRate, Integer>(VatRate.class);
+            percents.forEach((rate, field) -> changed.put(rate, field.getValue()));
+            vatRates.save(changed);
             invoiceService.saveBakeryHeader(markdown.getValue());
             Notification.show(getTranslation("admin.saved"));
             dialog.close();

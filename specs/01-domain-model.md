@@ -57,7 +57,7 @@ An entity rather than an enum, because the allergen list is regulatory and an ad
 | `category` | Category | `@ManyToOne(optional=false)` | |
 | `descriptionMarkdown` | String | `@Size(max=4000)`, column `TEXT` | Rendered by the Markdown component, bound to a signal for live preview |
 | `priceCents` | int | `@Min(1) @Max(100000)` | |
-| `vatRate` | VatRate | `@NotNull` | `ZERO`, `REDUCED` 10 percent, `STANDARD` 21 percent |
+| `vatRate` | VatRate | `@NotNull` | The kind, not the number: `STANDARD`, `REDUCED`, `SUPER_REDUCED` or `ZERO`, the EU's four since Directive 2022/542. What each is worth is a `VatRateSetting` |
 | `imagePath` | String | `@Size(max=255)` | Seed image file name, served from `images/products/` under the application root, null falls back to a category placeholder |
 | `allergens` | Set&lt;Allergen&gt; | `@ManyToMany` | |
 | `availableWeekdays` | Set&lt;DayOfWeek&gt; | `@ElementCollection` | Empty means every day. Feeds the disabled weekdays of the date picker |
@@ -119,13 +119,12 @@ Unlike the old app, where every order owned a private copy of its customer, cust
 | --- | --- | --- |
 | `name` | String | `@NotBlank @Size(max=96) @Column(unique=true)` |
 | `address` | Address | `@Embedded @Valid` |
-| `opensAt`, `closesAt` | LocalTime | `@NotNull` |
-| `slotMinutes` | int | `@Min(15) @Max(120)`, default 30 |
-| `slotCapacity` | int | `@Min(1)`, default 8 |
+| `opensAt`, `closesAt` | LocalTime | `@NotNull`. The first, or only, opening period |
+| `secondOpensAt`, `secondClosesAt` | LocalTime | Both or neither. A second period for a shop that closes at midday, starting after the first ends |
 | `closedWeekdays` | Set&lt;DayOfWeek&gt; | `@ElementCollection` |
 | `active` | boolean | |
 
-Slots are computed, not stored. A slot is `location` plus `date` plus `time`, its capacity is `slotCapacity` unless a closure overrides it, and its load is a count of orders. The read model is the record `DaySlotLoad(LocalDate date, int capacity, int booked)`.
+Pickup times are computed, not stored: every 15 minutes inside the opening periods, on a day the location opens and no closure covers. There is no capacity; a time only says when to have the order ready. The read model for the calendar is the record `DaySlotLoad(LocalDate date, boolean closed, String closedReason)`.
 
 ### PickupClosure
 
@@ -182,7 +181,17 @@ Invariants: every transition appends an `OrderHistoryItem`. A `PICKED_UP` order 
 | `quantity` | int | `@Min(1) @Max(99)` | |
 | `unitPriceCents` | int | `@Min(0)` | Snapshot taken when the line is created. A later price change never rewrites history |
 | `vatRate` | VatRate | `@NotNull` | Snapshot, same reason |
+| `vatRatePercent` | int | `@Min(0)` | The percentage the rate stood for when the order was placed. VAT is computed from this, so changing a setting never moves an order already placed |
 | `comment` | String | `@Size(max=255)` | "Gluten free", "Happy birthday Ana" |
+
+### VatRateSetting
+
+What one kind of VAT rate is worth where the bakery is. One row per `VatRate`, edited in the invoice settings dialog next to the letterhead. Seeded with Spain's rates: 21, 10, 4 and 0, with all bread at 4 since the resolution of 24 February 2025. A kind with no row falls back to the default in the enum. `VatRates` holds the four numbers in memory and reads them again when they are saved.
+
+| Field | Type | Constraints | Notes |
+| --- | --- | --- | --- |
+| `rate` | VatRate | `@NotNull`, unique | |
+| `percent` | int | `@Min(0) @Max(100)` | |
 
 ### OrderHistoryItem
 

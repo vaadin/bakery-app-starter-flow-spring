@@ -32,11 +32,11 @@
 
 **Tasks:**
 - [x] `/invoices/{number}/print` built with the `Table` family, rebuilt from the data rather than with `bindChildren`, which does not exist
-- [x] Print stylesheet: shell hidden, black on white, page margins, repeating table header
+- [x] Print stylesheet: shell hidden, black on white, page margins, repeating table header. Removed later with the HTML page: the invoice prints as its PDF, see feature 10
 - [ ] Void watermark for voided invoices
 
 **25.3 APIs:** Table family.
-**Verified by:** `InvoicePrintIT`
+**Verified by:** `InvoiceListBrowserlessTest`
 
 ---
 

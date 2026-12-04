@@ -191,9 +191,9 @@ public class OrderLineEditor extends Composite<Div> implements HasEnabled {
         productsById = Map.copyOf(byId);
     }
 
-    private static Money gross(Product product, int quantity) {
+    private Money gross(Product product, int quantity) {
         var net = product.price().times(quantity);
-        return net.plus(net.percentage(product.getVatRate().percent()));
+        return net.plus(net.percentage(catalogue.vatPercent(product.getVatRate())));
     }
 
     private void appendRow(CartLine line) {

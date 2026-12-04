@@ -171,3 +171,21 @@ table tbody tr:nth-child(even) {
   align-items: center;
   gap: var(--vaadin-gap-s, .5rem);
 }
+
+/* The language menu: the flag of the language in force, and each entry a flag
+   beside the language's own name. */
+.language-menu__flag {
+  display: block;
+  width: 1.1rem;
+  height: .8rem;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
+}
+
+.language-menu__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
+

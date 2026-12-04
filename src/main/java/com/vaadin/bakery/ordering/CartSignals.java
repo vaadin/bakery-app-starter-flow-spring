@@ -3,6 +3,7 @@ package com.vaadin.bakery.ordering;
 import com.vaadin.bakery.base.Money;
 import com.vaadin.bakery.catalogue.Product;
 import com.vaadin.bakery.catalogue.ProductRepository;
+import com.vaadin.bakery.catalogue.VatRates;
 import com.vaadin.flow.signals.Signal;
 import com.vaadin.flow.signals.local.ListSignal;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
@@ -21,14 +22,16 @@ import org.springframework.stereotype.Component;
 public class CartSignals {
 
     private final ProductRepository products;
+    private final VatRates vatRates;
     private final ListSignal<CartLine> lines = new ListSignal<>();
     private final Signal<Integer> itemCount;
     private final Signal<Money> net;
     private final Signal<Money> vat;
     private final Signal<Money> gross;
 
-    public CartSignals(ProductRepository products) {
+    public CartSignals(ProductRepository products, VatRates vatRates) {
         this.products = products;
+        this.vatRates = vatRates;
         this.itemCount = Signal.computed(() -> lines.get().stream()
                 .mapToInt(line -> line.get().quantity())
                 .sum());
@@ -39,7 +42,7 @@ public class CartSignals {
                 .mapToInt(line -> {
                     var product = product(line.get());
                     int lineNet = priceCents(line.get()) * line.get().quantity();
-                    return product.map(p -> Money.ofCents(lineNet).percentage(p.getVatRate().percent()).cents())
+                    return product.map(p -> Money.ofCents(lineNet).percentage(vatRates.percent(p.getVatRate())).cents())
                             .orElse(0);
                 })
                 .sum()));

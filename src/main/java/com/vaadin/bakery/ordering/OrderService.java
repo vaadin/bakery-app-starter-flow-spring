@@ -3,6 +3,7 @@ package com.vaadin.bakery.ordering;
 import com.vaadin.bakery.base.error.DomainException;
 import com.vaadin.bakery.catalogue.Product;
 import com.vaadin.bakery.catalogue.ProductRepository;
+import com.vaadin.bakery.catalogue.VatRates;
 import com.vaadin.bakery.people.Customer;
 import com.vaadin.bakery.people.CustomerService;
 import com.vaadin.bakery.people.Role;
@@ -30,15 +31,17 @@ public class OrderService {
     private final Clock clock;
     private final CustomerService customers;
     private final OrderActivity activity;
+    private final VatRates vatRates;
 
     public OrderService(OrderRepository orders, ProductRepository products, SlotService slots, Clock clock,
-            CustomerService customers, OrderActivity activity) {
+            CustomerService customers, OrderActivity activity, VatRates vatRates) {
         this.orders = orders;
         this.products = products;
         this.slots = slots;
         this.clock = clock;
         this.customers = customers;
         this.activity = activity;
+        this.vatRates = vatRates;
     }
 
     @Transactional(readOnly = true)
@@ -271,7 +274,7 @@ public class OrderService {
             item.setProduct(product);
             item.setQuantity(line.quantity());
             item.setUnitPriceCents(product.getPriceCents());
-            item.setVatRate(product.getVatRate());
+            item.setVat(product.getVatRate(), vatRates.percent(product.getVatRate()));
             item.setComment(line.comment());
             order.getItems().add(item);
         }
@@ -279,8 +282,11 @@ public class OrderService {
         if (date.isBefore(LocalDate.now(clock).plusDays(maxLeadTime))) {
             throw new DomainException.RuleViolation("ordering.slot.leadTimeViolated", maxLeadTime);
         }
-        if (!slots.hasCapacity(location, date, time)) {
-            throw new DomainException.Conflict("ordering.slot.full", time.toString());
+        if (location == null || date == null || time == null) {
+            throw new DomainException.RuleViolation("ordering.slot.notChosen");
+        }
+        if (!slots.isOpenAt(location, date, time)) {
+            throw new DomainException.RuleViolation("ordering.slot.closedThen", location.getName(), time.toString());
         }
 
         order.recalculateTotals();
@@ -345,7 +351,7 @@ public class OrderService {
             item.setProduct(product);
             item.setQuantity(line.quantity());
             item.setUnitPriceCents(product.getPriceCents());
-            item.setVatRate(product.getVatRate());
+            item.setVat(product.getVatRate(), vatRates.percent(product.getVatRate()));
             item.setComment(line.comment());
             items.add(item);
         }

@@ -8,7 +8,7 @@ Nothing is copied from the old code. It was read for behaviour only.
 
 ## What it is
 
-A bakery that sells online and runs its counter. Visitors browse a catalogue and order as guests, choosing a pickup slot from a calendar that knows about closures, lead times and capacity. Counter staff take phone orders with an assistant that fills the form. Bakers work a board shared live between every screen in the kitchen. Administrators manage the catalogue, the people, the invoices and the metrics.
+A bakery that sells online and runs its counter. Visitors browse a catalogue and order as guests, choosing a pickup day and time from a calendar that knows about closures, lead times and opening hours. Counter staff take phone orders with an assistant that fills the form. Bakers work a board shared live between every screen in the kitchen. Administrators manage the catalogue, the people, the invoices and the metrics.
 
 ## Running it
 
@@ -115,7 +115,7 @@ What each row answers, and where the metric names came from, is in `specs/07-obs
 | Route | Why |
 | --- | --- |
 | `/shop` | Filters as signals, mirrored into the URL. Forty eight real photos |
-| `/checkout/slot` | Closed weekdays, closures, lead time and capacity, all in the calendar, with remaining places per day |
+| `/checkout/slot` | Closed weekdays, closures and lead time in the calendar, and the times inside the opening hours |
 | `/orders` | Hidden columns that genuinely cost nothing, row details independent of selection, translated grid i18n |
 | `/kitchen` | One shared signal, every screen in the kitchen |
 | `/orders/new` | A counter order filled from what the customer said, or from a photograph of a scribbled note. With no key the form is still a form and an order taken by hand still lands |

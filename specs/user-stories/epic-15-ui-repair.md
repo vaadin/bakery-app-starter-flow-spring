@@ -13,10 +13,10 @@ The order below is the order to work in. The first story is worth doing on its o
 **Tasks:**
 - [x] Apply the theme to every route, not to the layout most routes happen to use, so the login page is themed on a cold load
 - [x] Export as CSV hands the bytes to the browser
-- [x] The invoice print route says `autoLayout = false`
+- [x] The invoice print route says `autoLayout = false`. The route was removed later, see feature 10
 - [x] Find out why a product page's header resolves to the not found text, and fix that rather than the symptom
 
-**Verified by:** `ColdLoginThemeIT`, `InvoiceCsvExportIT`, `InvoicePrintBrowserlessTest`, `ProductHeaderBrowserlessTest`
+**Verified by:** `ColdLoginThemeIT`, `InvoiceCsvExportIT`, `ProductHeaderBrowserlessTest`
 
 ---
 

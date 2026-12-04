@@ -66,6 +66,29 @@ class OrderBoardBrowserlessTest extends SpringBrowserlessTest {
         }
     }
 
+    /**
+     * BOARD-25. A header the reader clicks sorts the board. The provider used to
+     * pass the board's own order alone, so every sorter in the header was
+     * drawn and did nothing.
+     */
+    @Test
+    void clickingAHeaderSortsTheBoard() {
+        navigate(OrderBoardView.class);
+        for (var direction : com.vaadin.flow.data.provider.SortDirection.values()) {
+            var byCustomer = grid().getColumnByKey("customer").getSortOrder(direction).toList();
+            var names = grid().getDataProvider()
+                    .fetch(new com.vaadin.flow.data.provider.Query<>(0, 100, byCustomer, null, null))
+                    .map(order -> order.getCustomer().getFirstName())
+                    .toList();
+
+            var expected = new java.util.ArrayList<>(names);
+            expected.sort(direction == com.vaadin.flow.data.provider.SortDirection.ASCENDING
+                    ? java.util.Comparator.naturalOrder() : java.util.Comparator.reverseOrder());
+            assertTrue(names.size() > 1, "there are orders to sort");
+            assertEquals(expected, names, "sorted by customer, " + direction);
+        }
+    }
+
     @Test
     void searchingByCustomerNameNarrowsTheBoard() {
         var target = orders.findAll().getFirst();

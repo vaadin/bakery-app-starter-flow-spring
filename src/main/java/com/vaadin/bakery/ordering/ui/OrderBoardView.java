@@ -157,11 +157,11 @@ public class OrderBoardView extends MasterDetailLayout {
                 .setKey("reference").setSortProperty("reference").setAutoWidth(true);
         Translations.bind(grid, referenceColumn::setHeader, "board.column.reference");
         customerColumn = grid.addColumn(order -> order.getCustomer().getFullName())
-                .setKey("customer").setFlexGrow(2);
+                .setKey("customer").setSortProperty("customer.firstName", "customer.lastName").setFlexGrow(2);
         Translations.bind(grid, customerColumn::setHeader, "board.column.customer");
         slotColumn = grid.addColumn(order -> order.getPickupDate().format(DAY.withLocale(getLocale()))
                         + " " + order.getPickupTime().format(TIME))
-                .setKey("slot").setSortProperty("pickupDate").setAutoWidth(true);
+                .setKey("slot").setSortProperty("pickupDate", "pickupTime").setAutoWidth(true);
         Translations.bind(grid, slotColumn::setHeader, "board.column.slot");
         stateColumn = grid.addComponentColumn(this::stateBadge)
                 .setKey("state").setSortProperty("state").setAutoWidth(true);
@@ -178,7 +178,8 @@ public class OrderBoardView extends MasterDetailLayout {
         Translations.bind(grid, channelColumn::setHeader, "board.column.channel");
         channelColumn.setVisible(false);
 
-        totalColumn = grid.addColumn(order -> order.gross().format(getLocale())).setKey("total").setAutoWidth(true);
+        totalColumn = grid.addColumn(order -> order.gross().format(getLocale())).setKey("total")
+                .setSortProperty("totalGrossCents").setAutoWidth(true);
         Translations.bind(grid, totalColumn::setHeader, "board.column.total");
         totalColumn.setVisible(false);
 
@@ -556,8 +557,11 @@ public class OrderBoardView extends MasterDetailLayout {
         // test that proves hidden columns are free.
         grid.setItemsPageable(pageable -> {
             counter.countQuery();
+            // The header the reader clicked first, then the board's own order,
+            // so equal values still come out in pickup order. This used to pass
+            // the board's order alone, so every sorter in the header did nothing.
             var sorted = org.springframework.data.domain.PageRequest.of(
-                    pageable.getPageNumber(), pageable.getPageSize(), boardOrder());
+                    pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort().and(boardOrder()));
             return specification == null ? orders.findAll(sorted).getContent()
                     : orders.findAll(specification, sorted).getContent();
         }, pageable -> Math.toIntExact(specification == null ? orders.count() : orders.count(specification)));

@@ -1,6 +1,7 @@
 package com.vaadin.bakery.base;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.vaadin.bakery.Application;
@@ -46,7 +47,16 @@ class LocaleSwitchBrowserlessTest extends SpringBrowserlessTest {
         assertEquals("English", tickedLanguage(), "the one in force is the one ticked");
 
         UI.getCurrent().setLocale(Locale.of("es"));
-        assertEquals("Espanol", tickedLanguage(), "and it moves with the language");
+        assertEquals("Español", tickedLanguage(), "and it moves with the language");
+        assertTrue(flags().contains("icons/flags/es.svg"), "and the button shows its flag: " + flags());
+    }
+
+    /** The flags the language menu's button and entries show. */
+    private java.util.List<String> flags() {
+        return find(com.vaadin.flow.component.html.Image.class).all().stream()
+                .filter(image -> image.hasClassName("language-menu__flag"))
+                .map(com.vaadin.flow.component.html.Image::getSrc)
+                .toList();
     }
 
     /**
@@ -57,13 +67,14 @@ class LocaleSwitchBrowserlessTest extends SpringBrowserlessTest {
      * class of ours.
      */
     private String tickedLanguage() {
-        var names = java.util.List.of("English", "Espanol");
+        var names = java.util.List.of("English", "Español");
         var ticked = find(com.vaadin.flow.component.menubar.MenuBar.class).all().stream()
                 .flatMap(menu -> menu.getItems().stream())
                 .flatMap(item -> item.getSubMenu().getItems().stream())
-                .filter(item -> names.contains(item.getText()))
+                // An entry is a flag and a name, so its name is in its children.
+                .filter(item -> names.contains(item.getElement().getTextRecursively()))
                 .filter(com.vaadin.flow.component.contextmenu.MenuItem::isChecked)
-                .map(com.vaadin.flow.component.contextmenu.MenuItem::getText)
+                .map(item -> item.getElement().getTextRecursively())
                 .toList();
         assertEquals(1, ticked.size(), "exactly one language is ticked, found " + ticked);
         return ticked.getFirst();

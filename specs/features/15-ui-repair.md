@@ -121,7 +121,7 @@ The header shows a name. It should show the person's picture beside it, and some
 | --- | --- | --- | --- | --- | --- |
 | FIX-01 | A signed out browser with no session | Loading the login page | The theme stylesheet is applied | testbench | `ColdLoginThemeIT` |
 | FIX-02 | The invoice list | Exporting as CSV | A file is downloaded and its rows match the grid | testbench | `InvoiceCsvExportIT` |
-| FIX-03 | An invoice | Opening its print page | No application shell is rendered | browserless | `InvoicePrintBrowserlessTest` |
+| FIX-03 | An invoice | Opening its print page | No application shell is rendered | browserless | Retired: the print page was removed, the invoice prints as its PDF (feature 10) |
 | FIX-04 | A product that exists | Opening its page | The header is the product's name | browserless | `ProductHeaderBrowserlessTest` |
 | FIX-06 | The dashboard at desktop width | Opening it | A chart widget spans more than one column | testbench | `DashboardLayoutIT` |
 | FIX-07 | The dashboard at phone width | Opening it | Every widget is one column and the page does not scroll sideways | testbench | `DashboardLayoutIT` |

@@ -72,18 +72,25 @@
   text-decoration: none;
 }
 
+/* The one header control that leads somewhere, so it is the largest. */
+.cart-badge vaadin-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* Empty: there is nothing behind it yet. */
+.cart-badge[disabled] {
+  opacity: .4;
+  cursor: default;
+}
+
 .slot-picker {
   display: flex;
   flex-wrap: wrap;
   gap: var(--vaadin-gap-m, 1rem);
 }
 
-/* The date metadata part names, so a nearly full day reads as one at a glance. */
-vaadin-date-picker-overlay::part(busy) {
-  background: light-dark(#fbe7d2, #43331f);
-}
-
-vaadin-date-picker-overlay::part(full),
+/* The date metadata part name, so a closed day reads as one at a glance. */
 vaadin-date-picker-overlay::part(closed) {
   text-decoration: line-through;
   opacity: .45;

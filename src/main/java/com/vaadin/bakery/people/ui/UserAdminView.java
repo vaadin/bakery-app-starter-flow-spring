@@ -42,8 +42,8 @@ import jakarta.annotation.security.RolesAllowed;
  * refused for everybody, including the administrator looking at it.
  */
 @Route("admin/users")
-@PageTitle("People")
-@Menu(order = 21, title = "People", icon = "vaadin:users")
+@PageTitle("Staff")
+@Menu(order = 21, title = "Staff", icon = "vaadin:users")
 @RolesAllowed(Role.ADMIN_NAME)
 public class UserAdminView extends VerticalLayout {
 

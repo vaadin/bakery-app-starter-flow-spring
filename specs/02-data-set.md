@@ -19,11 +19,11 @@ Both SQL files are generated from one model with one seed, so they are identical
 | Table | Rows | Note |
 | --- | --- | --- |
 | `app_user` | 8 | 1 admin, 3 bakers, 4 baristas, one of them locked |
-| `category` | 6 | Breads, Pastries, Cakes, Cookies, Savoury, Drinks |
+| `category` | 7 | Breads, Pastries, Cakes, Cookies, Savoury, Drinks, Baking tools |
 | `allergen` | 12 | Subset of the EU 14 |
-| `product` | 48 | 6 to 10 per category, every one with a photo |
+| `product` | 54 | 6 to 10 per category, every one with a photo. Each carries the kind of VAT rate Spain applies to it: bread super-reduced, the rest of the food and the non alcoholic drinks reduced, the baking tools, which are not food, standard |
 | `product_allergen` | about 110 | |
-| `pickup_location` | 3 | 30 minute slots, capacities 12, 8 and 6 |
+| `pickup_location` | 3 | The shop closes at midday, 08:00 to 14:00 and 17:00 to 20:30; the stall and the kiosk have one period each |
 | `pickup_closure` | 14 | Holidays plus two maintenance days. Sundays are a weekday rule, not rows |
 | `customer` | 220 | 12 of them with a VAT id |
 | `orders` | 1400 | 90 days back, 21 days forward |
@@ -56,7 +56,7 @@ The dataset has to survive being looked at during a demo.
 
 - Prices follow the category: a cookie is not 48 euros. Each category declares a price band and the generator draws inside it.
 - Product popularity is skewed, not uniform. Ten products carry half the volume, which makes the top products chart worth looking at.
-- Orders cluster around opening and closing, with a lunch peak, so slot utilisation shows a shape rather than noise.
+- Orders cluster around opening and closing, with a lunch peak, so the busiest pickup hours chart shows a shape rather than noise. Every pickup time is inside its location's opening hours, every 15 minutes.
 - Volume trends upward across the 90 days and jumps on Fridays and Saturdays, so the revenue chart has a story.
 - About one order in eight carries an item comment, one in twelve has a customer note, one in fifteen ends in a problem or a cancellation.
 - Names come from a wide pool across several languages. Emails follow from the names. Phones use documentation ranges.
@@ -71,7 +71,7 @@ The dataset has to survive being looked at during a demo.
 | Inline SVG illustrations | Zero risk and tiny, but the storefront is the first impression and it would look like a placeholder |
 | Wikimedia Commons and Open Food Facts, CC0 or CC BY | Chosen. Real food photography, clean licence, attributable |
 
-48 photos, 640 by 480 WebP at quality 75, about 25 to 40 KB each and roughly 2 MB in total, committed under `src/main/resources/META-INF/resources/images/products/`. Each one also gets a 64 pixel blurred placeholder for the loading state. `CREDITS.md` in the same folder lists source URL, author and licence per file. No Git LFS.
+54 photos, 640 by 480 WebP at quality 75, about 25 to 40 KB each and roughly 2 MB in total, committed under `src/main/resources/META-INF/resources/images/products/`. Each one also gets a 64 pixel blurred placeholder for the loading state. `CREDITS.md` in the same folder lists source URL, author and licence per file. No Git LFS.
 
 `product_image` starts empty. The uploaded image path is exactly what epic 07 demonstrates: drop a photo on a product and it goes into the database and overrides the seeded file.
 
@@ -82,7 +82,7 @@ A dataset that lies is worse than no dataset. `DatasetIntegrityTest` runs in the
 - Every order has at least one item, and every item has a product that exists.
 - Every order total equals the sum of its lines, and every invoice satisfies `gross = net + vat`.
 - No order sits on a closed weekday or a closure date for its location.
-- No slot is overbooked: no location, date and time combination exceeds its capacity.
+- Every pickup time is one the location offers: inside its opening hours, never while a shop with two periods is closed at midday.
 - Every invoice number is unique and the yearly sequence has no gaps.
 - Every product has either an image file that exists on disk or a category placeholder.
 - Every referenced image file is listed in `CREDITS.md`.

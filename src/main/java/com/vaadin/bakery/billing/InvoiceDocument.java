@@ -5,9 +5,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Everything the printable document needs, read inside a transaction. The view
- * never touches the entity, because an invoice is exactly the kind of thing
- * somebody opens from a link a week later, with no session anywhere.
+ * Everything the invoice PDF needs, read inside a transaction. The view never
+ * touches the entity: the PDF is written from this, and its bytes are served
+ * later by a handler that holds no session lock.
  */
 public record InvoiceDocument(String number, InvoiceStatus status, boolean paid, LocalDate issuedAt,
         LocalDate dueAt, String billingName, String billingEmail, String street, String postalCode, String city,

@@ -3,32 +3,18 @@ package com.vaadin.bakery.ordering;
 import java.time.LocalDate;
 
 /**
- * What the date picker needs to know about one day: whether it can be picked at
- * all, why not when it cannot, and how much room is left when it can.
+ * What the date picker needs to know about one day: whether it can be picked,
+ * and why not when it cannot. There is no capacity: a pickup time only says
+ * when to have the order ready.
  */
-public record DaySlotLoad(LocalDate date, int capacity, int booked, boolean closed, String closedReason) {
-
-    public int remaining() {
-        return Math.max(0, capacity - booked);
-    }
-
-    public boolean isFull() {
-        return !closed && remaining() == 0;
-    }
+public record DaySlotLoad(LocalDate date, boolean closed, String closedReason) {
 
     public boolean isSelectable() {
-        return !closed && !isFull();
+        return !closed;
     }
 
-    /** Drives the custom part name, so a nearly full day looks different. */
+    /** The date picker's part name for the day. */
     public String partName() {
-        if (closed) {
-            return "closed";
-        }
-        if (isFull()) {
-            return "full";
-        }
-        double ratio = capacity == 0 ? 1 : (double) booked / capacity;
-        return ratio >= 0.75 ? "busy" : "free";
+        return closed ? "closed" : "free";
     }
 }

@@ -112,12 +112,12 @@ Every open workaround is retested on rc1. A workaround that 25.4 makes unnecessa
 | `@WithMockUser` unreliable, `@BeforeEach` login | `TestLogin.java` | Retest |
 | `@VaadinSessionScope` cannot be injected into tests | `CartBrowserlessTest.java` | Retest |
 | Browserless menu is the anonymous one | moved to `SmokeIT.java` | Retest |
-| Markdown invisible to browserless | `InvoicePrintBrowserlessTest.java` | Retest |
+| Markdown invisible to browserless | `InvoicePrintBrowserlessTest.java` | Gone: the print page and its test were removed |
 | Context menu items cannot be exercised browserless | `base/ui/ColumnChooser.java` | Retest with the 25.4 testers |
 | Header component outside the browserless tree | `ColumnVisibilityBrowserlessTest.java` | Retest |
 | `Query` with null sort orders throws | `BoardFilteringBrowserlessTest.java` | Retest |
 | `FeatureFlags.setEnabled` rewrites the properties file | `StartupReportTest.java` | Retest |
-| TestBench proxy hides CDP | `InvoicePrintIT.java` | Retest |
+| TestBench proxy hides CDP | `InvoicePrintIT.java` | Gone: the print page and its test were removed |
 | No absolute route URL, built from `VaadinServletRequest` | `ordering/ui/CheckoutDoneView.java` | Retest. `RouteConfiguration#getUrl` with query parameters is new, but it still answers a relative URL, so the absolute part probably stays |
 | `EmailField` swallows the validation message | `base/ui/Fields.java` | Retest |
 | Runtime stylesheet order is unstable | `styles/themes/bakery.css` | Retest |

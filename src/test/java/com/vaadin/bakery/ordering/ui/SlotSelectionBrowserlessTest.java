@@ -11,7 +11,6 @@ import com.vaadin.bakery.ordering.CartLine;
 import com.vaadin.bakery.ordering.Channel;
 import com.vaadin.bakery.ordering.DaySlotLoad;
 import com.vaadin.bakery.ordering.OrderService;
-import com.vaadin.bakery.ordering.SlotOption;
 import com.vaadin.bakery.people.CustomerService;
 import com.vaadin.bakery.ordering.CartSignals;
 import com.vaadin.bakery.ordering.PickupClosure;
@@ -117,20 +116,18 @@ class SlotSelectionBrowserlessTest {
     }
 
     @Test
-    void aDayCarriesItsRemainingCapacityAndAPartName() {
+    void anOpenDayIsMarkedFree() {
         var location = locations.findAll().getFirst();
         var load = slots.load(location, LocalDate.now(clock), LocalDate.now(clock).plusDays(20), 0).stream()
                 .filter(day -> day.isSelectable())
                 .findFirst()
                 .orElseThrow();
 
-        assertTrue(load.capacity() > 0);
-        assertTrue(load.remaining() > 0);
-        assertTrue(load.partName().equals("free") || load.partName().equals("busy"), load.partName());
+        assertEquals("free", load.partName(), "there is no capacity, so an open day is just open");
     }
 
     @Test
-    void theDefaultTimeIsTheNextFreeSlot() {
+    void theDefaultTimeIsTheFirstTimeOfTheDay() {
         var location = locations.findAll().getFirst();
         var date = slots.load(location, LocalDate.now(clock).plusDays(3), LocalDate.now(clock).plusDays(20), 0)
                 .stream()
@@ -139,26 +136,23 @@ class SlotSelectionBrowserlessTest {
                 .orElseThrow()
                 .date();
 
-        var next = slots.nextFreeTime(location, date);
+        var next = slots.nextPickupTime(location, date);
 
-        assertTrue(next.isPresent());
-        var options = slots.options(location, date);
-        var firstFree = options.stream().filter(option -> option.isAvailable()).findFirst().orElseThrow();
-        assertEquals(firstFree.time(), next.get(), "the first free slot of the day, not just the first slot");
+        assertEquals(location.getOpensAt(), next.orElseThrow(), "on a day ahead, opening time");
+        assertEquals(next.get(), slots.options(location, date).getFirst());
     }
 
     /**
-     * CART-11. A time with nothing left is offered as taken, and the picker's
-     * default steps over it.
-     *
-     * This assertion used to be that no option had a negative remaining count,
-     * which {@code SlotOption.remaining} guarantees with a {@code Math.max}
-     * whatever the state of the database. It passed on an empty calendar, it
-     * would have passed with the rule deleted, and it never filled a slot.
+     * CART-11. A shop that closes at midday offers no pickup time while it is
+     * closed, and an order for one of those times is refused by the service,
+     * whatever the picker offered.
      */
     @Test
-    void fullSlotsAreNotOffered() {
-        var location = locations.findAll().getFirst();
+    void aShopClosedAtMiddayOffersNoTimeThenAndRefusesOne() {
+        var location = locations.findAll().stream()
+                .filter(candidate -> candidate.getSecondOpensAt() != null)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("the dataset has a shop that closes at midday"));
         var product = products.findByAvailableTrueOrderBySortOrderAsc().stream()
                 .filter(candidate -> candidate.getLeadTimeDays() == 0)
                 .findFirst()
@@ -169,29 +163,20 @@ class SlotSelectionBrowserlessTest {
                 .findFirst()
                 .orElseThrow()
                 .date();
-        var time = slots.options(location, date).stream()
-                .filter(SlotOption::isAvailable)
-                .findFirst()
-                .orElseThrow()
-                .time();
+        var closed = location.getClosesAt();
 
-        // Fill it to the brim, the way customers do.
-        for (int taken = 0; taken < location.getSlotCapacity(); taken++) {
-            var customer = customers.findOrCreate("Full", "Slot" + taken,
-                    "full.slot." + taken + "@example.test", "+34 600 000 002");
-            orderService.place(List.of(new CartLine(product.getId(), 1, null)), customer, location, date, time,
-                    Channel.ONLINE, null, null);
-        }
+        var options = slots.options(location, date);
+        assertFalse(options.contains(closed), "nothing at " + closed + ", when it has just closed");
+        assertTrue(options.stream().noneMatch(time -> !time.isBefore(closed)
+                        && time.isBefore(location.getSecondOpensAt())),
+                "and nothing until it opens again: " + options);
+        assertTrue(options.contains(location.getSecondOpensAt()), "then it offers times again");
 
-        var afterwards = slots.options(location, date).stream()
-                .filter(option -> option.time().equals(time))
-                .findFirst()
-                .orElseThrow();
-
-        assertEquals(0, afterwards.remaining(), "nothing left in that slot");
-        assertFalse(afterwards.isAvailable(), "so it is not available");
-        assertFalse(slots.hasCapacity(location, date, time), "and the authoritative check agrees");
-        assertTrue(slots.nextFreeTime(location, date).stream().noneMatch(free -> free.equals(time)),
-                "the default the picker offers steps over it");
+        var customer = customers.findOrCreate("Midday", "Closed", "midday.closed@example.test", "+34 600 000 002");
+        var refused = org.junit.jupiter.api.Assertions.assertThrows(
+                com.vaadin.bakery.base.error.DomainException.RuleViolation.class,
+                () -> orderService.place(List.of(new CartLine(product.getId(), 1, null)), customer, location, date,
+                        closed, Channel.ONLINE, null, null));
+        assertEquals("ordering.slot.closedThen", refused.translationKey());
     }
 }

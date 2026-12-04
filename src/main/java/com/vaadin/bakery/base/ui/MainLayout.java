@@ -191,7 +191,9 @@ public class MainLayout extends AppLayout {
         Translations.bind(themeToggle, themeToggle::setAriaLabel, "app.theme.toggle");
         themeToggle.addClickListener(event -> appearance.toggleDark());
 
-        var header = new HorizontalLayout(cartBadge(), themeSelector(), languageSelector(), themeToggle,
+        // The language is about the person, so it sits with the person; the
+        // two appearance controls stay together on its other side.
+        var header = new HorizontalLayout(cartBadge(), themeSelector(), themeToggle, languageSelector(),
                 userMenu());
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.addClassName("app-header");
@@ -214,28 +216,62 @@ public class MainLayout extends AppLayout {
         link.addClassName("cart-badge");
         Translations.bind(link, link::setAriaLabel, "cart.title");
         link.add(new Icon(VaadinIcon.CART), count);
+        // An empty cart has nothing to show, so the link is off until there is.
+        // Flow removes the href of a disabled anchor, so it cannot be followed.
+        link.bindEnabled(com.vaadin.flow.signals.Signal.computed(() -> cart.itemCount().get() > 0));
         return link;
     }
 
     private Component languageSelector() {
         var menu = new MenuBar();
         menu.addThemeVariants(com.vaadin.flow.component.menubar.MenuBarVariant.LUMO_TERTIARY_INLINE);
-        var item = menu.addItem(new Icon(VaadinIcon.GLOBE));
+        menu.addClassName("language-menu");
+        // The flag of the language in force is the button: it says which one
+        // it is, which the globe it replaced did not.
+        var current = flag(Locale.ENGLISH);
+        var item = menu.addItem(current);
         Translations.bind(menu, item::setAriaLabel, "app.language");
         var submenu = item.getSubMenu();
         // Checkable, like the theme menu next to it: a menu that offers four
         // choices and says nothing about which one is in force makes the reader
         // work out the answer from the page behind it.
         var entries = new java.util.LinkedHashMap<Locale, com.vaadin.flow.component.contextmenu.MenuItem>();
-        entries.put(Locale.ENGLISH, submenu.addItem("English", event -> setLocale(Locale.ENGLISH)));
-        entries.put(Locale.of("es"), submenu.addItem("Espanol", event -> setLocale(Locale.of("es"))));
+        // Each language named in itself, so somebody who cannot read the one
+        // in force can still find theirs.
+        entries.put(Locale.ENGLISH, submenu.addItem(languageEntry(Locale.ENGLISH, "English"),
+                event -> setLocale(Locale.ENGLISH)));
+        entries.put(Locale.of("es"), submenu.addItem(languageEntry(Locale.of("es"), "Español"),
+                event -> setLocale(Locale.of("es"))));
         entries.values().forEach(entry -> entry.setCheckable(true));
         // One tick at a time, and it follows the locale rather than the click:
         // the language can also change from somewhere else, and a menu that
         // ticked itself on click would then be lying.
-        Translations.onLocale(menu, locale -> entries.forEach((candidate, entry) ->
-                entry.setChecked(candidate.getLanguage().equals(locale.getLanguage()))));
+        Translations.onLocale(menu, locale -> {
+            entries.forEach((candidate, entry) ->
+                    entry.setChecked(candidate.getLanguage().equals(locale.getLanguage())));
+            current.setSrc(flagPath(locale));
+        });
         return menu;
+    }
+
+    private static com.vaadin.flow.component.html.Image flag(Locale locale) {
+        var flag = new com.vaadin.flow.component.html.Image(flagPath(locale), "");
+        // The name is on the button or next to the flag, so the flag is decoration.
+        flag.getElement().setAttribute("aria-hidden", "true");
+        flag.addClassName("language-menu__flag");
+        return flag;
+    }
+
+    /** Relative, so it resolves under the application's base on a prefixed host too. */
+    private static String flagPath(Locale locale) {
+        return "es".equals(locale.getLanguage()) ? "icons/flags/es.svg" : "icons/flags/gb.svg";
+    }
+
+    private static Component languageEntry(Locale locale, String name) {
+        var entry = new com.vaadin.flow.component.html.Span(flag(locale),
+                new com.vaadin.flow.component.html.Span(name));
+        entry.addClassName("language-menu__entry");
+        return entry;
     }
 
     private void setLocale(Locale locale) {

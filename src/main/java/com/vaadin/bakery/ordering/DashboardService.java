@@ -144,7 +144,7 @@ public class DashboardService {
             // Per line, because that is where VAT rounds, and the same total
             // has to come out here as on the invoice.
             var net = Money.ofCents(line.getUnitPriceCents()).times(line.getQuantity());
-            slot[1] += net.plus(net.percentage(line.getVatRate().percent())).cents();
+            slot[1] += net.plus(net.percentage(line.getVatRatePercent())).cents();
         }
 
         return perProduct.entrySet().stream()

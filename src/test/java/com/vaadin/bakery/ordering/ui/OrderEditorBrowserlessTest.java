@@ -51,6 +51,9 @@ class OrderEditorBrowserlessTest extends SpringBrowserlessTest {
     private CatalogueService catalogue;
 
     @Autowired
+    private com.vaadin.bakery.catalogue.VatRates vatRates;
+
+    @Autowired
     private OrderRepository orders;
 
     @Autowired
@@ -81,9 +84,9 @@ class OrderEditorBrowserlessTest extends SpringBrowserlessTest {
     }
 
     /** The same formula {@code OrderItem.net()/vat()/gross()} snapshots onto a line. */
-    private static Money gross(com.vaadin.bakery.catalogue.Product product, int quantity) {
+    private Money gross(com.vaadin.bakery.catalogue.Product product, int quantity) {
         var net = product.price().times(quantity);
-        return net.plus(net.percentage(product.getVatRate().percent()));
+        return net.plus(net.percentage(vatRates.percent(product.getVatRate())));
     }
 
     @Test

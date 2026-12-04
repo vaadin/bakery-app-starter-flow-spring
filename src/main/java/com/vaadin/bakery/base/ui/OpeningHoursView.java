@@ -29,7 +29,6 @@ import java.util.Locale;
 @AnonymousAllowed
 public class OpeningHoursView extends VerticalLayout {
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     /**
      * Short, because this one is a cell in a table rather than a sentence.
      * "Thursday 8 September" is the right shape for "pick it up at Bakery,
@@ -67,10 +66,11 @@ public class OpeningHoursView extends VerticalLayout {
 
     private Table openingHours(PickupLocationRepository locations, Locale locale) {
         var hours = new Table();
-        hours.addHeaderRow(getTranslation(locale, "ordering.slot.location"), getTranslation(locale, "hours.from"),
-                getTranslation(locale, "hours.to"), getTranslation(locale, "hours.closed"));
+        hours.addHeaderRow(getTranslation(locale, "ordering.slot.location"),
+                getTranslation(locale, "admin.location.hours"), getTranslation(locale, "hours.closed"));
+        // One period or two, for a shop that closes at midday.
         locations.findByActiveTrueOrderByNameAsc().forEach(location -> hours.addRowWithHeader(location.getName(),
-                location.getOpensAt().format(TIME), location.getClosesAt().format(TIME),
+                location.describeHours((key, arguments) -> getTranslation(locale, key, arguments)),
                 location.getClosedWeekdays().stream()
                         .map(day -> day.getDisplayName(TextStyle.FULL, locale))
                         .reduce((a, b) -> a + ", " + b)

@@ -71,7 +71,7 @@ class OrderServiceTest {
                 .orElseThrow();
         var customer = customers.findOrCreate("Ana", "Ruiz", "ana.ruiz@example.com", "+34 600 111 222");
         var date = freeDay();
-        var time = slots.nextFreeTime(location, date).orElseThrow();
+        var time = slots.nextPickupTime(location, date).orElseThrow();
 
         var order = orderService.place(List.of(new CartLine(product.getId(), 3, "Sliced")), customer, location,
                 date, time, Channel.ONLINE, null, null);
@@ -93,7 +93,7 @@ class OrderServiceTest {
         var location = locations.findAll().getFirst();
         var customer = customers.findOrCreate("Ana", "Ruiz", "ana.empty@example.com", "+34 600 111 222");
         assertThrows(DomainException.RuleViolation.class, () -> orderService.place(List.of(), customer, location,
-                freeDay(), slots.slotTimes(location).getFirst(), Channel.ONLINE, null, null));
+                freeDay(), slots.pickupTimes(location).getFirst(), Channel.ONLINE, null, null));
     }
 
     @Test
@@ -108,7 +108,7 @@ class OrderServiceTest {
 
         var failure = assertThrows(DomainException.RuleViolation.class,
                 () -> orderService.place(List.of(new CartLine(cake.getId(), 1, null)), customer, location,
-                        tomorrow, slots.slotTimes(location).getFirst(), Channel.ONLINE, null, null));
+                        tomorrow, slots.pickupTimes(location).getFirst(), Channel.ONLINE, null, null));
         assertEquals("ordering.slot.leadTimeViolated", failure.translationKey());
     }
 
@@ -127,7 +127,7 @@ class OrderServiceTest {
         var otherPriceCents = other.getPriceCents();
         var customer = customers.findOrCreate("Ana", "Ruiz", "ana.lines@example.com", "+34 600 111 222");
         var date = freeDay();
-        var time = slots.nextFreeTime(location, date).orElseThrow();
+        var time = slots.nextPickupTime(location, date).orElseThrow();
         var order = orderService.place(List.of(new CartLine(product.getId(), 1, null)), customer, location, date,
                 time, Channel.ONLINE, null, null);
 
@@ -165,7 +165,7 @@ class OrderServiceTest {
 
         var failure = assertThrows(DomainException.RuleViolation.class,
                 () -> orderService.place(List.of(new CartLine(product.getId(), 1, null)), customer, location,
-                        freeDay(), slots.slotTimes(location).getFirst(), Channel.ONLINE, null, null));
+                        freeDay(), slots.pickupTimes(location).getFirst(), Channel.ONLINE, null, null));
         assertEquals("ordering.product.unavailable", failure.translationKey());
     }
 

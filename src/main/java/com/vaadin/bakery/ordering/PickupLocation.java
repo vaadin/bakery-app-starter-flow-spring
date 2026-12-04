@@ -11,14 +11,13 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -40,14 +39,13 @@ public class PickupLocation extends AbstractEntity {
     @Column(nullable = false)
     private LocalTime closesAt = LocalTime.of(20, 0);
 
-    @Min(15)
-    @Max(120)
-    @Column(nullable = false)
-    private int slotMinutes = 30;
+    /**
+     * A second period the same day, for a shop that closes at midday: both
+     * set, or neither for one period from opening to closing.
+     */
+    private LocalTime secondOpensAt;
 
-    @Min(1)
-    @Column(nullable = false)
-    private int slotCapacity = 8;
+    private LocalTime secondClosesAt;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "location_closed_weekday", joinColumns = @JoinColumn(name = "location_id"))
@@ -60,6 +58,40 @@ public class PickupLocation extends AbstractEntity {
 
     public boolean isOpenOn(DayOfWeek day) {
         return active && !closedWeekdays.contains(day);
+    }
+
+    /** One stretch of opening hours: from {@code opens}, up to but not including {@code closes}. */
+    public record Period(LocalTime opens, LocalTime closes) {
+
+        public boolean contains(LocalTime time) {
+            return !time.isBefore(opens) && time.isBefore(closes);
+        }
+    }
+
+    /** The opening periods of an open day, one or two, in order. */
+    public List<Period> periods() {
+        var first = new Period(opensAt, closesAt);
+        if (secondOpensAt == null || secondClosesAt == null) {
+            return List.of(first);
+        }
+        return List.of(first, new Period(secondOpensAt, secondClosesAt));
+    }
+
+    /**
+     * The opening hours in words, "08:00 to 14:00, 17:00 to 20:30", from the
+     * reader's bundle through {@code words}: {@code admin.location.hoursRange}
+     * for a period and {@code admin.location.hoursAnd} to join two.
+     */
+    public String describeHours(java.util.function.BiFunction<String, Object[], String> words) {
+        return periods().stream()
+                .map(period -> words.apply("admin.location.hoursRange",
+                        new Object[] {period.opens().toString(), period.closes().toString()}))
+                .reduce((first, second) -> words.apply("admin.location.hoursAnd", new Object[] {first, second}))
+                .orElse("");
+    }
+
+    public boolean isOpenAt(LocalTime time) {
+        return periods().stream().anyMatch(period -> period.contains(time));
     }
 
     public String getName() {
@@ -94,20 +126,20 @@ public class PickupLocation extends AbstractEntity {
         this.closesAt = closesAt;
     }
 
-    public int getSlotMinutes() {
-        return slotMinutes;
+    public LocalTime getSecondOpensAt() {
+        return secondOpensAt;
     }
 
-    public void setSlotMinutes(int slotMinutes) {
-        this.slotMinutes = slotMinutes;
+    public void setSecondOpensAt(LocalTime secondOpensAt) {
+        this.secondOpensAt = secondOpensAt;
     }
 
-    public int getSlotCapacity() {
-        return slotCapacity;
+    public LocalTime getSecondClosesAt() {
+        return secondClosesAt;
     }
 
-    public void setSlotCapacity(int slotCapacity) {
-        this.slotCapacity = slotCapacity;
+    public void setSecondClosesAt(LocalTime secondClosesAt) {
+        this.secondClosesAt = secondClosesAt;
     }
 
     public Set<DayOfWeek> getClosedWeekdays() {

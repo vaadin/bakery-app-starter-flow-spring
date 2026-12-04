@@ -22,11 +22,11 @@ import java.util.Map;
 /**
  * Choosing when to pick the order up.
  *
- * This is where the 25.3 calendar work earns its place: closed weekdays and
- * closure dates are disabled outright, days that are full are disabled with a
- * reason, and every remaining day carries its remaining capacity as metadata
- * with a part name, so a nearly full Saturday looks different from an empty
- * Tuesday. Changing the location or the basket refreshes the metadata instead
+ * A day and a time, nothing more: the time tells the bakery when to have the
+ * order ready, and there is no capacity behind it. Closed weekdays, closure
+ * dates and days too soon for the basket are disabled with their reason, as
+ * date metadata. The times are the location's opening periods, every fifteen
+ * minutes. Changing the location or the basket refreshes the metadata instead
  * of rebuilding the picker.
  */
 public class SlotPicker extends Composite<Div> {
@@ -83,7 +83,7 @@ public class SlotPicker extends Composite<Div> {
             if (load == null) {
                 return new DateMetadata(day, false);
             }
-            // The part name is what the theme hangs on: free, busy, full, closed.
+            // The part name is what the theme hangs on: free or closed.
             return new DateMetadata(day, !load.isSelectable(), load.partName());
         });
     }
@@ -129,13 +129,10 @@ public class SlotPicker extends Composite<Div> {
             time.clear();
             return;
         }
-        var options = slots.options(current, day).stream()
-                .filter(option -> option.isAvailable())
-                .map(option -> option.time())
-                .toList();
+        var options = slots.options(current, day);
         time.setItems(options);
-        // The next free slot is the answer most people want, so it is prefilled.
-        slots.nextFreeTime(current, day).filter(options::contains).ifPresent(time::setValue);
+        // The earliest time is the answer most people want, so it is prefilled.
+        slots.nextPickupTime(current, day).filter(options::contains).ifPresent(time::setValue);
     }
 
     /** Called when the basket changes, because lead time may have moved. */

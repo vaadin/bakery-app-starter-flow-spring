@@ -68,7 +68,7 @@ The form is the page. The assistant is a panel beside it with a close button of 
 - The search spans the name, price and stock columns, because only the category has a filter of its own.
 - The price column is money, formatted for the reader, and it is edited in the same words: a currency symbol and either decimal separator are all accepted. Storage is unchanged and is still integer cents.
 - The editor opens showing the product's own photo, puts price beside VAT, puts the four small facts of a day's baking on one line, and gives the description and its preview the full width of the dialog.
-- "New product" is under the table at the end of the row, where People and Closures put theirs.
+- "New product" is under the table at the end of the row, where Staff and Closures put theirs.
 
 ### Dashboard
 
@@ -80,7 +80,10 @@ The form is the page. The assistant is a panel beside it with a close button of 
 ### Invoices
 
 - Print and Mark as paid are icons with a tooltip and an accessible name each, the way the order board's bulk actions carry theirs.
-- The bakery's own details are written once, in markdown, from a button on the invoice list, and print at the top of every invoice. An administrator writes them; a barista does not. With none written, the document prints the bakery's name, which is what it always printed.
+- The bakery's own details are written once, in markdown, from the "Invoice settings" button on the invoice list, and print at the top of every invoice. An administrator writes them; a barista does not. With none written, the document prints the bakery's name, which is what it always printed, and the editor's preview shows that name rather than an empty box. What is typed and the preview are two boxes of the same size, side by side.
+- A letterhead line that is only an image, `![logo](https://...)`, is the logo: the preview shows it, and the PDF draws it 48 points high above the name. The server fetches it for the PDF, so `LetterheadImages` fetches only from a public https address, with no redirects, in at most 3 seconds, up to 1 MB, and only PNG, JPEG or GIF. An image that fails any of that is left out of the PDF and logged, never printed as its markdown and never an error. A fetched image is kept for the life of the application.
+- A path with no scheme, `icons/icon.png`, is one of the application's own static files: the preview resolves it against the application, and the PDF reads it from the classpath with no request. Only plain folder names and an image extension are accepted, so it cannot climb out of the static root.
+- The dataset seeds a letterhead, so a fresh application prints one: the application's icon, "Bakery", and a sample address and VAT number. It is an ordinary row, edited or emptied from the same dialog.
 
 ### Diagnostics
 
@@ -112,8 +115,12 @@ The form is the page. The assistant is a panel beside it with a close button of 
 - [x] **POL2-22** Print and Mark as paid are named icons.
 - [x] **POL2-23** The bakery's own details are written in one place and print on every invoice.
 - [x] **POL2-24** The diagnostics subtitle is true, and names whether a key was found here.
+- [x] **POL2-25** A letterhead image prints as the logo, and one that cannot be fetched is left out.
+- [x] **POL2-26** The server fetches a letterhead image only from a public https address.
 
 ## Still open
+
+- The address check in `LetterheadImages` resolves the name and the HTTP client resolves it again, so a name whose DNS answer changes between the two could still reach a private address. Only an administrator writes the letterhead, which is why this was judged enough; pinning the resolved address would close it.
 
 - The `theme="badge"` convention is a Lumo one and this pass replaced it in exactly one place, the details band, because that is the place the report named. Seven other views still put it on a `Span`: the kitchen ticket's allergens, the invoice status, the product card, the product page, the cart warning, the cost meter and the navbar's cart count. Every one of them is a coloured badge under Lumo and bare text under Aura. The row is in `FEEDBACK-25.3.md`.
 - The product editor binds an allergen picker that is not on the form. It round trips correctly, so nothing is lost on save, and nothing can be edited either. It predates this pass and was left alone.
@@ -137,10 +144,12 @@ The form is the page. The assistant is a panel beside it with a close button of 
 | POL2-09 | The product list | Reading the first column | Two icons, each with a name a screen reader can read | browserless | `ProductAdminBrowserlessTest` |
 | POL2-10 | A product with a photo | Opening the editor | The image already has a source | browserless | `ProductAdminBrowserlessTest` |
 | POL2-11 | The dashboard | Rendering a range | The first widget is the banner, and the totals answer with the range's orders, takings and average | browserless | `DashboardBrowserlessTest` |
-| POL2-12 | A bakery letterhead written once | Printing any invoice | The letterhead is on the document | browserless | `InvoicePrintBrowserlessTest` |
+| POL2-12 | A bakery letterhead written once | Printing any invoice | The letterhead is on the document | browserless | `InvoiceListBrowserlessTest` |
 | POL2-13 | This machine | Opening diagnostics | The subtitle claims only the build and the tests, and a second line names whether a key was found | browserless | `DiagnosticsBrowserlessTest` |
 | POL2-14 | The order board at phone width | Opening it | The filters are on a row under the buttons, and the search field is still a field | testbench | `ResponsiveToolbarIT` |
 | POL2-15 | An expanded row on the board | Reading the band's allergen chips | Each one is the platform's `Badge`, which both themes style | browserless | `OrderBandContentBrowserlessTest` |
+| POL2-25 | A letterhead whose first line is an image | Writing the PDF with the image fetched, and again with it not | One image on the page the first time, none the second, and the markdown is never printed | browserless | `InvoiceListBrowserlessTest` |
+| POL2-26 | Letterhead image URLs that are http, loopback, private, link local or not a URL, and own paths that climb out | Fetching them | Each is refused before any request is made, and `icons/icon.png` is read from the application | unit | `LetterheadImagesTest` |
 
 POL2-14 is the only one here that a browser has to answer, and it is the only one that is about a measurement. The rest are decisions, and a decision is answered where it is made.
 

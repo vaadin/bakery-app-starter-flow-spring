@@ -81,34 +81,17 @@ class FormFillingGuardrailsBrowserlessTest extends SpringBrowserlessTest {
     private Slot freeSlot(PhoneOrderView view) {
         var location = view.picker().getLocation();
         var date = firstSelectableDay(location);
-        return new Slot(date, slots.nextFreeTime(location, date).orElseThrow());
+        return new Slot(date, slots.nextPickupTime(location, date).orElseThrow());
     }
 
     /**
-     * A slot that really is full, filled here rather than hunted for in the
-     * dataset: a guardrail test that passes only when the seeded data happens
-     * to cooperate is not a test.
+     * A time the location is closed at: the hour it closes, which is never one
+     * it hands orders over at.
      */
-    private Slot fullSlot(PhoneOrderView view) {
-        // The smallest location, so this costs six orders rather than twelve.
-        var smallest = locations.findByActiveTrueOrderByNameAsc().stream()
-                .min(Comparator.comparingInt(PickupLocation::getSlotCapacity))
-                .orElseThrow();
-        view.picker().locationSelect().setValue(smallest);
-
-        var date = firstSelectableDay(smallest);
-        var time = slots.nextFreeTime(smallest, date).orElseThrow();
-        var sameDay = catalogue.availableProducts().stream()
-                .filter(product -> product.getLeadTimeDays() == 0)
-                .findFirst()
-                .orElseThrow();
-
-        while (slots.hasCapacity(smallest, date, time)) {
-            orderService.place(List.of(new CartLine(sameDay.getId(), 1, null)), "Full", "Slot",
-                    "full.slot." + filler++ + "@example.test", "+34 600 000 000", smallest, date, time,
-                    Channel.PHONE, null, null);
-        }
-        return new Slot(date, time);
+    private Slot closedTime(PhoneOrderView view) {
+        var location = locations.findByActiveTrueOrderByNameAsc().getFirst();
+        view.picker().locationSelect().setValue(location);
+        return new Slot(firstSelectableDay(location), location.getClosesAt());
     }
 
     @BeforeEach
@@ -148,24 +131,24 @@ class FormFillingGuardrailsBrowserlessTest extends SpringBrowserlessTest {
         assertTrue(state.contains("Phone"), state);
     }
 
-    /** AI-05. A slot the bakery cannot serve comes back named, with the next one. */
+    /** AI-05. A time the bakery is closed at comes back named, with the times it can serve. */
     @Test
-    void aFullSlotIsRejectedWithTheSlotNamed() {
+    void aClosedTimeIsRejectedWithTheTimesNamed() {
         var view = open();
         var propose = tool(view, "propose_pickup_slot");
-        var full = fullSlot(view);
+        var closed = closedTime(view);
 
         var failure = assertThrows(RuntimeException.class, () -> propose.execute(JSON.createObjectNode()
-                .put("date", full.date().toString())
-                .put("time", full.time().toString())));
+                .put("date", closed.date().toString())
+                .put("time", closed.time().toString())));
 
-        assertTrue(failure.getMessage().contains(full.date().toString()), failure.getMessage());
-        assertTrue(failure.getMessage().contains(full.time().toString()), failure.getMessage());
-        assertTrue(failure.getMessage().contains("fully booked"), failure.getMessage());
+        assertTrue(failure.getMessage().contains(closed.date().toString()), failure.getMessage());
+        assertTrue(failure.getMessage().contains(closed.time().toString()), failure.getMessage());
+        assertTrue(failure.getMessage().contains("not open"), failure.getMessage());
         assertNull(view.picker().getDate(), "and nothing was written");
     }
 
-    /** A slot that is free is accepted, or the test above proves nothing. */
+    /** A time it is open at is accepted, or the test above proves nothing. */
     @Test
     void aFreeSlotIsAccepted() {
         var view = open();

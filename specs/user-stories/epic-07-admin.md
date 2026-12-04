@@ -47,7 +47,7 @@
 
 **Tasks:**
 - [ ] Category and allergen grids with inline creation and drag reordering
-- [ ] Location editor with hours, slot length, capacity and closed weekdays
+- [x] Location editor with hours, slot length, capacity and closed weekdays
 - [x] Closure editor that warns about affected existing orders before saving
 - [x] Changes visible immediately in the public date picker
 
@@ -79,7 +79,7 @@
 ## Left undone
 
 - The availability and featured switches apply one at a time with no undo toast.
-- US-7.4 is half built. Closures have their own view, with the warning about orders it would strand. Categories, allergens and locations have no editor at all, so those three are changed in SQL.
+- US-7.4 is half built. Closures have their own view, with the warning about orders it would strand. Locations have their own `Crud` now. Categories and allergens have no editor at all, so those two are changed in SQL.
 - The customer picker matches on any fragment. There is no inline create dialog when nothing matches.
 
 ## Definition of Done

@@ -111,8 +111,8 @@ These are the acceptance tests, written in the language of the actor. Each one i
 | V7 | Change quantities and remove lines in the cart |
 | V8 | Choose a pickup location |
 | V9 | Choose a pickup date, where closed weekdays, holidays and full days are disabled with a visible reason |
-| V10 | See the remaining capacity of each day inside the calendar |
-| V11 | Choose a pickup time, prefilled with the next free slot |
+| V10 | See which days are closed, and why, inside the calendar |
+| V11 | Choose a pickup time inside the opening hours, prefilled with the first of the day |
 | V12 | Enter contact details and place the order as a guest |
 | V13 | Land on a confirmation page with the order reference and a tracking link |
 | V14 | Switch the interface between English and Spanish without losing the cart |
@@ -169,7 +169,7 @@ These are the acceptance tests, written in the language of the actor. Each one i
 | A3 | Toggle availability and featured with a switch, in the grid and in the editor |
 | A4 | Write a markdown description and see a live preview |
 | A5 | Manage categories and allergens |
-| A6 | Manage pickup locations with slot length and capacity |
+| A6 | Manage pickup locations with their opening hours, one period or two |
 | A7 | Declare a closure and see the storefront date picker reflect it |
 | A8 | Manage staff users, assign roles, lock and unlock accounts |
 | A9 | Browse all orders with a column chooser and multi column sort |
@@ -188,7 +188,7 @@ These are the acceptance tests, written in the language of the actor. Each one i
 | --- | --- |
 | Order | A basket of products, promised for a date, a time and a pickup location, owned by a customer |
 | Order state | `NEW`, `CONFIRMED`, `IN_PREPARATION`, `READY`, `PICKED_UP`, `PROBLEM`, `CANCELLED` |
-| Slot | A pickup location plus a date plus a time, with a capacity in orders. Computed, never stored |
+| Pickup time | When the customer will collect, inside the location's opening hours, every 15 minutes. It tells the bakery when to have the order ready; there is no capacity behind it |
 | Lead time | Days a product needs between ordering and pickup. The slowest product in a cart sets the earliest date |
 | Closure | A date on which a location does not serve, either a holiday or maintenance |
 | Invoice | An immutable snapshot of a picked up order, numbered per year, with VAT broken out |

@@ -10,12 +10,12 @@ import java.time.format.DateTimeParseException;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Proposing a pickup slot, which the bakery then accepts or refuses.
+ * Proposing a pickup day and time, which the bakery then accepts or refuses.
  *
- * The specification says the model proposes and the slot service validates, and
- * that a full slot comes back with the reason. That is a conversation, not a
- * value: a field either holds a date or it does not, while this has to be able
- * to answer "not that one, and here is the next".
+ * The specification says the model proposes and the bakery validates, and
+ * that a day or time it cannot serve comes back with the reason. That is a
+ * conversation, not a value: a field either holds a date or it does not, while
+ * this has to be able to answer "not that one, and here are the ones it can".
  *
  * It is also a tool for a duller reason. The slot picker is a
  * {@code Composite}, and form field discovery does not walk into one, so its
@@ -57,8 +57,8 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
                 + slots.today() + ", so work out any weekday or \"tomorrow\" the customer said from that. "
                 + "If they gave no day, or you cannot work theirs out, send \"soonest\" for both and the "
                 + "bakery will pick the earliest it can serve. The bakery checks the day against its "
-                + "closures, its lead times and how full the slot already is, and refuses with a reason "
-                + "if it cannot be served. A refusal names the next time that is free, so take it.";
+                + "closures and lead times and the time against its opening hours, and refuses with a "
+                + "reason if it cannot be served. A refusal names the times it can, so take one.";
     }
 
     /**
@@ -134,8 +134,8 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
                 ? soonestDay(location)
                 : parseDate(wantedDay);
         var time = wantedTime.isEmpty() || SOONEST.equalsIgnoreCase(wantedTime)
-                ? slots.nextFreeTime(location, date).orElseThrow(() -> new ToolException(
-                        "Nothing is free at " + location.getName() + " on " + date + ". Propose another day."))
+                ? slots.nextPickupTime(location, date).orElseThrow(() -> new ToolException(
+                        location.getName() + " hands nothing over on " + date + ". Propose another day."))
                 : parseTime(wantedTime);
 
         var load = picker.loadFor(date);
@@ -143,13 +143,9 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
             throw new ToolException("The bakery cannot take a pickup on " + date + ": "
                     + reason(load.closedReason()) + ". Propose another day.");
         }
-        if (!slots.hasCapacity(location, date, time)) {
-            var next = slots.nextFreeTime(location, date)
-                    .map(LocalTime::toString)
-                    .orElse(null);
-            throw new ToolException(date + " at " + time + " is fully booked at " + location.getName() + ". "
-                    + (next == null ? "Nothing is free that day, propose another one."
-                            : "The next free time that day is " + next + "."));
+        if (!slots.isOpenAt(location, date, time)) {
+            throw new ToolException(location.getName() + " is not open at " + time + " on " + date + ". "
+                    + "It hands orders over at " + times(location, date) + ". Propose one of them.");
         }
 
         picker.datePicker().setValue(date);
@@ -164,11 +160,7 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
         var writtenTime = picker.timeSelect().getValue();
         if (!date.equals(writtenDay) || !time.equals(writtenTime)) {
             throw new ToolException(time + " is not a time " + location.getName() + " collects at on "
-                    + date + ". These are: " + slots.options(location, date).stream()
-                            .filter(option -> option.isAvailable())
-                            .map(option -> option.time().toString())
-                            .reduce((a, b) -> a + ", " + b).orElse("none that day")
-                    + ". Propose one of them.");
+                    + date + ". These are: " + times(location, date) + ". Propose one of them.");
         }
 
         // Successful calls are the ones worth seeing in a demo: a model that
@@ -193,7 +185,7 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
         for (int offset = 0; offset <= HORIZON_DAYS; offset++) {
             var day = today.plusDays(offset);
             var load = picker.loadFor(day);
-            if (load != null && load.isSelectable() && slots.nextFreeTime(location, day).isPresent()) {
+            if (load != null && load.isSelectable() && slots.nextPickupTime(location, day).isPresent()) {
                 return day;
             }
         }
@@ -222,5 +214,11 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
             throw new ToolException("\"" + raw + "\" is not a time. Send HH:mm on the hour or the half "
                     + "hour, or send \"soonest\" and the bakery will choose.");
         }
+    }
+
+    private String times(com.vaadin.bakery.ordering.PickupLocation location, java.time.LocalDate date) {
+        return slots.options(location, date).stream()
+                .map(LocalTime::toString)
+                .reduce((a, b) -> a + ", " + b).orElse("none that day");
     }
 }

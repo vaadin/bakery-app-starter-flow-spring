@@ -70,7 +70,13 @@ const searches = {
   'orange-juice': 'orange juice glass',
   'hot-chocolate': 'hot chocolate cup',
   'iced-tea': 'iced tea glass',
-  'sparkling-water': 'sparkling water glass'
+  'sparkling-water': 'sparkling water glass',
+  'oak-bread-board': 'wooden bread board',
+  'bread-knife': 'bread knife',
+  'rolling-pin': 'rolling pin',
+  'proofing-basket': 'banneton',
+  'dough-scraper': 'dough scraper',
+  'piping-bag-set': 'piping bag pastry'
 };
 
 const api = 'https://commons.wikimedia.org/w/api.php';

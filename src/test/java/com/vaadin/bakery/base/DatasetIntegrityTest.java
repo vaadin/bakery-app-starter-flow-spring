@@ -53,7 +53,7 @@ class DatasetIntegrityTest {
     @Test
     void volumesAreWhatTheSpecificationPromises() {
         assertEquals(1400, orders.count(), "orders");
-        assertEquals(48, products.count(), "products");
+        assertEquals(54, products.count(), "products");
         assertEquals(3, locations.count(), "pickup locations");
         assertEquals(14, closures.count(), "closures");
     }
@@ -123,24 +123,17 @@ class DatasetIntegrityTest {
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
+    /** Every pickup time is one the location offers: inside its opening hours, never at its midday close. */
     @Test
-    void noSlotIsOverbooked() {
-        var counts = new HashMap<String, Integer>();
-        var capacities = new HashMap<Long, Integer>();
-        locations.findAll().forEach(location -> capacities.put(location.getId(), location.getSlotCapacity()));
-
+    void everyPickupTimeIsInsideOpeningHours() {
         List<String> problems = new ArrayList<>();
         for (Order order : orders.findAll()) {
-            if (order.getState() == OrderState.CANCELLED) {
-                continue;
-            }
-            var key = order.getPickupLocation().getId() + "|" + order.getPickupDate() + "|" + order.getPickupTime();
-            int booked = counts.merge(key, 1, Integer::sum);
-            if (booked > capacities.get(order.getPickupLocation().getId())) {
-                problems.add("Slot " + key + " is overbooked");
+            if (!order.getPickupLocation().isOpenAt(order.getPickupTime())) {
+                problems.add(order.getReference() + " at " + order.getPickupTime() + " when "
+                        + order.getPickupLocation().getName() + " is closed");
             }
         }
-        assertTrue(problems.isEmpty(), problems.stream().distinct().limit(5).collect(Collectors.joining("\n")));
+        assertTrue(problems.isEmpty(), problems.stream().limit(5).collect(Collectors.joining("\n")));
     }
 
     @Test

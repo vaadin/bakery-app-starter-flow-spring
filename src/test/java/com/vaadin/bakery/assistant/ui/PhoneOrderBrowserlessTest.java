@@ -61,7 +61,7 @@ class PhoneOrderBrowserlessTest extends SpringBrowserlessTest {
 
     /**
      * The first selectable day at or after the given lead time, for a
-     * deterministic slot. Never today, because {@code SlotService.nextFreeTime}
+     * deterministic slot. Never today, because {@code SlotService.nextPickupTime}
      * only filters by the current time of day when the chosen date equals
      * {@code today()}: starting the search at least a day out keeps the chosen
      * date, and the time this test picks, independent of the clock.

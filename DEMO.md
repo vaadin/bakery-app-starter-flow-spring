@@ -6,7 +6,7 @@ Before you start: `./mvnw`, sign in as admin, then open `/admin/diagnostics`. It
 
 ## Five minutes
 
-1. **The calendar knows the bakery** (`/shop`, add a celebration cake, then `/checkout/slot`). Sundays are closed, holidays are closed with the reason, days inside the cake's lead time are gone, and every remaining day shows how many places are left. That is disabled weekdays, disabled dates, the date metadata provider and a custom part name, in one screen.
+1. **The calendar knows the bakery** (`/shop`, add a celebration cake, then `/checkout/slot`). Sundays are closed, holidays are closed with the reason, days inside the cake's lead time are gone, and the times follow the shop's opening hours, with nothing offered while it closes at midday. That is disabled weekdays, disabled dates, the date metadata provider and a custom part name, in one screen.
    *No network needed.*
 
 2. **Hidden columns cost nothing** (`/orders`, then `/admin/diagnostics`). Reset the counters, load a page of the board, note the query count. Turn on the expensive items column and load again: the count moves. Turn it off: it stops. There is a test that asserts this, `HiddenColumnCostBrowserlessTest`, and the panel is the same numbers coming off the service event bus.
@@ -26,7 +26,7 @@ Everything above, plus:
 
 6. **Then serve that order** (`/orders` as `barista@bakery.test`). Find it by reference, expand the row to read the comments without changing the selection, confirm it. Move it through the kitchen, mark it picked up, and watch the invoice appear.
 
-7. **The invoice** (`/admin/invoices`, print the one you just made). Real table markup, VAT summarised per rate, a print stylesheet that hides the application. Print to PDF is the deliverable: there is no PDF library in this project and there does not need to be.
+7. **The invoice** (`/admin/invoices`, open the one you just made). It opens as a PDF in the 25.4 PDF Viewer, with the letterhead and the VAT percentages set once under "Invoice settings", and VAT summarised per rate. The print icon in the viewer's toolbar opens the same PDF in a new tab, where the browser prints it.
 
 8. **Change the shop from the back office** (`/admin/products`). Edit a price in the cell with GridPro, flip the availability switch and watch the product leave `/shop`. Drop a photo on the editor, or paste one from the clipboard. Then `/admin/closures`: add a closure and go back to the checkout calendar. The day is gone.
 

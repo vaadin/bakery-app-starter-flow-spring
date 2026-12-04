@@ -49,7 +49,8 @@ const categories = [
   { id: 3, name: 'Cakes', slug: 'cakes', order: 3, icon: 'vaadin:gift' },
   { id: 4, name: 'Cookies', slug: 'cookies', order: 4, icon: 'vaadin:circle' },
   { id: 5, name: 'Savoury', slug: 'savoury', order: 5, icon: 'vaadin:cutlery' },
-  { id: 6, name: 'Drinks', slug: 'drinks', order: 6, icon: 'vaadin:glass' }
+  { id: 6, name: 'Drinks', slug: 'drinks', order: 6, icon: 'vaadin:glass' },
+  { id: 7, name: 'Baking tools', slug: 'baking-tools', order: 7, icon: 'vaadin:tools' }
 ];
 
 const allergens = [
@@ -57,16 +58,22 @@ const allergens = [
 ].map((code, index) => ({ id: index + 1, code, name: code.charAt(0) + code.slice(1).toLowerCase() }));
 const allergenByCode = Object.fromEntries(allergens.map((a) => [a.code, a.id]));
 
+// What each kind of VAT rate is worth: Spain's rates, which the application
+// seeds as its settings. All bread is super-reduced since February 2025; the
+// rest of the food and the non alcoholic drinks are reduced; the baking tools
+// are not food and pay the standard rate.
+const VAT_PERCENT = { STANDARD: 21, REDUCED: 10, SUPER_REDUCED: 4, ZERO: 0 };
+
 // name, category, price cents, vat, lead days, allergens, weekdays (empty = every day)
 const productSpecs = [
-  ['Sourdough loaf', 1, 450, 'REDUCED', 0, ['GLUTEN'], []],
-  ['Rye bread', 1, 420, 'REDUCED', 0, ['GLUTEN'], []],
-  ['Baguette', 1, 260, 'REDUCED', 0, ['GLUTEN'], []],
-  ['Wholegrain loaf', 1, 470, 'REDUCED', 0, ['GLUTEN', 'SESAME'], []],
-  ['Focaccia', 1, 520, 'REDUCED', 0, ['GLUTEN'], [5, 6]],
-  ['Ciabatta', 1, 300, 'REDUCED', 0, ['GLUTEN'], []],
-  ['Seeded spelt loaf', 1, 540, 'REDUCED', 1, ['GLUTEN', 'SESAME', 'SOY'], []],
-  ['Country miche', 1, 690, 'REDUCED', 1, ['GLUTEN'], [4, 5, 6]],
+  ['Sourdough loaf', 1, 450, 'SUPER_REDUCED', 0, ['GLUTEN'], []],
+  ['Rye bread', 1, 420, 'SUPER_REDUCED', 0, ['GLUTEN'], []],
+  ['Baguette', 1, 260, 'SUPER_REDUCED', 0, ['GLUTEN'], []],
+  ['Wholegrain loaf', 1, 470, 'SUPER_REDUCED', 0, ['GLUTEN', 'SESAME'], []],
+  ['Focaccia', 1, 520, 'SUPER_REDUCED', 0, ['GLUTEN'], [5, 6]],
+  ['Ciabatta', 1, 300, 'SUPER_REDUCED', 0, ['GLUTEN'], []],
+  ['Seeded spelt loaf', 1, 540, 'SUPER_REDUCED', 1, ['GLUTEN', 'SESAME', 'SOY'], []],
+  ['Country miche', 1, 690, 'SUPER_REDUCED', 1, ['GLUTEN'], [4, 5, 6]],
   ['Butter croissant', 2, 220, 'REDUCED', 0, ['GLUTEN', 'LACTOSE', 'EGG'], []],
   ['Almond croissant', 2, 290, 'REDUCED', 0, ['GLUTEN', 'LACTOSE', 'EGG', 'NUTS'], []],
   ['Pain au chocolat', 2, 250, 'REDUCED', 0, ['GLUTEN', 'LACTOSE', 'EGG', 'SOY'], []],
@@ -99,14 +106,21 @@ const productSpecs = [
   ['Vegetable focaccia slice', 5, 350, 'REDUCED', 0, ['GLUTEN', 'CELERY'], []],
   ['Ham and cheese sandwich', 5, 560, 'REDUCED', 0, ['GLUTEN', 'LACTOSE', 'MUSTARD'], []],
   ['Mushroom pastry', 5, 460, 'REDUCED', 0, ['GLUTEN', 'LACTOSE', 'CELERY'], []],
-  ['Filter coffee', 6, 190, 'STANDARD', 0, [], []],
-  ['Espresso', 6, 160, 'STANDARD', 0, [], []],
-  ['Cappuccino', 6, 240, 'STANDARD', 0, ['LACTOSE'], []],
-  ['Oat latte', 6, 260, 'STANDARD', 0, ['GLUTEN', 'SOY'], []],
-  ['Orange juice', 6, 280, 'STANDARD', 0, [], []],
-  ['Hot chocolate', 6, 270, 'STANDARD', 0, ['LACTOSE', 'SOY'], []],
-  ['Iced tea', 6, 230, 'STANDARD', 0, ['SULPHITES'], []],
-  ['Sparkling water', 6, 180, 'STANDARD', 0, [], []]
+  ['Filter coffee', 6, 190, 'REDUCED', 0, [], []],
+  ['Espresso', 6, 160, 'REDUCED', 0, [], []],
+  ['Cappuccino', 6, 240, 'REDUCED', 0, ['LACTOSE'], []],
+  ['Oat latte', 6, 260, 'REDUCED', 0, ['GLUTEN', 'SOY'], []],
+  ['Orange juice', 6, 280, 'REDUCED', 0, [], []],
+  ['Hot chocolate', 6, 270, 'REDUCED', 0, ['LACTOSE', 'SOY'], []],
+  ['Iced tea', 6, 230, 'REDUCED', 0, ['SULPHITES'], []],
+  ['Sparkling water', 6, 180, 'REDUCED', 0, [], []],
+  // Not food, so the standard rate.
+  ['Oak bread board', 7, 3500, 'STANDARD', 0, [], []],
+  ['Bread knife', 7, 2900, 'STANDARD', 0, [], []],
+  ['Rolling pin', 7, 1800, 'STANDARD', 0, [], []],
+  ['Proofing basket', 7, 1600, 'STANDARD', 0, [], []],
+  ['Dough scraper', 7, 450, 'STANDARD', 0, [], []],
+  ['Piping bag set', 7, 1200, 'STANDARD', 0, [], []]
 ];
 
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -132,6 +146,10 @@ const products = productSpecs.map(([name, category, price, vat, lead, allergenCo
 
 const description = (product) => {
   const category = categories.find((c) => c.id === product.categoryId).name.toLowerCase();
+  if (product.categoryId === 7) {
+    return `The tools we use in our own kitchen. Part of our ${category} range.\n\n` +
+      `- Chosen by our bakers\n- Built to last years of daily use\n- Available every morning\n`;
+  }
   // No leading heading: the product's name is the page's own H1, and a
   // description that repeats it made the panel show the name twice.
   return `Baked this morning in our own ovens. Part of our ${category} range.\n\n` +
@@ -140,9 +158,10 @@ const description = (product) => {
 };
 
 const locations = [
-  { id: 1, name: 'Bakery', street: 'Calle del Horno 12', postal: '28013', city: 'Madrid', opens: '07:30', closes: '20:00', minutes: 30, capacity: 12, closedWeekdays: ['SUNDAY'] },
-  { id: 2, name: 'Market stall', street: 'Mercado de San Anton 3', postal: '28004', city: 'Madrid', opens: '09:00', closes: '15:00', minutes: 30, capacity: 8, closedWeekdays: ['SUNDAY', 'MONDAY'] },
-  { id: 3, name: 'Station kiosk', street: 'Estacion de Atocha', postal: '28045', city: 'Madrid', opens: '06:30', closes: '21:00', minutes: 30, capacity: 6, closedWeekdays: [] }
+  // The shop closes at midday, as a Spanish one does; the stall and the kiosk do not.
+  { id: 1, name: 'Bakery', street: 'Calle del Horno 12', postal: '28013', city: 'Madrid', periods: [['08:00', '14:00'], ['17:00', '20:30']], closedWeekdays: ['SUNDAY'] },
+  { id: 2, name: 'Market stall', street: 'Mercado de San Anton 3', postal: '28004', city: 'Madrid', periods: [['09:00', '15:00']], closedWeekdays: ['SUNDAY', 'MONDAY'] },
+  { id: 3, name: 'Station kiosk', street: 'Estacion de Atocha', postal: '28045', city: 'Madrid', periods: [['06:30', '21:00']], closedWeekdays: [] }
 ];
 
 const closureSpecs = [
@@ -245,19 +264,22 @@ function locationOpen(location, offset) {
   return !(own && own.has(offset));
 }
 
-function slotTimes(location) {
+/** Every time an order can be picked up: the opening periods, every 15 minutes, as the application offers them. */
+function pickupTimes(location) {
   const times = [];
-  const [openH, openM] = location.opens.split(':').map(Number);
-  const [closeH, closeM] = location.closes.split(':').map(Number);
-  for (let minutes = openH * 60 + openM; minutes < closeH * 60 + closeM; minutes += location.minutes) {
-    times.push(`${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`);
+  for (const [opens, closes] of location.periods) {
+    const [openH, openM] = opens.split(':').map(Number);
+    const [closeH, closeM] = closes.split(':').map(Number);
+    for (let minutes = openH * 60 + openM; minutes < closeH * 60 + closeM; minutes += 15) {
+      times.push(`${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`);
+    }
   }
   return times;
 }
 
-/** Busy at opening and at lunch, quiet mid afternoon, so utilisation has a shape. */
+/** Busy at opening and at lunch, quiet mid afternoon, so the busiest hours chart has a shape. */
 function pickTime(location) {
-  const times = slotTimes(location);
+  const times = pickupTimes(location);
   const weights = times.map((time) => {
     const hour = Number(time.slice(0, 2));
     if (hour <= 9) return 6;
@@ -301,7 +323,6 @@ const historyItems = [];
 const messages = [];
 const invoices = [];
 const invoiceLines = [];
-const slotUsage = new Map();
 
 let orderId = 0;
 let itemId = 0;
@@ -331,12 +352,6 @@ outer: for (let offset = -DAYS_BACK; offset <= DAYS_FORWARD; offset++) {
     }
     const location = pick(openLocations);
     const time = pickTime(location);
-    const slotKey = `${location.id}|${offset}|${time}`;
-    const used = slotUsage.get(slotKey) ?? 0;
-    if (used >= location.capacity) {
-      continue;
-    }
-    slotUsage.set(slotKey, used + 1);
 
     const state = stateFor(offset);
     const customer = customers[between(0, customers.length - 1)];
@@ -358,7 +373,7 @@ outer: for (let offset = -DAYS_BACK; offset <= DAYS_FORWARD; offset++) {
       itemId++;
       const quantity = product.priceCents > 1500 ? between(1, 2) : between(1, 6);
       const lineNet = product.priceCents * quantity;
-      const vatPercent = product.vatRate === 'STANDARD' ? 21 : 10;
+      const vatPercent = VAT_PERCENT[product.vatRate];
       const lineVat = Math.round(lineNet * vatPercent / 100);
       net += lineNet;
       vat += lineVat;
@@ -370,13 +385,13 @@ outer: for (let offset = -DAYS_BACK; offset <= DAYS_FORWARD; offset++) {
         quantity,
         unitPriceCents: product.priceCents,
         vatRate: product.vatRate,
+        vatRatePercent: vatPercent,
         comment: chance(0.12) ? pick(['Gluten free please', 'Happy birthday Ana', 'Sliced, please', 'Extra crusty', 'No nuts on top']) : null
       });
     }
     if (usedProducts.size === 0) {
       orderId--;
       referenceCounter--;
-      slotUsage.set(slotKey, used);
       continue;
     }
 
@@ -464,7 +479,7 @@ outer: for (let offset = -DAYS_BACK; offset <= DAYS_FORWARD; offset++) {
         invoiceLineId++;
         const product = products.find((p) => p.id === item.productId);
         const lineNet = item.unitPriceCents * item.quantity;
-        const percent = item.vatRate === 'STANDARD' ? 21 : 10;
+        const percent = item.vatRatePercent;
         const lineVat = Math.round(lineNet * percent / 100);
         invoiceNet += lineNet;
         invoiceVat += lineVat;
@@ -549,9 +564,11 @@ function emit(dialect) {
       [p.id, q(['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][weekday])])));
 
   insert('pickup_location', ['id', 'version', 'name', 'street', 'postal_code', 'city', 'country',
-    'opens_at', 'closes_at', 'slot_minutes', 'slot_capacity', 'active'],
+    'opens_at', 'closes_at', 'second_opens_at', 'second_closes_at', 'active'],
     locations.map((l) => [l.id, 0, q(l.name), q(l.street), q(l.postal), q(l.city), q('ES'),
-      q(l.opens + ':00'), q(l.closes + ':00'), l.minutes, l.capacity, bool(true)]));
+      q(l.periods[0][0] + ':00'), q(l.periods[0][1] + ':00'),
+      l.periods[1] ? q(l.periods[1][0] + ':00') : 'null', l.periods[1] ? q(l.periods[1][1] + ':00') : 'null',
+      bool(true)]));
 
   insert('location_closed_weekday', ['location_id', 'day_of_week'],
     locations.flatMap((l) => l.closedWeekdays.map((weekday) => [l.id, q(weekday)])));
@@ -573,9 +590,9 @@ function emit(dialect) {
       o.totalNetCents, o.totalVatCents, o.totalGrossCents, q(o.placedAt), o.createdById ?? 'null', q(o.trackingToken)]));
 
   insert('order_item', ['id', 'version', 'order_id', 'position', 'product_id', 'quantity', 'unit_price_cents',
-    'vat_rate', 'comment'],
+    'vat_rate', 'vat_rate_percent', 'comment'],
     orderItems.map((i) => [i.id, 0, i.orderId, i.position, i.productId, i.quantity, i.unitPriceCents,
-      q(i.vatRate), q(i.comment)]));
+      q(i.vatRate), i.vatRatePercent, q(i.comment)]));
 
   insert('order_history_item', ['id', 'version', 'order_id', 'position', 'new_state', 'message', 'timestamp', 'created_by_id'],
     historyItems.map((h) => [h.id, 0, h.orderId, h.position, q(h.newState), q(h.message), q(h.timestamp),
@@ -597,6 +614,15 @@ function emit(dialect) {
     'vat_rate_percent', 'net_cents', 'vat_cents', 'gross_cents'],
     invoiceLines.map((l) => [l.id, 0, l.invoiceId, l.position, q(l.description), l.quantity, l.unitPriceCents,
       l.vatRatePercent, l.netCents, l.vatCents, l.grossCents]));
+
+  insert('vat_rate_setting', ['id', 'version', 'rate', 'percent'],
+    Object.entries(VAT_PERCENT).map(([rate, percent], index) => [index + 1, 0, q(rate), percent]));
+
+  // The letterhead every invoice prints until somebody writes their own. The
+  // logo is the application's own icon, read from inside the application, so
+  // the default build still needs no network.
+  insert('bakery_details', ['id', 'version', 'header_markdown'],
+    [[1, 0, q('![Bakery](icons/icon.png)\n# Bakery\nCalle Mayor 1, 28013 Madrid\nVAT ESB12345678')]]);
 
   // The sequence has to clear the explicit identifiers the dataset uses.
   const highest = Math.max(orderItems.length, orders.length, customers.length, invoiceLines.length) + 1000;

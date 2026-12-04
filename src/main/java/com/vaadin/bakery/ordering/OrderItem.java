@@ -36,6 +36,15 @@ public class OrderItem extends AbstractEntity {
     @Column(nullable = false, length = 16)
     private VatRate vatRate = VatRate.REDUCED;
 
+    /**
+     * The percentage the rate stood for when the order was placed. A copy,
+     * like the unit price, so that changing a rate in the settings never
+     * changes what an order already placed costs.
+     */
+    @Min(0)
+    @Column(nullable = false)
+    private int vatRatePercent = VatRate.REDUCED.defaultPercent();
+
     @Size(max = 255)
     @Column(length = 255)
     private String comment;
@@ -45,7 +54,7 @@ public class OrderItem extends AbstractEntity {
     }
 
     public Money vat() {
-        return net().percentage(vatRate.percent());
+        return net().percentage(vatRatePercent);
     }
 
     public Money gross() {
@@ -80,8 +89,14 @@ public class OrderItem extends AbstractEntity {
         return vatRate;
     }
 
-    public void setVatRate(VatRate vatRate) {
+    public int getVatRatePercent() {
+        return vatRatePercent;
+    }
+
+    /** The rate and what it is worth today, which is what this line keeps. */
+    public void setVat(VatRate vatRate, int percent) {
         this.vatRate = vatRate;
+        this.vatRatePercent = percent;
     }
 
     public String getComment() {
