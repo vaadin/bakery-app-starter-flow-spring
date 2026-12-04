@@ -10,7 +10,7 @@ Covers B7, B8, B11, C6, A11.
 
 ### Issuing
 
-Marking an order picked up issues its invoice in the same transaction. The invoice snapshots the billing name, email, address and VAT id, and copies every line with its own price and VAT rate. Nothing in it refers to a live product row.
+Marking an order picked up issues its invoice in the same transaction, from whichever screen did it: the order panel, the kitchen's hand-over button or a bulk action on the board. The order service announces the hand-over and billing issues the invoice inside that transaction, so a refusal undoes both. The invoice snapshots the billing name, email, address and VAT id, and copies every line with its own price and VAT rate. Nothing in it refers to a live product row.
 
 Numbering is `YYYY-NNNNNN`, sequential per year, allocated by a transactional counter. Gaps are a defect, and the integrity test asserts there are none.
 
@@ -109,3 +109,4 @@ Open and Mark as paid are icons with a tooltip and an accessible name each; prin
 | INV-08 | A picked up order | Reopening it as an admin | The invoice is voided automatically | browserless | `OrderDetailBrowserlessTest` |
 | INV-09 | An invoice issued in Spanish | Opening it with English selected | It still reads Spanish, labels and formatted amounts alike | browserless | `InvoiceLocaleBrowserlessTest` |
 | INV-10 | The seeded VAT rates | Changing the reduced rate in the invoice settings | The new percentage is what is charged from now on, and no order line already placed changes | browserless | `InvoiceListBrowserlessTest` |
+| INV-11 | A ready order | Handing it over from the kitchen | It has its invoice, as from any screen | browserless | `KitchenBoardReloadTest` |

@@ -248,11 +248,8 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
             }
             var target = stateField.getValue();
             if (target != null && target != order.getState()) {
-                var updated = orders.changeState(order, target,
-                        "ordering.history." + target.name().toLowerCase(), actor);
-                if (target == OrderState.PICKED_UP) {
-                    invoices.issue(updated);
-                }
+                // Handing it over issues the invoice; the service does that.
+                orders.changeState(order, target, "ordering.history." + target.name().toLowerCase(), actor);
             }
             // Last, and by reference: it loads the row itself, so it cannot
             // trip the version check the two above rely on.

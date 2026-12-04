@@ -116,4 +116,56 @@ class KitchenBoardReloadTest extends SpringBrowserlessTest {
         assertEquals(java.util.Optional.of(OrderState.IN_PREPARATION), ticket.map(KitchenTicket::state),
                 "on the wall, in preparation");
     }
+
+    @Autowired
+    private com.vaadin.bakery.billing.InvoiceService invoices;
+
+    @Autowired
+    private com.vaadin.bakery.people.UserRepository users;
+
+    /**
+     * INV-11. An order handed over from the kitchen has its invoice. Only the
+     * order panel issued one, so an order picked up at the kitchen's hand-over
+     * button was picked up with no invoice at all.
+     */
+    @Test
+    void anOrderHandedOverInTheKitchenIsInvoiced() {
+        TestLogin.asAdmin();
+        navigate(KitchenBoardView.class);
+        board.ensureLoaded();
+        // Today or tomorrow, the two days the kitchen shows, whichever some
+        // location still hands orders over on.
+        record Pickup(PickupLocation location, java.time.LocalDate date, java.time.LocalTime time) {
+        }
+        var pickup = java.util.stream.Stream.of(slots.today(), slots.today().plusDays(1))
+                .flatMap(candidateDay -> locations.findByActiveTrueOrderByNameAsc().stream()
+                        .filter(candidate -> slots.load(candidate, candidateDay, candidateDay, 0).getFirst()
+                                .isSelectable())
+                        .flatMap(candidate -> slots.nextPickupTime(candidate, candidateDay).stream()
+                                .map(time -> new Pickup(candidate, candidateDay, time))))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("some location is open today or tomorrow"));
+        var day = pickup.date();
+        var location = pickup.location();
+        var when = pickup.time();
+        var product = catalogue.availableProducts().stream()
+                .filter(candidate -> candidate.getLeadTimeDays() == 0 && candidate.getAvailableWeekdays().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        var customer = customers.findOrCreate("Handed", "Over", "handed.over@example.test", "+34 600 000 005");
+        var placed = orders.place(java.util.List.of(new CartLine(product.getId(), 2, null)), customer, location, day,
+                when, Channel.COUNTER, null, null);
+        var ready = orders.changeState(orders.changeState(orders.changeState(placed, OrderState.CONFIRMED,
+                "ordering.history.confirmed", null), OrderState.IN_PREPARATION, "ordering.history.in_preparation",
+                null), OrderState.READY, "ordering.history.ready", null);
+        var barista = users.findByEmailIgnoreCase("barista@bakery.test").orElseThrow();
+        var ticket = board.snapshot().stream().filter(candidate -> candidate.orderId().equals(ready.getId()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("the ready order is on the board"));
+
+        board.advance(ticket, OrderState.PICKED_UP, barista);
+
+        var invoice = invoices.forOrder(orders.byReference(placed.getReference()).orElseThrow());
+        assertEquals(true, invoice.isPresent(), "handed over in the kitchen, and invoiced");
+    }
 }

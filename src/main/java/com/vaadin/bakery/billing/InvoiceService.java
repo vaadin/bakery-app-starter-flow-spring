@@ -112,6 +112,15 @@ public class InvoiceService {
     }
 
     /**
+     * The invoice of an order just handed over, by any screen, in the
+     * transaction that handed it over, so a refusal undoes the hand-over too.
+     */
+    @org.springframework.context.event.EventListener
+    public void onPickedUp(com.vaadin.bakery.ordering.OrderPickedUp pickedUp) {
+        issue(pickedUp.order());
+    }
+
+    /**
      * Issued when the order is picked up, in the same transaction. Everything is
      * snapshotted: an invoice must not change when the customer later edits
      * their profile or the product is renamed.

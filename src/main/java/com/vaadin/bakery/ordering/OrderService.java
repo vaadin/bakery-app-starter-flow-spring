@@ -481,9 +481,13 @@ public class OrderService {
         // change made in Spanish reads correctly in English.
         current.addHistory(new OrderHistoryItem(target, message, was + ">" + target, actor));
         var saved = orders.save(current);
-        // The customer watching their tracking page is on the other end of
-        // this, and so is every board showing the order.
-        activity.changed(saved.getReference());
+        // Handing it over issues the invoice, in this transaction, whichever
+        // screen did it: the panel, the kitchen's hand-over button, or a bulk
+        // action on the board. Only the panel used to, so an order handed over
+        // in the kitchen was picked up with no invoice.
+        if (target == OrderState.PICKED_UP) {
+            events.publishEvent(new OrderPickedUp(saved));
+        }
         return changed(saved);
     }
 
