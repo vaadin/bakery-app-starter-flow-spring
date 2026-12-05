@@ -155,6 +155,7 @@ public class InvoiceListView extends VerticalLayout {
         // document, not something a barista changes between two orders.
         var toolbar = new Div(searchField, statusFilter, export);
         toolbar.addClassName("invoice-list__toolbar");
+toolbar.getStyle().setWidth("100%");
         if (currentUser.get().map(user -> user.getRole() == Role.ADMIN).orElse(false)) {
             var details = Translations.bindText(new Button("", event -> openBakeryDetails()),
                     "billing.details.open");

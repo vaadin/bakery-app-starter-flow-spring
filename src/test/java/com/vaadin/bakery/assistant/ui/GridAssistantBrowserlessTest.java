@@ -154,6 +154,11 @@ class GridAssistantBrowserlessTest extends SpringBrowserlessTest {
      * What a row draws, visible columns only. 25.4 removed the Kotlin helpers
      * this used to call, `GridKt._getFormattedRow`, and the tester reads one
      * cell at a time by its index among all columns.
+     *
+     * The AI grid's rows are a new `AiDataRow` on every fetch, with no
+     * `equals`, and its data provider uses the row as its own id, so the
+     * tester cannot find the cell the grid drew for a number or a date column
+     * and says to render it instead. Recorded in specs/FEEDBACK-25.4.md.
      */
     private java.util.List<String> formattedRow(Grid<?> grid, int row) {
         var tester = test(grid);
@@ -161,9 +166,17 @@ class GridAssistantBrowserlessTest extends SpringBrowserlessTest {
         var columns = grid.getColumns();
         for (int index = 0; index < columns.size(); index++) {
             if (columns.get(index).isVisible()) {
-                cells.add(tester.getCellText(row, index));
+                cells.add(cellText(tester, row, index));
             }
         }
         return cells;
+    }
+
+    private static String cellText(com.vaadin.flow.component.grid.GridTester<?, ?> tester, int row, int index) {
+        try {
+            return tester.getCellText(row, index);
+        } catch (IllegalStateException notTheRenderedItem) {
+            return tester.renderCellComponent(row, index).getElement().getTextRecursively();
+        }
     }
 }
