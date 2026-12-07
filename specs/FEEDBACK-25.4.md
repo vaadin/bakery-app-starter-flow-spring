@@ -20,6 +20,7 @@ The first three rows were found while writing the migration specification, by co
 | --- | --- | --- |
 | Spring Boot version | The upgrade guide and the primer say Spring Boot 4.1 or later | `flow-project-25.4.0-rc1.pom` sets `spring.boot.version` 4.2.0, and the rc1 release notes say 4.2 is the supported version |
 | Content Security Policy property | The rc1 release notes say `vaadin.csp=warn` | The Spring configuration metadata in `vaadin-spring-25.4.0-rc1.jar` declares `vaadin.content-security-policy`, typed `ContentSecurityPolicyMode`, values `off`, `warn`, `strict`, default `off`. `vaadin.csp` is not a property. The servlet parameter is `contentSecurityPolicy` |
+| Content Security Policy in warn mode | The Content Security Policy page says that `warn` only logs, and that development mode sends no header | Since 25.4.0-rc3 (Flow 25.4.0-rc2, vaadin/flow#27612) `warn` sends the strict policy as `Content-Security-Policy-Report-Only`, in production and in development, and `strict` sends it report-only in development. rc1 sent no header in `warn` |
 | Opening a download in a new tab | The rc1 release notes name `OpenInNewTab.onClick()` | No public class of that name. `com.vaadin.flow.component.trigger.internal.OpenInNewTabAction` is internal. The public API is `Download.onClick(component, handler, DownloadTarget.NEW_TAB)` |
 
 ## Bugs

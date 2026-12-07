@@ -2,7 +2,7 @@
 
 A rewrite of the Vaadin Bakery starter on Vaadin 25.3, built specification first. Read `specs/` before writing code. The specifications are the source of truth, not this file and not the existing code.
 
-The application runs on 25.4.0-rc1 since epic 17. Features 17 and 18 in `specs/features/` and their epics describe the move and what 25.4 added to it.
+The application runs on 25.4.0-rc3; it moved to 25.4 at rc1 in epic 17. Features 17 and 18 in `specs/features/` and their epics describe the move and what 25.4 added to it.
 
 Start at `NEXT.md`: where the work stopped, what to do next, and the traps that are already known.
 
@@ -10,7 +10,7 @@ Start at `NEXT.md`: where the work stopped, what to do next, and the traps that 
 
 | Thing | Version |
 | --- | --- |
-| Vaadin | 25.4.0-rc1 |
+| Vaadin | 25.4.0-rc3 |
 | Spring Boot | 4.2.x |
 | Java | 21, JetBrains Runtime recommended |
 | Database | H2 by default, PostgreSQL under the `postgres` profile |
