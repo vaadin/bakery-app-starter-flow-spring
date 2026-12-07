@@ -1,6 +1,6 @@
 # Bakery 25.3
 
-A rewrite of the Vaadin Bakery starter on Vaadin 25.3, built specification first, for the 25.3 hackathon. It now runs on Vaadin 25.4.0-rc1 with Spring Boot 4.2: `specs/features/17-upgrade-25-4.md` is the move, and `specs/features/18-adopt-25-4.md` what 25.4 added.
+A rewrite of the Vaadin Bakery starter on Vaadin 25.3, built specification first, for the 25.3 hackathon. It now runs on Vaadin 25.4.0-rc3 with Spring Boot 4.2: `specs/features/17-upgrade-25-4.md` is the move, and `specs/features/18-adopt-25-4.md` what 25.4 added.
 
 The original starter is a museum piece: Lit templates with `@Id` injection, a presenter layer, an add on data provider, display DTOs full of preformatted strings, a runtime generator that fabricates twenty thousand orders on every boot, no images, no translations, seven trivial tests. This is a new application that does the same job and a good deal more, written to exercise what Vaadin 25.3 actually added.
 
