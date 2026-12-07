@@ -202,14 +202,7 @@ public class OrderBoardView extends MasterDetailLayout {
         // One row expanded at a time. Several open bands turn the board into a
         // wall of tiles with the queue lost between them, and the band is a
         // glance at one order rather than a comparison of many.
-        grid.addItemClickListener(event -> {
-            var wasOpen = grid.isDetailsVisible(event.getItem());
-            collapseExpanded();
-            if (!wasOpen) {
-                expanded = event.getItem();
-                grid.setDetailsVisible(expanded, true);
-            }
-        });
+        grid.addItemClickListener(event -> toggleBand(event.getItem()));
 
         // Escape collapses the band. The layout already gives Escape to the
         // panel when one is open, and that one asks about unsaved work, so this
@@ -414,6 +407,26 @@ public class OrderBoardView extends MasterDetailLayout {
             button.setTooltipText(text);
         }, "board.editor.open");
         return button;
+    }
+
+    /**
+     * Opens the band of the row clicked, closing any other. Package private
+     * for the test.
+     *
+     * A click on a row the grid has already let go of, because the filter
+     * changed or the page moved under the pointer, arrives with no item, and
+     * there is no band to open for it.
+     */
+    void toggleBand(Order clicked) {
+        if (clicked == null) {
+            return;
+        }
+        var wasOpen = grid.isDetailsVisible(clicked);
+        collapseExpanded();
+        if (!wasOpen) {
+            expanded = clicked;
+            grid.setDetailsVisible(expanded, true);
+        }
     }
 
     /** Closes whichever row is expanded, if any. */
