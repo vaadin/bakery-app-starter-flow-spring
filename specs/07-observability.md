@@ -26,7 +26,7 @@ Not running, it names which of the three switches is off, because "it does not w
 ```
 ./mvnw spring-boot:run -Pobservability -Dspring-boot.run.profiles=observability
 
-./mvnw package -Pobservability -Pproduction
+./mvnw package -Pobservability
 java -jar target/bakery-*.jar --spring.profiles.active=observability
 ```
 
