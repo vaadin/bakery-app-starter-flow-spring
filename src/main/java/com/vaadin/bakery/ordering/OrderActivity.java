@@ -5,6 +5,8 @@ import tools.jackson.core.type.TypeReference;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * One shared signal per order, so anything that happens to it reaches every
@@ -38,8 +40,29 @@ public class OrderActivity {
             }));
     }
 
-    /** Says something happened. Every screen on that order is watching this. */
+    /**
+     * Says something happened. Every screen on that order is watching this.
+     *
+     * Inside a transaction it says so after the commit, not before: a screen
+     * that hears it reads the order in a session of its own, and told too
+     * early it read the row as it was and drew the old state. A rollback says
+     * nothing at all. The kitchen board waits for the commit the same way,
+     * through its transactional event listener.
+     */
     public void changed(String reference) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    bump(reference);
+                }
+            });
+        } else {
+            bump(reference);
+        }
+    }
+
+    private void bump(String reference) {
         var signal = forOrder(reference);
         signal.set(signal.peek() + 1);
     }
