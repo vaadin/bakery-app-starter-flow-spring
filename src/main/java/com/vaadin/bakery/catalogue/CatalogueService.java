@@ -132,12 +132,7 @@ public class CatalogueService {
 
     @Transactional
     public ProductImage storeImage(Product product, String filename, String contentType, byte[] data) {
-        if (data.length > 2 * 1024 * 1024) {
-            throw new DomainException.RuleViolation("catalogue.image.tooLarge", data.length);
-        }
-        if (!isSupportedImage(contentType, data)) {
-            throw new DomainException.RuleViolation("catalogue.image.unsupported", contentType);
-        }
+        checkImage(contentType, data);
         var image = images.findByProduct(product).orElseGet(ProductImage::new);
         image.setProduct(product);
         image.setFilename(filename);
@@ -145,6 +140,20 @@ public class CatalogueService {
         image.setSizeBytes(data.length);
         image.setData(data);
         return images.save(image);
+    }
+
+    /**
+     * The same rules storing applies, without storing: a product that has no
+     * row yet holds its photo until it is saved, and is told now rather than
+     * then that the file will not do.
+     */
+    public void checkImage(String contentType, byte[] data) {
+        if (data.length > 2 * 1024 * 1024) {
+            throw new DomainException.RuleViolation("catalogue.image.tooLarge", data.length);
+        }
+        if (!isSupportedImage(contentType, data)) {
+            throw new DomainException.RuleViolation("catalogue.image.unsupported", contentType);
+        }
     }
 
     /** Content type is what the browser claims. The magic bytes are the truth. */

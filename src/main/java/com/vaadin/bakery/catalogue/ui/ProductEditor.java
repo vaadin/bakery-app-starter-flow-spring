@@ -61,6 +61,12 @@ public class ProductEditor extends Dialog {
      */
     private final Image image = new Image();
     private Product product;
+    private final SerializableConsumer<Product> onSaved;
+    /** A photo chosen before the product has a row to store it against. */
+    private PendingPhoto pendingPhoto;
+
+    private record PendingPhoto(String filename, String contentType, byte[] data) implements java.io.Serializable {
+    }
 
     public ProductEditor(CatalogueService catalogue, List<Category> categories, List<Allergen> allergens,
             SerializableConsumer<Product> onSaved) {
@@ -175,12 +181,8 @@ public class ProductEditor extends Dialog {
         content.addClassName("product-editor__layout");
         add(content);
 
-        var save = Translations.bindText(new Button("", event -> {
-            if (binder.writeBeanIfValid(product)) {
-                onSaved.accept(catalogue.save(product));
-                close();
-            }
-        }), "admin.save");
+        this.onSaved = onSaved;
+        var save = Translations.bindText(new Button("", event -> saveIfValid()), "admin.save");
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         getFooter().add(Translations.bindText(new Button("", event -> close()), "admin.cancel"), save);
     }
@@ -271,8 +273,34 @@ public class ProductEditor extends Dialog {
         return area;
     }
 
+    /** What the save button does, and a test seam for it. */
+    void saveIfValid() {
+        if (binder.writeBeanIfValid(product)) {
+            var saved = catalogue.save(product);
+            if (pendingPhoto != null) {
+                catalogue.storeImage(saved, pendingPhoto.filename(), pendingPhoto.contentType(), pendingPhoto.data());
+                pendingPhoto = null;
+            }
+            onSaved.accept(saved);
+            close();
+        }
+    }
+
+    /** Test seam: a photo arriving, by upload, drop or paste. */
+    void receivePhoto(String filename, String contentType, byte[] data) {
+        store(filename, contentType, data, image);
+    }
+
     private void store(String filename, String contentType, byte[] data, Image image) {
         try {
+            if (product.getId() == null) {
+                // No row to store it against yet: it waits for the save, and
+                // the frame shows the bytes themselves meanwhile.
+                catalogue.checkImage(contentType, data);
+                pendingPhoto = new PendingPhoto(filename, contentType, data);
+                image.setSrc("data:" + contentType + ";base64," + java.util.Base64.getEncoder().encodeToString(data));
+                return;
+            }
             catalogue.storeImage(product, filename, contentType, data);
             image.setSrc(ProductImages.url(product, true) + "?v=" + System.nanoTime());
         } catch (com.vaadin.bakery.base.error.DomainException failure) {
@@ -282,6 +310,7 @@ public class ProductEditor extends Dialog {
 
     public void editProduct(Product toEdit) {
         this.product = toEdit;
+        pendingPhoto = null;
         Translations.bind(this, this::setHeaderTitle, "admin.product.edit");
         binder.readBean(toEdit);
         description.set(toEdit.getDescriptionMarkdown() == null ? "" : toEdit.getDescriptionMarkdown());
@@ -313,6 +342,7 @@ public class ProductEditor extends Dialog {
         var blank = new Product();
         blank.setCategory(catalogue.categories().stream().findFirst().orElse(null));
         this.product = blank;
+        pendingPhoto = null;
         Translations.bind(this, this::setHeaderTitle, "admin.product.new");
         binder.readBean(blank);
         description.set("");
