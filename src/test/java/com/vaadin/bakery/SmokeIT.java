@@ -57,9 +57,12 @@ class SmokeIT extends BrowserIT {
         assertTrue(rows() > 0, "with orders in it, found " + rows());
 
         // The kitchen, which belongs to a baker and not to the counter. That
-        // the barista is refused here is itself part of the walk.
+        // the barista is refused here is itself part of the walk. Asserted by
+        // the board not being drawn rather than by the refusal's wording:
+        // development mode says "Access is denied", production mode says it
+        // could not navigate to the route, so as not to reveal that it exists.
         open("/kitchen");
-        assertTrue(bodyText().contains("Access is denied"),
+        assertTrue(count(".kitchen-board__column") == 0,
                 "the counter cannot open the kitchen at " + whereAmI());
         signIn("baker@bakery.test", "baker");
         open("/kitchen");
