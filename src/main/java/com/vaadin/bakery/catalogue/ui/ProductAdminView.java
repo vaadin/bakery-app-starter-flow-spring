@@ -43,6 +43,8 @@ public class ProductAdminView extends VerticalLayout {
     private final CatalogueService catalogue;
     private final ProductRepository products;
     private final GridPro<Product> grid = new GridPro<>();
+    /** What the grid shows, kept so that a saved row can replace the one it was. */
+    private List<Product> rows = new java.util.ArrayList<>();
     private final ProductEditor editor;
     private TextField nameFilter;
     private ComboBox<Category> categoryFilter;
@@ -99,15 +101,13 @@ public class ProductAdminView extends VerticalLayout {
         var category = grid.addColumn(product -> product.getCategory().getName()).setSortable(true);
         Translations.bind(grid, category::setHeader, "admin.product.category");
 
-        var available = grid.addComponentColumn(product -> toggle(product.isAvailable(), value -> {
-            product.setAvailable(value);
-            catalogue.save(product);
-        }));
+        var available = grid.addComponentColumn(product -> toggle(product.isAvailable(),
+                value -> toggleAvailable(product, value)));
         Translations.bind(grid, available::setHeader, "admin.product.available");
 
         var featured = grid.addComponentColumn(product -> toggle(product.isFeatured(), value -> {
             product.setFeatured(value);
-            catalogue.save(product);
+            saveRow(product);
         }));
         Translations.bind(grid, featured::setHeader, "admin.product.featured");
 
@@ -206,7 +206,30 @@ public class ProductAdminView extends VerticalLayout {
         return toggle;
     }
 
-    private void updatePrice(Product product, String value) {
+    /** The availability switch of one row. Package private for the test. */
+    void toggleAvailable(Product product, boolean value) {
+        product.setAvailable(value);
+        saveRow(product);
+    }
+
+    /**
+     * Saves a row and puts what was saved back into the grid in its place.
+     *
+     * The row held the product as it was loaded, and a save bumps its version
+     * in the database and not in the row. The next change on the same row, a
+     * switch flipped back or a stock typed after a price, then went in with
+     * the old version and was refused as somebody else's edit.
+     */
+    private void saveRow(Product product) {
+        var saved = catalogue.save(product);
+        int index = rows.indexOf(saved);
+        if (index >= 0) {
+            rows.set(index, saved);
+            grid.getDataProvider().refreshItem(saved);
+        }
+    }
+
+    void updatePrice(Product product, String value) {
         var cents = parseCents(value);
         if (cents == null || cents < 1) {
             error(getTranslation("admin.product.price.invalid"));
@@ -214,7 +237,7 @@ public class ProductAdminView extends VerticalLayout {
             return;
         }
         product.setPriceCents(cents);
-        catalogue.save(product);
+        saveRow(product);
     }
 
     /**
@@ -257,14 +280,14 @@ public class ProductAdminView extends VerticalLayout {
         }
     }
 
-    private void updateStock(Product product, String value) {
+    void updateStock(Product product, String value) {
         try {
             int stock = Integer.parseInt(value.trim());
             if (stock < 0) {
                 throw new NumberFormatException();
             }
             product.setStockToday(stock);
-            catalogue.save(product);
+            saveRow(product);
         } catch (NumberFormatException invalid) {
             error(getTranslation("admin.product.stock.invalid"));
             refresh();
@@ -290,13 +313,13 @@ public class ProductAdminView extends VerticalLayout {
         var term = nameFilter == null ? "" : nameFilter.getValue();
         var category = categoryFilter == null ? null : categoryFilter.getValue();
 
-        List<Product> items = products.findAll().stream()
+        rows = products.findAll().stream()
                 .filter(product -> term == null || term.isBlank()
                         || product.getName().toLowerCase().contains(term.toLowerCase()))
                 .filter(product -> category == null || category.equals(product.getCategory()))
                 .sorted((left, right) -> left.getName().compareToIgnoreCase(right.getName()))
-                .toList();
-        grid.setItems(items);
+                .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        grid.setItems(rows);
     }
 
     TextField nameFilter() {
