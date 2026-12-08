@@ -19,10 +19,14 @@
   min-height: 0;
   padding: var(--vaadin-gap-m, 1rem);
   box-sizing: border-box;
+  /* The columns answer to the board's own width, not the window's: the
+     summary and the drawer both change the one without the other. */
+  container: kitchen / inline-size;
 }
 
 .kitchen-board__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--vaadin-gap-m, 1rem);
@@ -35,7 +39,7 @@
 
 .kitchen-board__columns {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--vaadin-gap-m, 1rem);
   flex: 1 1 auto;
   min-height: 0;
@@ -46,6 +50,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   background: var(--vaadin-background-container, rgba(0, 0, 0, .04));
   border-radius: var(--vaadin-radius-l, 14px);
   overflow: hidden;
@@ -82,9 +87,19 @@
   display: grid;
   gap: var(--vaadin-gap-s, .5rem);
   align-content: start;
+  /* Rows as tall as their tickets. With auto rows, a ticket's min-height
+     becomes its row's floor and a full column shares out only the height it
+     has, so every ticket came out 44 pixels and the text ran over the next. */
+  grid-auto-rows: max-content;
 }
 
 .kitchen-board__ticket {
+  /* A finger's height at the least, and a long name or reference breaks
+     rather than pushing the column wider than the screen. */
+  min-height: 44px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   background: var(--bakery-raised, var(--vaadin-background-color, #fff));
   border: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
   border-radius: var(--vaadin-radius-m, 8px);
@@ -93,6 +108,7 @@
 
 .kitchen-board__ticket-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--vaadin-gap-s, .5rem);
 }
@@ -177,21 +193,33 @@
   border-bottom: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .08));
 }
 
-/* Two columns on a tablet, one on a phone, still full height and scrolling. */
-@media (max-width: 1100px) {
+/* Two columns on a tablet, still full height and scrolling. */
+@container kitchen (max-width: 68rem) {
   .kitchen-board__columns {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 700px) {
+/*
+ * A phone: one column per screen width, in a row that scrolls sideways and
+ * snaps to a column, so a swipe moves a whole state and never leaves two half
+ * columns on the screen. Each column keeps the full height and scrolls its own
+ * tickets, as on the wall. This row is, with a data table, the one place the
+ * page is meant to scroll sideways.
+ */
+@container kitchen (max-width: 40rem) {
   .kitchen-board__columns {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
   }
 
   .kitchen-board__column {
-    min-height: 14rem;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 }
 

@@ -4,3 +4,50 @@
  * version it was written against, the issue upstream and the condition for
  * deleting it.
  */
+
+/*
+ * An admin grid on a narrow screen: the values of the hidden columns, in the
+ * row's details, one label and value per line, and the notice that editing many
+ * rows at once is for a desktop. Both are elements of ours, not the grid's.
+ */
+.row-details {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--vaadin-gap-xs, .25rem) var(--vaadin-gap-m, 1rem);
+  align-items: center;
+  padding: var(--vaadin-gap-s, .5rem) var(--vaadin-gap-m, 1rem);
+}
+
+.row-details__row {
+  display: contents;
+}
+
+.row-details__label {
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--vaadin-font-size-s, .875rem);
+}
+
+.row-details__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.desktop-notice {
+  display: flex;
+  gap: var(--vaadin-gap-s, .5rem);
+  align-items: flex-start;
+  padding: var(--vaadin-gap-s, .5rem) var(--vaadin-gap-m, 1rem);
+  border-radius: var(--vaadin-radius-m, 8px);
+  background: var(--vaadin-background-container, rgba(0, 0, 0, .04));
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--vaadin-font-size-s, .875rem);
+}
+
+/* A display of our own beats the browser's [hidden], so it is said again. */
+.desktop-notice[hidden] {
+  display: none;
+}
+
+.desktop-notice vaadin-icon {
+  flex: 0 0 auto;
+}

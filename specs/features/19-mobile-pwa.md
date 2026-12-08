@@ -34,15 +34,19 @@ Everything on that list returns here except the last one, which returns as a lay
 
 ### Breakpoints
 
-| Name | Condition | Effect |
-| --- | --- | --- |
-| phone | a coarse pointer, up to 800 pixels wide and at least 500 high: `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)` | The bottom bar, the compact header, full screen overlays, cards instead of grids |
-| tablet | up to 1024 pixels wide, when not a phone | Grids with fewer columns |
-| desktop | over 1024 pixels wide | As it is today |
+| Name | Signal | Condition | Drives |
+| --- | --- | --- | --- |
+| phone | `Viewport.phone()` | a coarse pointer, up to 800 pixels wide and at least 500 high: `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)` | The shell: the bottom bar, the compact header, the drawer toggle, and full screen overlays |
+| narrow | `Viewport.narrow()` | under 600 pixels wide, with any pointer | The content: the order board's cards instead of its grid, the admin grids' reduced columns and row details, and the desktop notice |
+| tablet | `Viewport.tablet()` | up to 1024 pixels wide, when not a phone | Nothing binds it yet |
+| desktop | none | over 1024 pixels wide | As it is today |
+| a component's own width | a container query | the width the component has, which the drawer and an open detail change without the window changing | The CSS row grids: the kitchen's columns, the board's toolbar, the order editor's lines, the diagnostics panels |
+
+The shell and the content answer to different questions. The shell follows the pointer, because that is what `AppLayout` follows and the bar must be where the layout put it. The content follows the width, because a table that does not fit 320 pixels does not fit them with a mouse either: a desktop zoomed to 400% is 320 CSS pixels wide with a fine pointer, which is not a phone to `AppLayout` and is exactly the case WCAG 1.4.10 measures. So a narrow window with a mouse keeps the desktop header and gets the board as cards, and a phone on its side, 800 by 360, keeps the grid.
 
 The phone row is not ours: it is the condition under which `AppLayout` moves a touch optimised navbar item to the bottom, read from its own stylesheet in 25.4.0-rc1, and the application accepts it rather than overriding it. Where the condition does not hold, `AppLayout` keeps that item in the top navbar, so the bottom bar is shown exactly when the condition holds and hidden otherwise, and the compact header and the full screen overlays switch with it. The consequences are deliberate: a narrow desktop window driven by a mouse is not a phone, a phone on its side, under 500 pixels high, is not a phone either, and an open keyboard that leaves less than 500 pixels takes the bar away by the same rule. The drawer goes to overlay mode on its own, wider breakpoint, `(max-width: 800px), (max-height: 600px)`, which the application does not touch either.
 
-One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and `tablet()`, derived from `UI.getPage().windowSizeSignal()` and from `matchMedia('(pointer: coarse)')`, asked once per UI through a `@JsDefinition`. Views bind column visibility and layout switches to it inside `whenAttached`, with `Column.bindVisible`, `bindDrawerOpened` and their kind. CSS writes the same media query out, so a view never disagrees with its own stylesheet, or with `AppLayout`, about which device it is on. No view reads the window size any other way.
+One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()`, `narrow()` and `tablet()`, derived from `UI.getPage().windowSizeSignal()` and, for the phone, from `matchMedia('(pointer: coarse)')`, asked once per UI through a `@JsDefinition`. Views bind column visibility and layout switches to it while they are built for their UI, as the shell does, or inside `whenAttached`, with `Column.bindVisible`, `bindDrawerOpened` and their kind. CSS writes the same media query out, so a view never disagrees with its own stylesheet, or with `AppLayout`, about which device it is on. No view reads the window size any other way.
 
 ## Behaviour
 
@@ -84,25 +88,29 @@ On a phone, dialogs, confirmations, the Crud's dialog and the master detail layo
 
 ### The order board
 
-`ordering/ui/OrderBoardView.java`. On a phone the grid becomes a list of `Card`s. Each card shows the pickup slot, the customer, the state badge with its label and its icon, and the total, and a tap on the card opens the order's details exactly as a row click does on the desktop. The switch is a signal bound to `Viewport.phone()`, not a CSS trick that keeps both in the DOM. This is what BOARD-08 in `06-order-board.md` asked for and the board never did.
+`ordering/ui/OrderBoardView.java`. On a narrow screen the grid becomes a `VirtualList` of `Card`s, fetched page by page under the same filter and in the same order as the grid. Each card has the customer as its title, the pickup slot as its subtitle, the state chip the grid's state column draws in its header, and the reference, the total and an open button in its footer. A tap anywhere on the card opens the order's panel exactly as the pencil does on a row, through `Details.open`, and the open button is the same thing for a keyboard: it has no listener of its own, so its click is the card's click and the panel cannot open twice. The switch is `bindVisible` on `Viewport.narrow()` and its negation, not a CSS trick: the hidden one is not rendered and fetches nothing, and the grid keeps its selection, its sort and its band while the cards show. The bulk actions are hidden with the grid, because a card has nothing to tick. This is what BOARD-08 in `06-order-board.md` asked for and the board never did.
 
 The filters keep their behaviour from POL2-14: on a row under the buttons, and the search field still a field.
 
 ### Admin grids
 
-Products, the `GridPro`, and people, locations, closures and invoices, on a phone:
+Products, the `GridPro`, and people, locations, closures and invoices, on a narrow screen, through one helper, `base/ui/NarrowGrid.java`:
 
-- Two or three columns stay: the one that identifies the row and an action icon, and a third where it carries the decision, the state of an invoice for instance. The rest are hidden through `Column.bindVisible` on the negation of `Viewport.phone()`, so a hidden column also fetches nothing.
-- The hidden values move into the row's details, opened by a tap.
-- A banner says that bulk editing is a desktop feature, which `05-theming.md` has always asked for. Reading and a simple edit through the editor work.
+- Two or three columns stay: the one that identifies the row and an action icon, and a third where it carries the decision, the state of an invoice. Products keep the actions and the name, people the email and the edit button, locations the name and the edit button, closures the date and the edit button, invoices the number, the status and the actions. The rest are hidden through `Column.bindVisible` on the negation of `Viewport.narrow()`, so a hidden column is not rendered.
+- The hidden values move into the row's details, opened by a tap: `setItemDetailsRenderer` and `setDetailsVisibleOnClick`, both switched off again on a wide screen, where every value has its column. A switch that was a column, a product's availability or an account's lock, is the same switch in the details, so that simple edit still works.
+- The product grid, the one edited in place, shows a notice that editing many rows at once is a desktop feature, which `05-theming.md` has always asked for: its two inline edited columns are among the hidden ones. The Crud grids and the invoices edit one row at a time through their editor, so they have nothing to say. The product name's column starts at 8rem instead of 14rem there, so the two columns fit 320 pixels.
 
 ### CSS row grids
 
 Cart lines, order lines, the checkout review, the kitchen columns, the dashboard and the diagnostics panels are CSS grids and flex rows rather than `Grid`. Each is checked at 320 pixels for `scrollWidth > clientWidth` and fixed with `minmax(0, 1fr)` tracks, `flex-wrap`, `min-width: 0` on flex children and `overflow-wrap: anywhere` on text that can be one long word, such as an email address or a reference.
 
+The page itself never scrolls in this application, because `AppLayout` scrolls its content inside its own area, so `scrollingElement.scrollWidth` alone proves nothing. The sweep, by hand at first and now `MobileReflowIT`, also looks for any element of the page whose right edge is past the window, outside a data table and outside something that scrolls sideways on purpose. At 320, 360 and 800 by 360, as every role, two things spilled: the diagnostics tables, wider than their panel, now break a long word and scroll inside the panel, and the kitchen tickets, which the snapped row below replaced. The cart, the checkout steps, the order panel with its lines, the counter order screens, the dashboard, the storefront and the opening hours were already inside the width.
+
 ### The kitchen
 
 As `05-theming.md` says: on a phone, one column per state becomes a horizontally scrolled row of columns with scroll snap, one column per screen width, and each ticket is at least 44 pixels high. That row is the one place, besides a data table, where horizontal scroll is the design.
+
+The breakpoint is a container query on the board's own width, `kitchen` under 40rem, not a media query on the window: the summary and the drawer both change the board's width. Between 40 and 68rem the board has two columns. Each column keeps the full height and scrolls its own tickets, `scroll-snap-type: x mandatory` with `scroll-snap-stop: always` on the row, so a swipe moves one whole state. The tickets' rows are `max-content`: with auto rows, the 44 pixel minimum became each row's height in a full column and the text ran over the next ticket.
 
 ### Forms and dropdowns
 
@@ -154,8 +162,9 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | Scenario | Behaviour |
 | --- | --- |
 | A phone in landscape, 800 by 360 | Not a phone: under 500 pixels high, `AppLayout` keeps the bar at the top, so it is hidden, the drawer toggle is in the header and overlays keep their own size. The height is what is scarce, and a bar would take it |
-| A desktop window 360 pixels wide, with a mouse | Not a phone: the pointer is fine, `AppLayout` keeps the bar at the top, so it is hidden and the header is the desktop one |
-| The window is resized across 800 pixels with the board open, on a touch screen | The board switches between cards and grid in place. The selection and the open detail survive |
+| A desktop window 360 pixels wide, with a mouse | Not a phone: the pointer is fine, `AppLayout` keeps the bar at the top, so it is hidden and the header is the desktop one. It is narrow, though: the board is cards and the admin grids keep two or three columns |
+| A desktop zoomed to 400%, 320 CSS pixels wide | The same as the narrow window above: the content reflows, the shell stays the desktop one |
+| The window is resized across 600 pixels with the board open | The board switches between cards and grid in place. The selection and the open detail survive |
 | A detail is open on a phone and the person presses back | The detail closes and the master shows. The URL is the master's |
 | Three details opened one from another | One back lands on the master, not on the second detail |
 | A dialog is open and the person navigates from the bottom bar | The dialog closes and its history entry is replaced by the navigation, not left behind |
@@ -190,10 +199,10 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] The approach taken, and the missing history integration, are rows in `FEEDBACK-25.4.md`
 
 ### AC3: Nothing spills
-- [ ] The order board shows cards on a phone and a grid otherwise, and a card opens the order's details
-- [ ] The admin grids keep two or three columns on a phone, with the rest in the row's details and the desktop banner shown
-- [ ] No route scrolls the page horizontally at 320, 360 or 800 by 360, except inside a data table and the kitchen row
-- [ ] The kitchen is a snapped row of columns on a phone, with tickets at least 44 pixels high
+- [x] The order board shows cards on a narrow screen and a grid otherwise, and a card opens the order's details
+- [x] The admin grids keep two or three columns on a narrow screen, with the rest in the row's details and the desktop banner shown
+- [x] No route scrolls the page horizontally at 320, 360 or 800 by 360, except inside a data table and the kitchen row
+- [x] The kitchen is a snapped row of columns on a phone, with tickets at least 44 pixels high
 
 ### AC4: Forms and dropdowns
 - [ ] Every form without steps is auto responsive, with labels aside where they fit and above under 600 pixels
@@ -231,15 +240,18 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - Crud's own delete confirmation lives inside the web component and is not tracked: back over it closes the editor under it as well.
 - A navigation started while an overlay is open, a link in the drawer for instance, leaves the overlay's entry behind instead of replacing it. It is skipped in the direction of travel, so one back still lands on the page the overlay was on, but `history.length` keeps it.
 - There is no modal Popover in the application, so `BackClosable.popover` has no caller and no test.
+- The tracking page and the checkout's done page were not part of the reflow sweep: both need an order's token, which neither the sweep nor `MobileReflowIT` has. Both are a heading, a badge and a list, the same rows as the checkout review, which is inside the width.
+- `MobileReflowIT` writes MOB-13 twice: the targets this story built, the board's card button and the kitchen's tickets and buttons, are measured and pass; the sweep of every button, link and field is written and disabled until US-19.4, which owns that criterion. MOB-17 is the same, disabled until US-19.4 sizes the selects. MOB-14 passes as written, at a desktop width, before the sweep of US-19.7.
+- The product grid's category filter lives in its column's header, so it goes with the column on a narrow screen. The name search stays.
 
 ## Test cases
 
 | Id | Given | When | Then | Tier | Verified by |
 | --- | --- | --- | --- | --- | --- |
-| MOB-01 | The phone signal set | Opening the order board | Cards render, one per order, and no grid | browserless | `ResponsiveBoardBrowserlessTest` |
-| MOB-02 | The phone signal cleared | Opening the order board | The grid renders and no cards | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-01 | The narrow signal set, by a phone or by a zoomed desktop | Opening the order board | Cards render, one per order, and no grid | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-02 | The narrow signal cleared, a desktop or a phone on its side | Opening the order board | The grid renders and no cards | browserless | `ResponsiveBoardBrowserlessTest` |
 | MOB-03 | The board as cards | Tapping a card | The order's details open, as a row click does | browserless | `ResponsiveBoardBrowserlessTest` |
-| MOB-04 | The board as cards with an order selected | Clearing the phone signal | The grid renders with the same order selected | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-04 | The grid with an order selected, then the board as cards | Clearing the narrow signal | The grid renders with the same order selected | browserless | `ResponsiveBoardBrowserlessTest` |
 | MOB-05 | A visitor on a phone | Building the shell | The bottom bar has Shop, Hours, Cart and More | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-06 | A barista, a baker and an admin on a phone | Building the shell for each | Each bottom bar has the destinations of its row in the table, plus More | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-07 | Anyone on a phone | Building the header | Theme, dark mode and language are submenus of the user menu, and not in the header row | browserless | `MobileHeaderBrowserlessTest` |

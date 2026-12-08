@@ -60,15 +60,17 @@ public class LocationAdminView extends VerticalLayout {
         Translations.bind(grid, city::setHeader, "admin.location.city");
         var hours = grid.addColumn(this::hours).setComparator(PickupLocation::getOpensAt).setFlexGrow(2);
         Translations.bind(grid, hours::setHeader, "admin.location.hours");
-        var active = grid.addComponentColumn(location -> {
-            var icon = new Icon(location.isActive() ? VaadinIcon.CHECK : VaadinIcon.MINUS);
-            icon.setSize("1rem");
-            return icon;
-        }).setComparator(PickupLocation::isActive);
+        var active = grid.addComponentColumn(this::activeIcon).setComparator(PickupLocation::isActive);
         Translations.bind(grid, active::setHeader, "admin.location.active");
 
         // A Crud given its own grid does not add the edit column.
         Crud.addEditColumn(grid);
+
+        // On a narrow screen the name and the edit button stay.
+        com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, java.util.List.of(city, hours, active), java.util.List.of(
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.location.city", location -> location.getAddress().getCity()),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.location.hours", this::hours),
+                new com.vaadin.bakery.base.ui.NarrowGrid.Field<>("admin.location.active", this::activeIcon)));
 
         crud = new Crud<>(PickupLocation.class, grid, editor());
         crud.setSizeFull();
@@ -193,6 +195,12 @@ public class LocationAdminView extends VerticalLayout {
     }
 
     /** "07:30 to 20:00", or both periods of a shop that closes at midday. */
+    private Icon activeIcon(PickupLocation location) {
+        var icon = new Icon(location.isActive() ? VaadinIcon.CHECK : VaadinIcon.MINUS);
+        icon.setSize("1rem");
+        return icon;
+    }
+
     private String hours(PickupLocation location) {
         return location.describeHours((key, arguments) -> getTranslation(key, arguments));
     }

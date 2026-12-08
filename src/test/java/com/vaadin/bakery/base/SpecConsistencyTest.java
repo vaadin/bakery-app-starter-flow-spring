@@ -39,7 +39,7 @@ class SpecConsistencyTest {
             "KitchenBoardPushIT", "PwaInstallIT", "UploadDropZoneIT",
             "PdfViewerIT",
             // Feature 19, specified ahead of its epic.
-            "MobileReflowIT", "OfflineOverlayIT");
+            "OfflineOverlayIT");
 
     /**
      * Honest gaps. Each of these is a test the specifications ask for that has
@@ -49,7 +49,6 @@ class SpecConsistencyTest {
      */
     private static final Set<String> NOT_WRITTEN_YET = Set.of(
             "InvoiceLocaleBrowserlessTest",
-            "ResponsiveBoardBrowserlessTest",
             // Feature 19, specified ahead of its epic.
             "ConnectionTextsBrowserlessTest"
     );

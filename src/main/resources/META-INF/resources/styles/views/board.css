@@ -31,6 +31,11 @@
   align-items: center;
 }
 
+/* Hidden on a narrow screen, where there are cards and nothing to tick. */
+.order-board__selected[hidden] {
+  display: none;
+}
+
 /* The browse group takes the row so that the commands have something to be
    pushed to the end of. */
 .order-board__browse {
@@ -1018,4 +1023,39 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   white-space: normal;
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/*
+ * The board as cards, on a narrow screen. The list takes the height the grid
+ * had and scrolls itself. Every card is our own element on a Card host: the
+ * spacing between them, the pointer and where the total sits are ours, and
+ * nothing inside the component is touched.
+ */
+.order-board__cards {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.order-board__card {
+  margin-block-end: var(--vaadin-gap-s, .5rem);
+  cursor: pointer;
+}
+
+.order-board__card-reference {
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--vaadin-font-size-s, .875rem);
+  overflow-wrap: anywhere;
+  align-self: center;
+}
+
+.order-board__card-total {
+  margin-inline-start: auto;
+  align-self: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-board__card-open {
+  min-width: 44px;
+  min-height: 44px;
 }

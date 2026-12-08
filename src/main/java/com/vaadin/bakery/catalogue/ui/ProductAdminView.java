@@ -156,7 +156,32 @@ public class ProductAdminView extends VerticalLayout {
         var toolbar = new Div(create);
         toolbar.addClassName("product-admin__toolbar");
 
-        add(grid, toolbar);
+        // On a narrow screen the name and the two row actions stay, and the
+        // rest moves into the row's details. The two numbers edited in place
+        // go with their columns, which is what the notice says.
+        com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, List.of(price, stock, category, available, featured),
+                List.of(
+                        com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.product.price",
+                                product -> Money.ofCents(product.getPriceCents()).format(getLocale())),
+                        com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.product.stock",
+                                product -> String.valueOf(product.getStockToday())),
+                        com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.product.category",
+                                product -> product.getCategory().getName()),
+                        new com.vaadin.bakery.base.ui.NarrowGrid.Field<>("admin.product.available",
+                                product -> toggle(product.isAvailable(), value -> toggleAvailable(product, value))),
+                        new com.vaadin.bakery.base.ui.NarrowGrid.Field<>("admin.product.featured",
+                                product -> toggle(product.isFeatured(), value -> {
+                                    product.setFeatured(value);
+                                    saveRow(product);
+                                }))));
+
+        // The name's floor is for a desktop row of seven columns. Alone with
+        // the actions on a 320 pixel screen it would push the table sideways,
+        // so there it starts smaller and grows into whatever is left.
+        var narrow = com.vaadin.bakery.base.ui.Viewport.of(com.vaadin.flow.component.UI.getCurrent()).narrow();
+        com.vaadin.flow.signals.Signal.effect(grid, () -> name.setWidth(narrow.get() ? "8rem" : "14rem"));
+
+        add(com.vaadin.bakery.base.ui.NarrowGrid.desktopNotice(), grid, toolbar);
         // A cell rendered as money has to be redrawn when the language changes:
         // the value provider formats it, and only a reload asks again.
         Translations.onLocale(this, locale -> refresh());
