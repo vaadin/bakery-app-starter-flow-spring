@@ -76,7 +76,7 @@
 ## Left undone
 
 - No relative date group headers. The board sorts by slot and does not group, and the class comment says as much.
-- No card layout below the breakpoint, and nothing reads `Page.windowSizeSignal()` anywhere in the application. `ResponsiveBoardBrowserlessTest` is named and unwritten.
+- No card layout below the breakpoint, and nothing reads `Page.windowSizeSignal()` anywhere in the application. `ResponsiveBoardBrowserlessTest` is named and unwritten. Closed later, by US-19.3 in epic 19.
 - Details independent of selection is asserted in one direction only, expanding not changing the selection. Selecting not opening the details is not.
 - Optimistic lock conflicts are not handled: two sessions saving the same order is untested and unbuilt, which is what `ConcurrentEditBrowserlessTest` was for.
 

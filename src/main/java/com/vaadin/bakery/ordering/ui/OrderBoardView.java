@@ -14,7 +14,16 @@ import com.vaadin.bakery.ordering.OrderState;
 import com.vaadin.bakery.ordering.SlotService;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.flow.component.Component;
+import com.vaadin.bakery.base.ui.Viewport;
+import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.component.virtuallist.VirtualList;
+import com.vaadin.flow.data.provider.DataProvider;
+import com.vaadin.flow.spring.data.VaadinSpringDataHelpers;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.grid.Grid;
@@ -76,6 +85,8 @@ public class OrderBoardView extends MasterDetailLayout {
     private final SlotService slots;
 
     private final Grid<Order> grid = new Grid<>();
+    /** The same orders as cards, which is what the board is on a narrow screen. */
+    private final VirtualList<Order> cards = new VirtualList<>();
 
     /** The chooser in the table's own header, so a test can reach the toggles. */
     private com.vaadin.flow.component.grid.contextmenu.GridContextMenu<Order> columnChooser;
@@ -159,8 +170,7 @@ public class OrderBoardView extends MasterDetailLayout {
         customerColumn = grid.addColumn(order -> order.getCustomer().getFullName())
                 .setKey("customer").setSortProperty("customer.firstName", "customer.lastName").setFlexGrow(2);
         Translations.bind(grid, customerColumn::setHeader, "board.column.customer");
-        slotColumn = grid.addColumn(order -> order.getPickupDate().format(DAY.withLocale(getLocale()))
-                        + " " + order.getPickupTime().format(TIME))
+        slotColumn = grid.addColumn(this::slot)
                 .setKey("slot").setSortProperty("pickupDate", "pickupTime").setAutoWidth(true);
         Translations.bind(grid, slotColumn::setHeader, "board.column.slot");
         stateColumn = grid.addComponentColumn(this::stateBadge)
@@ -213,8 +223,22 @@ public class OrderBoardView extends MasterDetailLayout {
             }
         }, com.vaadin.flow.component.Key.ESCAPE);
 
+        // A narrow screen has no room for a table: the board becomes a list of
+        // cards, one per order, in the same order and under the same filter.
+        // The switch is visibility, so the one that is hidden is not rendered
+        // and fetches nothing, and the grid keeps its selection, its sort and
+        // its open band while the cards are showing. Narrow is the width, not
+        // the pointer: a desktop zoomed to 400% gets the cards too.
+        cards.addClassName("order-board__cards");
+        cards.setRenderer(new ComponentRenderer<>(this::card));
+        cards.setItemAccessibleNameGenerator(order -> order.getReference() + ", "
+                + order.getCustomer().getFullName());
+        var narrow = Viewport.of(UI.getCurrent()).narrow();
+        grid.bindVisible(Signal.not(narrow));
+        cards.bindVisible(narrow);
+
         setSizeFull();
-        var master = new Div(toolbar(), grid);
+        var master = new Div(toolbar(), grid, cards);
         master.addClassName("order-board__master");
         setMaster(master);
         // A fixed width, so the panel looks the same on every screen and the
@@ -328,6 +352,8 @@ public class OrderBoardView extends MasterDetailLayout {
 
         var selected = new Div(confirm, cancel);
         selected.addClassName("order-board__selected");
+        // The bulk actions act on ticked rows, and a card has no tick.
+        selected.bindVisible(Signal.not(Viewport.of(UI.getCurrent()).narrow()));
         grid.addSelectionListener(event -> {
             var any = !event.getAllSelectedItems().isEmpty();
             confirm.setEnabled(any);
@@ -399,7 +425,7 @@ public class OrderBoardView extends MasterDetailLayout {
             collapseExpanded();
             // From another order's panel this replaces the entry, so one back
             // from any panel lands on the board.
-            getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.open(ui, ROUTE, ROUTE + "/" + order.getReference()));
+            openPanel(order);
         });
         // The theme neutral variant, not the Lumo one: "tertiary-inline" means
         // nothing to Aura, which drew the pencil in a bordered box of its own
@@ -411,6 +437,49 @@ public class OrderBoardView extends MasterDetailLayout {
             button.setTooltipText(text);
         }, "board.editor.open");
         return button;
+    }
+
+    /**
+     * One order as a card: the slot it is collected in, who it is for, its
+     * state and its total. A tap anywhere on the card opens the order's panel,
+     * as the pencil does on a row, and the button in the footer is the same
+     * thing for a keyboard: its click is the card's click, so the two cannot
+     * open the panel twice.
+     */
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private Card card(Order order) {
+        var card = new Card();
+        card.addClassName("order-board__card");
+        card.setTitle(order.getCustomer().getFullName());
+        card.setSubtitle(slot(order));
+        card.setHeaderSuffix(stateBadge(order));
+
+        var reference = new Span(order.getReference());
+        reference.addClassName("order-board__card-reference");
+        var total = new Span(order.gross().format(getLocale()));
+        total.addClassName("order-board__card-total");
+        var open = new Button(new Icon(VaadinIcon.ANGLE_RIGHT));
+        open.addThemeVariants(ButtonVariant.TERTIARY);
+        open.addClassName("order-board__card-open");
+        Translations.bind(open, text -> {
+            open.setAriaLabel(text + " " + order.getReference());
+            open.setTooltipText(text);
+        }, "board.editor.open");
+        card.addToFooter(reference, total, open);
+
+        ComponentUtil.addListener(card, ClickEvent.class,
+                (ComponentEventListener) event -> openPanel(order));
+        return card;
+    }
+
+    /** The pickup day and time, as the slot column writes them. */
+    private String slot(Order order) {
+        return order.getPickupDate().format(DAY.withLocale(getLocale())) + " " + order.getPickupTime().format(TIME);
+    }
+
+    /** Opens an order's panel, replacing the entry when another panel is open. */
+    private void openPanel(Order order) {
+        getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.open(ui, ROUTE, ROUTE + "/" + order.getReference()));
     }
 
     /**
@@ -584,6 +653,15 @@ public class OrderBoardView extends MasterDetailLayout {
                     : orders.findAll(specification, sorted).getContent();
         }, pageable -> Math.toIntExact(specification == null ? orders.count() : orders.count(specification)));
 
+        // The cards read the same query, page by page, in the board's order.
+        cards.setDataProvider(DataProvider.fromCallbacks(query -> {
+            counter.countQuery();
+            var page = VaadinSpringDataHelpers.toSpringPageRequest(query);
+            var sorted = org.springframework.data.domain.PageRequest.of(
+                    page.getPageNumber(), page.getPageSize(), boardOrder());
+            return (specification == null ? orders.findAll(sorted) : orders.findAll(specification, sorted))
+                    .getContent().stream();
+        }, query -> Math.toIntExact(specification == null ? orders.count() : orders.count(specification))));
     }
 
 
@@ -594,6 +672,10 @@ public class OrderBoardView extends MasterDetailLayout {
 
     Grid<Order> grid() {
         return grid;
+    }
+
+    VirtualList<Order> cards() {
+        return cards;
     }
 
     /** The column chooser, for the tests that assert on what it offers. */

@@ -77,6 +77,13 @@ public class UserAdminView extends VerticalLayout {
         // handed in, that is the application's to place.
         Crud.addEditColumn(grid);
 
+        // On a narrow screen the email, which is the account, and the edit
+        // button stay. The rest is in the row's details, the lock included.
+        com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, java.util.List.of(name, role, locked), java.util.List.of(
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.user.name", User::getFullName),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.user.role", user -> getTranslation(user.getRole().translationKey())),
+                new com.vaadin.bakery.base.ui.NarrowGrid.Field<>("admin.user.locked", this::lockToggle)));
+
         crud = new Crud<>(User.class, grid, editor());
         crud.setSizeFull();
         Translations.onLocale(this, locale -> crud.setI18n(texts(locale)));

@@ -88,7 +88,7 @@ Before these, five views had each defined their own panel with five slightly dif
 
 ## Mobile
 
-The bakery is used on a phone at the counter and by customers on the street. Every screen works from 320 CSS pixels wide, a phone at 200% zoom, up to a desktop, in portrait and landscape. `features/19-mobile-pwa.md` is the full behaviour and owns the breakpoints. A phone is `AppLayout`'s own touch optimised condition, `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)`, the one under which it moves the bottom bar to the bottom, so the bar, the compact header and the full screen overlays switch together and the application never overrides the layout. A tablet is up to 1024 wide when it is not a phone. `base/ui/Viewport.java` turns the window size and the pointer into the `phone()` and `tablet()` signals every view binds to, and the stylesheets write the same media query out.
+The bakery is used on a phone at the counter and by customers on the street. Every screen works from 320 CSS pixels wide, a phone at 200% zoom, up to a desktop, in portrait and landscape. `features/19-mobile-pwa.md` is the full behaviour and owns the breakpoints. A phone is `AppLayout`'s own touch optimised condition, `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)`, the one under which it moves the bottom bar to the bottom, so the bar, the compact header and the full screen overlays switch together and the application never overrides the layout. A tablet is up to 1024 wide when it is not a phone. Content reflows on the width alone, whatever the pointer: narrow is under 600 pixels, so a desktop zoomed to 400% gets the board's cards as a phone does. `base/ui/Viewport.java` turns the window size and the pointer into the `phone()`, `narrow()` and `tablet()` signals every view binds to, the shell to `phone()` and the content to `narrow()`, and the stylesheets write the phone's media query out. CSS layouts of our own answer to their container's width instead, through container queries.
 
 | Surface | Behaviour on a small screen |
 | --- | --- |
@@ -96,9 +96,9 @@ The bakery is used on a phone at the counter and by customers on the street. Eve
 | Overlays | Full screen, through `Dialog.setWidth` and `setHeight` and `MasterDetailLayout.setOverlaySize` bound to the phone signal. Back closes the topmost one, and moving between details replaces the history entry |
 | Storefront | Single column cards, sticky filter bar, filter selects sized to their items with a prefix icon instead of a long label |
 | Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom |
-| Order board | Cards instead of a grid, each card showing slot, customer, state and total |
+| Order board | Cards instead of a grid on a narrow screen, each card showing slot, customer, state and total |
 | Kitchen board | One column per state becomes a horizontally scrolled, snapped row of columns, touch targets at least 44 pixels |
-| Admin | Two or three columns per grid, the rest in the row's details. Read and simple edits work, bulk editing is explicitly a desktop feature and says so |
+| Admin | Two or three columns per grid on a narrow screen, the rest in the row's details. Read and simple edits work, and the product grid, the one edited in place, says that editing many rows is a desktop feature |
 | Toolbars | Icon buttons with a tooltip, text from tablet width up |
 
 Touch targets never go below 44 pixels. Nothing depends on hover to be discoverable. Zoom is never limited and the orientation is never locked. The page never scrolls sideways, except inside a data table and the kitchen row.

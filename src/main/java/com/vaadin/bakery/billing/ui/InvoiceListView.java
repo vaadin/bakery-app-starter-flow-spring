@@ -121,6 +121,13 @@ public class InvoiceListView extends VerticalLayout {
         Translations.bind(grid, statusColumn::setHeader, "billing.invoice.status");
         grid.addComponentColumn(this::actions).setHeader("");
 
+        // On a narrow screen the number, the status, which is what decides
+        // what happens next, and the actions stay.
+        com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, List.of(date, customer, gross), List.of(
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("billing.invoice.date", invoice -> invoice.getIssuedAt().format(DATE.withLocale(getLocale()))),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("billing.invoice.customer", Invoice::getBillingName),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("cart.gross", invoice -> invoice.gross().format(getLocale()), "")));
+
         var searchField = new TextField();
         Translations.bind(searchField, searchField::setPlaceholder, "billing.invoice.search");
         searchField.setValueChangeMode(ValueChangeMode.LAZY);

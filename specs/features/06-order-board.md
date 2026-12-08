@@ -145,7 +145,7 @@ The detail panel is a fixed 32rem, always an overlay over the master (`setForceO
 
 ### Still open
 
-- The board does not become cards on a narrow screen. The behaviour section asks for it, BOARD-08 names `ResponsiveBoardBrowserlessTest` for it, and the board is a `Grid` at every width: there is no card renderer to switch to. The test stays named and unwritten, because a test written against the grid would pass and prove nothing.
+- Closed by feature 19, US-19.3: the board becomes a list of cards under 600 pixels wide, through `Viewport.narrow()`, and `ResponsiveBoardBrowserlessTest` is written. This line said the board was a `Grid` at every width, and stays as a record that it was.
 
 - AC1 is the weakest covered part of this epic. The board is tested for sorting, for search by name and by reference, and nothing yet asserts the date grouping, the sticky group heading, the today and later default with its toggle to the past, or search by phone and by email.
 - Selecting a row not opening its details is untested. The other direction, expanding not changing the selection, is.
