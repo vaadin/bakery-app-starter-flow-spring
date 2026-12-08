@@ -80,6 +80,9 @@ public class MainLayout extends AppLayout {
         viewTitle.addClassName("view-title");
         var toggle = new DrawerToggle();
         toggle.addClassName("app-drawer-toggle");
+        // More, in the bottom bar, opens the drawer on a phone, so the header
+        // needs no toggle of its own there.
+        toggle.bindVisible(Signal.not(viewport.phone()));
         // The header stays at the top on every device. Only the bottom bar is
         // touch optimised, which is what moves it under the thumb.
         addToNavbar(toggle, headerBrand(), viewTitle, header());
@@ -128,8 +131,8 @@ public class MainLayout extends AppLayout {
 
         // On a phone the drawer covers the page, so a navigation from it closes
         // it. AppLayout does this by itself in overlay mode, from the overlay
-        // state the browser reports; this is the same rule stated on our own
-        // breakpoint, so the two cannot disagree about a phone in landscape.
+        // state the browser reports; this is the same rule stated on the phone
+        // signal, so it also holds in a browserless test, which has no browser.
         whenAttached(ui -> Signal.effect(this, () -> {
             ui.routerStateSignal().get();
             if (Signal.untracked(() -> viewport.phone().get())) {
@@ -470,8 +473,10 @@ public class MainLayout extends AppLayout {
      * everything else.
      *
      * Added with {@code addToNavbar(true, ...)}, the touch optimised slot that
-     * the layout moves to the bottom. When it does is decided in layout.css, on
-     * the same numbers as {@link Viewport}.
+     * the layout moves to the bottom on its own breakpoint. Where the layout
+     * keeps it in the top navbar, on a desktop, a narrow mouse driven window or
+     * a phone on its side, it is hidden: {@link Viewport#phone()} is that same
+     * breakpoint, so the bar shows exactly when it is at the bottom.
      */
     private Component bottomBar() {
         var bar = new HorizontalLayout();

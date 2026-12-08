@@ -11,7 +11,9 @@ import com.vaadin.bakery.ordering.ui.OrderBoardView;
 import com.vaadin.browserless.SpringBrowserlessTest;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -129,6 +131,66 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty(),
                 "the bottom bar is hidden off a phone");
         assertTrue(find(Button.class).withAriaLabel("Toggle dark mode").single().isVisible());
+    }
+
+    /**
+     * AppLayout moves the bar to the bottom only with a coarse pointer, up to
+     * 800 pixels wide and at least 500 high, and keeps it at the top otherwise.
+     * Where it would be at the top it is hidden, and the drawer toggle is back.
+     */
+    @Test
+    void aNarrowWindowWithAMouseHasNoBottomBar() {
+        TestLogin.asAdmin();
+        navigate(LoginView.class);
+        Viewport.of(UI.getCurrent()).simulate(360, 800, false);
+        navigate(OrderBoardView.class);
+
+        assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty());
+        assertTrue(find(DrawerToggle.class).single().isVisible());
+    }
+
+    /** A phone on its side is under AppLayout's 500 pixel height: no bottom bar. */
+    @Test
+    void aPhoneOnItsSideHasNoBottomBar() {
+        TestLogin.asAdmin();
+        navigate(LoginView.class);
+        Viewport.of(UI.getCurrent()).simulate(800, 360);
+        navigate(OrderBoardView.class);
+
+        assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty());
+        assertTrue(find(DrawerToggle.class).single().isVisible());
+    }
+
+    /** More opens the drawer on a phone, so the header has no toggle there. */
+    @Test
+    void aPhoneHasNoDrawerToggle() {
+        TestLogin.asAdmin();
+        signedInOn(OrderBoardView.class);
+
+        assertTrue(find(DrawerToggle.class).all().isEmpty());
+    }
+
+    /** A dialog fills the screen on a phone through its own size, and gets its width back off one. */
+    @Test
+    void aDialogFillsThePhoneAndKeepsItsOwnWidthElsewhere() {
+        navigate(LoginView.class);
+        onAPhone();
+        navigate(StorefrontView.class);
+        var dialog = new Dialog();
+        PhoneOverlays.dialog(dialog);
+        dialog.setWidth("30rem");
+        dialog.open();
+        roundTrip();
+        runPendingSignalsTasks();
+
+        assertEquals("100%", dialog.getWidth());
+        assertEquals("100%", dialog.getHeight());
+
+        Viewport.of(UI.getCurrent()).simulate(1400, 900);
+        runPendingSignalsTasks();
+        assertEquals("30rem", dialog.getWidth());
+        assertEquals(null, dialog.getHeight());
+        dialog.close();
     }
 
     /** MOB-07, signed in. */
