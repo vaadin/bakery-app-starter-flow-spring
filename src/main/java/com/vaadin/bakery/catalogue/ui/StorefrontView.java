@@ -53,11 +53,14 @@ import java.util.stream.Collectors;
  * not half of one.
  */
 @ParentLayout(com.vaadin.bakery.base.ui.MainLayout.class)
-@Route(value = "shop", layout = com.vaadin.bakery.base.ui.MainLayout.class)
+@Route(value = StorefrontView.ROUTE, layout = com.vaadin.bakery.base.ui.MainLayout.class)
 @PageTitle("Shop")
 @Menu(order = 1, title = "Shop", icon = "vaadin:shop")
 @AnonymousAllowed
 public class StorefrontView extends MasterDetailLayout implements HasUrlParameter<String>, BeforeEnterObserver {
+
+    /** The master route; a product is a detail under it. */
+    public static final String ROUTE = "shop";
 
     private final CatalogueService catalogue;
     private final CartSignals cart;
@@ -117,7 +120,7 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
 
     /** Back to the list, with the list exactly as it was left. */
     private void closeProduct() {
-        getUI().ifPresent(ui -> ui.navigate(StorefrontView.class));
+        getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, ROUTE));
     }
 
     /**

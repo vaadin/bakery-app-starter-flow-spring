@@ -415,6 +415,7 @@ public class KitchenBoardView extends VerticalLayout {
                                 baker.getFullName())));
                 Notification.show(getTranslation("kitchen.steal.done"));
             });
+            com.vaadin.bakery.base.ui.BackClosable.confirm(dialog);
             dialog.open();
         });
     }

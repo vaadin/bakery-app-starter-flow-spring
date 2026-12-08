@@ -274,7 +274,7 @@ public class OrderBoardView extends MasterDetailLayout {
                 .filter(BoardPanel.class::isInstance)
                 .map(BoardPanel.class::cast)
                 .findFirst()
-                .ifPresentOrElse(BoardPanel::close, () -> ui.navigate(ROUTE)));
+                .ifPresentOrElse(BoardPanel::close, () -> com.vaadin.bakery.base.ui.Details.close(ui, ROUTE)));
     }
 
     /**
@@ -395,7 +395,9 @@ public class OrderBoardView extends MasterDetailLayout {
             // closes: two views of one order at once is one of them wasting
             // half the board.
             collapseExpanded();
-            getUI().ifPresent(ui -> ui.navigate(ROUTE + "/" + order.getReference()));
+            // From another order's panel this replaces the entry, so one back
+            // from any panel lands on the board.
+            getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.open(ui, ROUTE, ROUTE + "/" + order.getReference()));
         });
         // The theme neutral variant, not the Lumo one: "tertiary-inline" means
         // nothing to Aura, which drew the pencil in a bordered box of its own
@@ -491,6 +493,7 @@ public class OrderBoardView extends MasterDetailLayout {
             dialog.setCancelText(getTranslation("board.bulk.many.cancel"));
             dialog.setConfirmText(getTranslation("board.bulk.many.confirm"));
             dialog.addConfirmListener(event -> apply(target, message, selected));
+            com.vaadin.bakery.base.ui.BackClosable.confirm(dialog);
             dialog.open();
             return;
         }
