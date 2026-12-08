@@ -15,7 +15,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 // The assistant streams its answer token by token, which reaches the browser
 // only over push. Without this the chat looks dead until the next request.
 @Push
-@Viewport("width=device-width, initial-scale=1")
+// viewport-fit=cover is what makes env(safe-area-inset-*) non zero, so the
+// navbar and the bottom bar can pad themselves clear of a notch and a home
+// bar. No maximum-scale and no user-scalable: zoom belongs to the reader.
+@Viewport("width=device-width, initial-scale=1, viewport-fit=cover")
 // The colours are the accent the icon is drawn on, so the splash screen and
 // the system bar of an installed app match it rather than Vaadin's blue.
 @PWA(name = "Bakery", shortName = "Bakery", offlinePath = "offline.html",

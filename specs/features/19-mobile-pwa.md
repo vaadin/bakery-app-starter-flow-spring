@@ -51,7 +51,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and 
 
 - **The header on a phone** has four things: the brand icon, the view title, cut with an ellipsis, the cart badge, and one avatar `MenuBar`. Theme, dark mode and language move into that user menu as submenus, each with an icon and its label. For a visitor who is not signed in, the same menu has a person icon instead of an avatar and holds the same three submenus plus Log in.
 - **The header on a desktop** keeps theme, dark mode and language inline, as icons with a tooltip and an `aria-label`, not as text.
-- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)` so it sits at the bottom. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The destinations depend on the role:
+- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)` so it sits at the bottom. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The cart is the one destination that is not in the tree: it is a public route the drawer deliberately leaves out, so the bar resolves it by its path. The destinations depend on the role:
 
   | Who | Destinations, in this order |
   | --- | --- |
@@ -172,13 +172,13 @@ The orientation is never locked: the manifest does not set one, and no view asks
 ## Acceptance criteria
 
 ### AC1: The shell on a phone
-- [ ] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
-- [ ] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
-- [ ] The bottom bar shows the destinations of the role, from the menu tree, plus More
-- [ ] The active destination is marked, visually and with `aria-current`
-- [ ] The drawer closes after a navigation on a phone
-- [ ] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
-- [ ] The bottom bar hides under `max-height: 500px`
+- [x] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
+- [x] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
+- [x] The bottom bar shows the destinations of the role, from the menu tree, plus More
+- [x] The active destination is marked, visually and with `aria-current`
+- [x] The drawer closes after a navigation on a phone
+- [x] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
+- [x] The bottom bar hides under `max-height: 500px`
 
 ### AC2: Overlays and back
 - [ ] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
