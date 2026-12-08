@@ -81,10 +81,10 @@
 **As a** regular customer **I want** the bakery on my home screen **so that** it opens like an app and tells me what to do when there is no connection.
 
 **Tasks:**
-- [ ] `@PWA` with `description`, `display = "standalone"`, the offline image and the icon in `offlineResources`
-- [ ] A 512 pixel `icon.png` with the hat inside the maskable safe area
-- [ ] `offline.html` in English and Spanish from `navigator.language`, hours and telephone written in, reload on `online`
-- [ ] `PwaInstallIT` written and removed from the browser tier list in `SpecConsistencyTest`
+- [x] `@PWA` with `description`, `display = "standalone"`, the offline image and the icon in `offlineResources`
+- [x] A 512 pixel `icon.png` with the hat inside the maskable safe area
+- [x] `offline.html` in English and Spanish from `navigator.language`, hours and telephone written in, reload on `online`
+- [x] `PwaInstallIT` written and removed from the browser tier list in `SpecConsistencyTest`
 
 **25.4 APIs:** none new, `@PWA` as in 25.3.
 **Verified by:** `PwaInstallIT`
@@ -96,13 +96,13 @@
 **As a** customer placing an order **I want** the screen to stop me while the bakery cannot hear me **so that** I never believe an order went through when it did not.
 
 **Tasks:**
-- [ ] `styles/base/connection.css`: a fixed layer on `vaadin-connection-indicator[offline]` and `[reconnecting]` that takes every pointer event, above every overlay, after a short delay
-- [ ] The status message as a centred card with an icon and a spinner
-- [ ] `document.body.inert` while the layer shows, cleared on reconnect
-- [ ] `base/ui/ConnectionIndicatorBinding.java`: the three texts from the bundles, set on attach and on locale change
-- [ ] A row in `FEEDBACK-25.4.md` for the deprecated reconnect dialog texts, and one for the browser `offline` event if Flow does not react to it
+- [x] A layer that takes every pointer event, above every overlay, after a short delay, while the connection is lost or reconnecting. Built as our own modal `<dialog>` in `scripts/connection-scrim.js`, styled in `styles/base/connection.css`, reacting to Flow's public connection state store, rather than CSS on `vaadin-connection-indicator`: the indicator's message has no documented part to restyle, and a modal dialog is above the top layer overlays and blocks by itself
+- [x] The status message as a centred card with an icon and a spinner
+- [x] The keyboard blocked while the layer shows and released on reconnect, through the modal dialog's inertness instead of `document.body.inert`, which would have made the layer inert too
+- [x] `base/ui/ConnectionIndicatorBinding.java`: the three texts from the bundles, set when each UI starts and on locale change
+- [x] A row in `FEEDBACK-25.4.md` for the deprecated reconnect dialog texts. Flow does react to the browser's `offline` event, recorded as checked
 
-**25.4 APIs:** `Page#executeJs`, the client's `window.Vaadin.connectionIndicator`.
+**25.4 APIs:** `@JsDefinition` instead of `Page#executeJs(String)`, the client's `window.Vaadin.connectionIndicator` and `window.Vaadin.connectionState`.
 **Verified by:** `ConnectionTextsBrowserlessTest`, `OfflineOverlayIT`
 
 ---

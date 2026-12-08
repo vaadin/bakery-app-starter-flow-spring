@@ -2,34 +2,90 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bakery is offline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b4541f">
+  <!-- The service worker serves this page for whatever address could not be
+       loaded, /orders/12 as much as /, and rewrites this base to its scope, so
+       the photo below resolves the same from every one of them. -->
+  <base href=".">
+  <title>Bakery: no connection</title>
+  <!--
+    Self contained on purpose: the service worker serves this page when the
+    server cannot be reached, so it cannot ask the server for anything. The
+    one file it uses, the photo, and the icon are listed in offlineResources
+    of @PWA in Application.java and precached with it.
+
+    The opening hours and the telephone number are written in here, not read
+    from BakeryDetails or the pickup locations: a page that is shown because
+    the server is gone cannot read them, and a build step to stamp them in is
+    more machinery than two lines that change once a year. They match the
+    seeded "Bakery" pickup location and the invoice footer. Changing either
+    there means changing this file too. See feature 19.
+  -->
   <style>
     :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      margin: 0; min-height: 100dvh; display: grid; place-items: center;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       background: light-dark(#fbf7f2, #16130f); color: light-dark(#2a2119, #f3ece4);
-      text-align: center; padding: 2rem;
+      text-align: center;
+      padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
     }
-    .card { max-width: 26rem; display: grid; gap: .75rem; }
-    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
-    p { margin: 0; opacity: .85; line-height: 1.5; }
+    main { width: 100%; max-width: 26rem; display: grid; gap: .875rem; justify-items: center; }
+    section:not([hidden]) { display: grid; gap: .75rem; justify-items: center; }
+    img {
+      width: min(14rem, 70vw); aspect-ratio: 1; object-fit: cover; border-radius: 50%;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+    }
+    h1 { margin: .5rem 0 0; font-size: 1.6rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+    .lead { opacity: .85; }
     .hours { font-variant-numeric: tabular-nums; }
-    a { color: light-dark(#b4541f, #f0a06a); }
+    .call {
+      display: inline-block; margin-top: .25rem; padding: .75rem 1.25rem; min-height: 44px;
+      border-radius: 999px; background: #b4541f; color: #fff; font-weight: 600; text-decoration: none;
+    }
+    small { opacity: .7; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>No connection</h1>
-    <p>The bakery is still here, your phone just cannot reach it. This page came from your device.</p>
-    <p class="hours">Bakery, Calle del Horno 12: 07:30 to 20:00, closed on Sunday</p>
-    <p>Call us on <a href="tel:+34910000000">+34 910 000 000</a></p>
-    <p><small>This page reloads by itself when the connection comes back.</small></p>
-  </div>
+  <main>
+    <img src="images/products/sourdough-loaf.webp" alt="" width="224" height="224">
+
+    <section lang="en">
+      <h1>No connection</h1>
+      <p class="lead">The bakery is still here, your device just cannot reach it. This page came from your device.</p>
+      <p class="hours">Calle del Horno 12, Madrid<br>Monday to Saturday, 08:00 to 14:00 and 17:00 to 20:30<br>Closed on Sunday</p>
+      <p><a class="call" href="tel:+34910000000">Call +34 910 000 000</a></p>
+      <p><small>This page reloads by itself when the connection comes back.</small></p>
+    </section>
+
+    <section lang="es" hidden>
+      <h1>Sin conexión</h1>
+      <p class="lead">La panadería sigue aquí, es tu dispositivo el que no llega. Esta página viene de tu dispositivo.</p>
+      <p class="hours">Calle del Horno 12, Madrid<br>De lunes a sábado, de 08:00 a 14:00 y de 17:00 a 20:30<br>Cerrado los domingos</p>
+      <p><a class="call" href="tel:+34910000000">Llamar al +34 910 000 000</a></p>
+      <p><small>Esta página se recarga sola cuando vuelve la conexión.</small></p>
+    </section>
+  </main>
   <script>
-    addEventListener('online', () => location.reload());
-    setInterval(() => { if (navigator.onLine) location.reload(); }, 5000);
+    // The reader's language, English for anything that is not Spanish, the
+    // same two the application speaks. Without script the English shows.
+    (function () {
+      var spanish = (navigator.language || '').toLowerCase().indexOf('es') === 0;
+      var lang = spanish ? 'es' : 'en';
+      document.documentElement.lang = lang;
+      document.querySelectorAll('section[lang]').forEach(function (section) {
+        section.hidden = section.lang !== lang;
+      });
+      document.title = spanish ? 'Panadería: sin conexión' : 'Bakery: no connection';
+    })();
+    // Back as soon as the browser says it is online, and every few seconds
+    // while it says so, for the case where the network was there and the
+    // server was not.
+    addEventListener('online', function () { location.reload(); });
+    setInterval(function () { if (navigator.onLine) { location.reload(); } }, 5000);
   </script>
 </body>
 </html>
