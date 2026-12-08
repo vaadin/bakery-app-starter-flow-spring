@@ -43,7 +43,7 @@ TestBench owns, and this list is closed at about ten classes:
 | `ClipboardPasteIT` | Real clipboard paste of an image |
 | `GridProEditIT` | Cell editing behaviour |
 | `DatePickerMetadataIT` | Rendering of disabled days and custom part names in the calendar overlay |
-| `PwaInstallIT` | Service worker registration and the offline page |
+| `PwaInstallIT` | The manifest, service worker registration in production mode, the precache and the offline page with the network off |
 | `ChartsRenderIT` | Charts actually draw |
 | `AuraDarkModeIT` | Both colour schemes render and contrast holds |
 | `KitchenBoardPushIT` | Two real browsers watching one shared signal |
@@ -56,8 +56,11 @@ TestBench owns, and this list is closed at about ten classes:
 | `DashboardLayoutIT` | Whether a widget spans the columns it should, and stops spanning when the screen narrows |
 | `DiagnosticsLayoutIT` | Whether panels share a row and a height |
 | `UserAvatarIT` | Whether the header shows the person. The avatar sits inside a MenuBar item, where browserless `find` cannot see it |
+| `MobileReflowIT` | Whether any route scrolls sideways at 320, 360 and 800 by 360 pixels, or at 200% text, and whether every target is 44 pixels. Only a real layout has a scroll width and a bounding box |
+| `BackClosesOverlayIT` | Whether the browser's back button closes an overlay and leaves the URL alone, and whether details replace rather than push. The history lives in the browser |
+| `OfflineOverlayIT` | Whether the layer over a lost connection really eats clicks and keys. The network is turned off through CDP |
 
-Twelve of the eighteen are written. The six that are not are `ClipboardPasteIT`, `DatePickerMetadataIT`, `GridProEditIT`, `KitchenBoardPushIT`, `PwaInstallIT` and `UploadDropZoneIT`, and they are the six that need a gesture rather than an assertion: a real drop, a real paste, a double click that a synthesised event does not reproduce, a second browser, and the network turned off. `SpecConsistencyTest` holds those six by name and insists every other named class exists.
+Eleven of the twenty in this table are written. Six that are not are `ClipboardPasteIT`, `DatePickerMetadataIT`, `GridProEditIT`, `KitchenBoardPushIT`, `PwaInstallIT` and `UploadDropZoneIT`, and they are the six that need a gesture rather than an assertion: a real drop, a real paste, a double click that a synthesised event does not reproduce, a second browser, and the network turned off. The other three, `MobileReflowIT`, `BackClosesOverlayIT` and `OfflineOverlayIT`, arrive with epic 19, which also writes `PwaInstallIT`. `SpecConsistencyTest` holds the unwritten ones by name and insists every other named class exists.
 
 If a proposed IT is not on this list, it belongs in the browserless tier or the list changes deliberately in this document.
 

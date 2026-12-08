@@ -1,0 +1,261 @@
+# Feature 19: Mobile first and an installable application
+
+## Overview
+
+The application works on a desktop. On a phone it does not: the header row of five controls overflows, the order board and the admin grids spill out sideways, the selects are wider than their items, dialogs float in the middle of a small screen and back does not close them, and nothing happens when the server or the network goes away. This feature makes every screen usable from 320 CSS pixels wide up to a desktop, in portrait and in landscape, makes the application an installable PWA, and blocks input while the connection is lost.
+
+320 CSS pixels is not an exotic phone. It is a 640 pixel phone at 200% zoom, or any phone with large text switched on, and it is the width WCAG 2.2 measures reflow at.
+
+### What the old Bakery did
+
+The previous starter, https://bakery-flow.demo.vaadin.com/, branch `v25`, is read for behaviour only, as hard rule 1 says. On a phone it had:
+
+- Bottom icon tabs in a navbar tuned for touch.
+- Full screen dialogs under 600 pixels wide or 600 pixels high.
+- Cards that stack instead of a table.
+- A navbar that hid while the keyboard was open, through `max-height: 600px`.
+- Dialogs bound to routes, so back closed them.
+- A PWA offline page.
+- A full screen layer over the reconnect dialog. It had `pointer-events: none`, so it looked blocking and was not.
+
+Everything on that list returns here except the last one, which returns as a layer that actually blocks.
+
+### Best practices adopted
+
+- **WCAG 2.2.** 1.4.10 Reflow: 320 CSS pixels wide with no horizontal scroll of the page, except inside a data table. 1.4.4 Resize text: 200%. 1.4.12 Text spacing. 2.5.8 Target size: the application uses 44 pixels, above the 24 the criterion asks for. 1.3.4 Orientation: never locked.
+- **Viewport.** `width=device-width, initial-scale=1, viewport-fit=cover`. Never `maximum-scale` and never `user-scalable=no`: zoom is the user's, not ours.
+- **Sizing.** `rem` and `em`, `min()` and `clamp()`, never a fixed pixel height on a container of text. `dvh` instead of `vh`, so the browser's own toolbars are not counted as page. `env(safe-area-inset-*)` for the notch and the home bar.
+- **Queries.** Container queries for components, because the drawer changes the width a view has without changing the window. Media queries only for the shell.
+- **Navigation.** On a phone, a bottom bar of at most five icon destinations, each with its label as tooltip and as `aria-label`. The drawer stays for everything else. Icons over text wherever the icon is unambiguous, always with an `aria-label`.
+- **Overlays.** Full screen on a phone. Back closes the topmost overlay. Moving from one detail to another replaces the history entry instead of pushing one, so back never walks through ten orders.
+- **Dropdowns.** They size to their content, `fit-content` with a minimum. The label is shorter than the longest item, or moves into a prefix icon with the label kept as `aria-label`. The overlay is as wide as its items.
+- **Hover and gestures.** Nothing depends on hover, and no gesture exists without a button that does the same.
+- **Offline.** The service worker serves the offline page when the application cannot load. While the application is running, a lost connection shows a blocking layer that takes every pointer and key event, with a translated message, and goes away by itself on reconnect.
+
+### Breakpoints
+
+| Name | Condition | Effect |
+| --- | --- | --- |
+| phone | width under 600 pixels, or height under 500 pixels | Full screen overlays, cards instead of grids, the bottom bar |
+| tablet | 600 to 1024 pixels wide | The drawer as an overlay, grids with fewer columns |
+| desktop | over 1024 pixels wide | As it is today |
+| keyboard open | `max-height: 500px` | The bottom bar is hidden |
+
+One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and `tablet()`, derived from `UI.getPage().windowSizeSignal()`. Views bind column visibility and layout switches to it inside `whenAttached`, with `Column.bindVisible`, `bindDrawerOpened` and their kind. CSS uses the same numbers, so a view never disagrees with its own stylesheet about which device it is on. No view reads the window size any other way.
+
+## Behaviour
+
+### The shell, the header and the bottom bar
+
+`base/ui/MainLayout.java` and `styles/base/layout.css`.
+
+- **The header on a phone** has four things: the brand icon, the view title, cut with an ellipsis, the cart badge, and one avatar `MenuBar`. Theme, dark mode and language move into that user menu as submenus, each with an icon and its label. For a visitor who is not signed in, the same menu has a person icon instead of an avatar and holds the same three submenus plus Log in.
+- **The header on a desktop** keeps theme, dark mode and language inline, as icons with a tooltip and an `aria-label`, not as text.
+- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)` so it sits at the bottom. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The destinations depend on the role:
+
+  | Who | Destinations, in this order |
+  | --- | --- |
+  | Visitor | Shop, Hours, Cart |
+  | Barista | Orders, Counter order, Dashboard |
+  | Baker | Orders, Kitchen |
+  | Admin | Orders, Products, Dashboard |
+
+  A person with two roles gets the first row that matches, in the order admin, barista, baker, as the landing page does in feature 18. The last slot is always More, which opens the drawer. The destination the person is on is marked, visually and with `aria-current="page"`.
+- **The drawer on a phone** closes after a navigation, and back closes it, like any other overlay.
+- **Safe areas.** The navbar and the bottom bar pad themselves with `env(safe-area-inset-*)`. `Application` declares `viewport-fit=cover` on its `@Viewport`, which is what makes those insets non zero.
+- **An open keyboard.** The bottom bar hides under `max-height: 500px`, the same trick the old application used. A field and its keyboard get the whole height.
+
+### Overlays and back
+
+A new helper, `base/ui/BackClosable.java`, serves Dialog, Popover, ConfirmDialog, the Crud editor and the drawer.
+
+- When an overlay opens, it pushes one history entry with the same URL and the state `{overlay: n}`.
+- A `popstate` carrying that state closes the topmost overlay and does not route.
+- Closing an overlay from its own button, from Escape or from outside calls `history.back()` when the entry on top is still ours, so entries never pile up.
+- The first approach is `Page.getHistory().pushState` plus a small client listener in `src/main/frontend` that sees our state before the Flow router does and stops it there. If the router still reacts, the fallback is `BeforeLeaveObserver.postpone()`. Either way it is a row in `FEEDBACK-25.4.md`: a dialog has no history integration of its own.
+
+Master and detail views, the order board, the shop's product, the kitchen and the counter order, already put the detail in the route.
+
+- Opening a detail from another detail replaces the history entry, so one back from any detail lands on the master. `UI.navigate` has no option to replace rather than push in 25.4.0-rc3, so the detail goes through `History.replaceState(state, location, true)`, whose last argument routes to the location without pushing an entry, and the missing option on `navigate` is a row in `FEEDBACK-25.4.md`.
+- Closing a detail goes back when the previous entry is the master, and replaces otherwise, so the close button and the back button end in the same place.
+
+On a phone, `vaadin-dialog-overlay`, `vaadin-confirm-dialog`, the Crud's dialog and the master detail layout's detail fill the screen: full width, `100dvh` high, padded by the safe areas. The old application did the same under 600 pixels; Dialog has no full screen variant to ask for it, which is a row in `FEEDBACK-25.4.md`.
+
+### The order board
+
+`ordering/ui/OrderBoardView.java`. On a phone the grid becomes a list of `Card`s. Each card shows the pickup slot, the customer, the state badge with its label and its icon, and the total, and a tap on the card opens the order's details exactly as a row click does on the desktop. The switch is a signal bound to `Viewport.phone()`, not a CSS trick that keeps both in the DOM. This is what BOARD-08 in `06-order-board.md` asked for and the board never did.
+
+The filters keep their behaviour from POL2-14: on a row under the buttons, and the search field still a field.
+
+### Admin grids
+
+Products, the `GridPro`, and people, locations, closures and invoices, on a phone:
+
+- Two or three columns stay: the one that identifies the row and an action icon, and a third where it carries the decision, the state of an invoice for instance. The rest are hidden through `Column.bindVisible` on the negation of `Viewport.phone()`, so a hidden column also fetches nothing.
+- The hidden values move into the row's details, opened by a tap.
+- A banner says that bulk editing is a desktop feature, which `05-theming.md` has always asked for. Reading and a simple edit through the editor work.
+
+### CSS row grids
+
+Cart lines, order lines, the checkout review, the kitchen columns, the dashboard and the diagnostics panels are CSS grids and flex rows rather than `Grid`. Each is checked at 320 pixels for `scrollWidth > clientWidth` and fixed with `minmax(0, 1fr)` tracks, `flex-wrap`, `min-width: 0` on flex children and `overflow-wrap: anywhere` on text that can be one long word, such as an email address or a reference.
+
+### The kitchen
+
+As `05-theming.md` says: on a phone, one column per state becomes a horizontally scrolled row of columns with scroll snap, one column per screen width, and each ticket is at least 44 pixels high. That row is the one place, besides a data table, where horizontal scroll is the design.
+
+### Forms and dropdowns
+
+- **Forms.** Every `FormLayout` without steps, the checkout contact, the Crud editors, the new order and the counter order, moves to `setAutoResponsive(true)` with `setColumnWidth("16rem")` and `setLabelsAside(true)`. The auto responsive layout puts the labels beside the fields only where a column has room for both, and above them under 600 pixels. This revisits the side labels decision in feature 18, which rejected them because the editors were fixed two column forms: an auto responsive form chooses its own columns, so the conflict that decision named does not arise.
+- **Dropdowns in toolbars.** The Select and ComboBox fields of the storefront filters, the dashboard, the invoices and the slot picker get `width: fit-content` with a minimum. On a phone a long label becomes a prefix icon, and the label stays as the `aria-label`. `setOverlayWidth` sizes the overlay to its items.
+- **Header menus** are icons only.
+- **Toolbar buttons** are an icon with a tooltip on a phone. Their text appears from tablet width up, through a container query that hides the label's `<span>`. A button whose icon is ambiguous keeps its text at every width.
+- **The primary action** is pinned to the bottom of the screen in the cart and in the checkout, above the safe area.
+
+### The installable application and the offline page
+
+`Application.java`, `META-INF/resources/offline.html`, `META-INF/resources/icons/`.
+
+- `@PWA` gains a `description` and `display = "standalone"`. `startPath` stays empty: the landing page already sends each role to its screen.
+- `offlineResources` lists the image the offline page shows, today `images/products/sourdough-loaf.webp`, and the icon, `icons/icon.png`, so both are precached.
+- `icons/icon.png` is 512 pixels square and keeps the chef's hat inside the maskable safe area, the inner circle of 80%, so a launcher that crops it to a circle does not cut the hat.
+- `offline.html` is self contained: inline CSS, the one image, the opening hours, the telephone number, and the existing listener that reloads when `online` fires. It carries its text in English and in Spanish and picks one from `navigator.language`. The hours and the number are written into the page, not generated from `BakeryDetails`: the page is served by a service worker when the server cannot be reached, so it cannot ask the server, and a build step to stamp them in is more machinery than two lines that change once a year. Changing either means changing this file too.
+
+### A blocking layer while the connection is lost
+
+New `styles/base/connection.css` and `base/ui/ConnectionIndicatorBinding.java`.
+
+- **The layer.** CSS on `vaadin-connection-indicator[offline]` and `vaadin-connection-indicator[reconnecting]`, the attributes Flow's client sets in 25.4: a fixed `::before` covering the viewport, `inset: 0`, `pointer-events: auto`, with a z index above every overlay. A click anywhere lands on it and nowhere else.
+- **The message.** The indicator's `.v-status-message` becomes a centred card with an icon and a spinner.
+- **No flash.** The layer appears after a short delay, so a blip of 300 milliseconds does not flash it.
+- **The keyboard.** A pointer layer does not stop Tab and Enter. A small client listener sets `document.body.inert` while the indicator has `offline` or `reconnecting`, and clears it on reconnect.
+- **Texts.** `offlineText`, `reconnectingText` and `onlineText` come from the bundles. They are set on attach and again on every locale change, through `Translations.onLocale` and `Page.executeJs("Object.assign(window.Vaadin.connectionIndicator, $0)", ...)`. The texts of `ReconnectDialogConfiguration` are deprecated on the client and are not used, which is a row in `FEEDBACK-25.4.md`.
+- **The browser going offline.** Flow's connection state goes to lost on the browser's `offline` event. `OfflineOverlayIT` confirms it, and if it does not, that is a row in `FEEDBACK-25.4.md` and the client listener sets the state itself.
+
+The old application's layer had `pointer-events: none` and only looked blocking. This one blocks: an order placed into a dead connection is an order the person believes was placed.
+
+### Zoom, orientation and text size
+
+Every route is swept at these sizes, as visitor, barista, baker and admin, and whatever breaks is fixed:
+
+| Size | Stands for |
+| --- | --- |
+| 320 by 568 | A 640 pixel phone at 200% zoom |
+| 360 by 800 | A common Android phone |
+| 390 by 844 | A common iPhone |
+| 800 by 360 | A phone in landscape |
+| 768 by 1024 | A tablet in portrait |
+| Desktop with `font-size: 200%` on the root | Large text on a computer |
+
+The orientation is never locked: the manifest does not set one, and no view asks for one.
+
+## Edge cases
+
+| Scenario | Behaviour |
+| --- | --- |
+| A phone in landscape, 800 by 360 | It is a phone, height under 500. Overlays are full screen and the board shows cards. The bottom bar is hidden by the keyboard rule, which is right here too: the height is what is scarce, and the drawer toggle is still in the header |
+| The window is resized across 600 pixels with the board open | The board switches between cards and grid in place. The selection and the open detail survive |
+| A detail is open on a phone and the person presses back | The detail closes and the master shows. The URL is the master's |
+| Three details opened one from another | One back lands on the master, not on the second detail |
+| A dialog is open and the person navigates from the bottom bar | The dialog closes and its history entry is replaced by the navigation, not left behind |
+| An overlay closed with its own button | `history.back()` removes our entry. A second back leaves the view as it normally would |
+| Two overlays, a ConfirmDialog over a Dialog | Back closes the ConfirmDialog only |
+| The person reloads with an overlay open | The page loads without the overlay, at the same URL. The stale state in the history entry is ignored |
+| The connection drops for less than the delay | No layer appears |
+| The connection drops while a dialog is open | The layer is above the dialog and blocks it too |
+| The connection comes back | The layer goes, `inert` is cleared, the focus returns to where it was |
+| The language changes while offline | Not possible: the switch is blocked. The next attach sets the texts of the current language |
+| The server is down on a cold load, in an installed application | The service worker serves `offline.html` in the browser's language |
+| The `it` profile runs development mode, where Vaadin registers no service worker | `PwaInstallIT` asserts the manifest in any mode, and the service worker and the precache only against a production build, and says in its report which it ran |
+| A person with two roles | The bottom bar of the first matching row, in the order admin, barista, baker |
+| A select whose longest item is longer than the screen | The overlay is as wide as the screen and the item wraps |
+
+## Acceptance criteria
+
+### AC1: The shell on a phone
+- [ ] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
+- [ ] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
+- [ ] The bottom bar shows the destinations of the role, from the menu tree, plus More
+- [ ] The active destination is marked, visually and with `aria-current`
+- [ ] The drawer closes after a navigation on a phone
+- [ ] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
+- [ ] The bottom bar hides under `max-height: 500px`
+
+### AC2: Overlays and back
+- [ ] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
+- [ ] Closing an overlay from the screen leaves no history entry behind
+- [ ] One back from any detail lands on the master, however many details were opened in a row
+- [ ] Overlays and details fill the screen on a phone
+- [ ] The approach taken, and the missing history integration, are rows in `FEEDBACK-25.4.md`
+
+### AC3: Nothing spills
+- [ ] The order board shows cards on a phone and a grid otherwise, and a card opens the order's details
+- [ ] The admin grids keep two or three columns on a phone, with the rest in the row's details and the desktop banner shown
+- [ ] No route scrolls the page horizontally at 320, 360 or 800 by 360, except inside a data table and the kitchen row
+- [ ] The kitchen is a snapped row of columns on a phone, with tickets at least 44 pixels high
+
+### AC4: Forms and dropdowns
+- [ ] Every form without steps is auto responsive, with labels aside where they fit and above under 600 pixels
+- [ ] Toolbar selects size to their content, and on a phone a long label is a prefix icon with the label as `aria-label`
+- [ ] Toolbar buttons are icon and tooltip on a phone, with text from tablet width up
+- [ ] The primary action is pinned to the bottom in the cart and the checkout
+- [ ] Every visible button, link and field is at least 44 pixels in both directions
+
+### AC5: The installable application
+- [ ] The manifest is linked and has the name, a description, icons of 192 and 512 pixels and `standalone` display
+- [ ] The service worker registers in production mode and precaches `offline.html`, its image and the icon
+- [ ] The offline page renders when the server cannot be reached, in English or Spanish from the browser's language, and reloads on `online`
+- [ ] The icon keeps the hat inside the maskable safe area
+
+### AC6: Blocking while the connection is lost
+- [ ] While the connection is lost or reconnecting, a layer covers everything, including open overlays, and a click does nothing
+- [ ] The keyboard is blocked too, through `inert`, and released on reconnect
+- [ ] The layer does not appear for a blip shorter than the delay
+- [ ] Its texts come from the bundles and follow the locale
+- [ ] The layer goes away by itself when the connection returns
+
+### AC7: Zoom, orientation and text size
+- [ ] Every route has been looked at in the six sizes of the sweep, as every role, and what broke is fixed
+- [ ] Nothing locks the orientation, and the viewport never limits zoom
+
+### AC8: Records
+- [ ] Every workaround of this feature is a row in `FEEDBACK-25.4.md`
+- [ ] Any preview API this feature brings in is a row in `CHANGELOG-RISK.md`
+- [ ] `05-theming.md` agrees with this document
+- [ ] Both bundles have the same keys and no new literal reaches the user
+
+### Still open
+
+Nothing yet.
+
+## Test cases
+
+| Id | Given | When | Then | Tier | Verified by |
+| --- | --- | --- | --- | --- | --- |
+| MOB-01 | The phone signal set | Opening the order board | Cards render, one per order, and no grid | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-02 | The phone signal cleared | Opening the order board | The grid renders and no cards | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-03 | The board as cards | Tapping a card | The order's details open, as a row click does | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-04 | The board as cards with an order selected | Clearing the phone signal | The grid renders with the same order selected | browserless | `ResponsiveBoardBrowserlessTest` |
+| MOB-05 | A visitor on a phone | Building the shell | The bottom bar has Shop, Hours, Cart and More | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-06 | A barista, a baker and an admin on a phone | Building the shell for each | Each bottom bar has the destinations of its row in the table, plus More | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-07 | Anyone on a phone | Building the header | Theme, dark mode and language are submenus of the user menu, and not in the header row | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-08 | A barista on the order board, on a phone | Reading the bottom bar | Orders is marked current | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-09 | A view with a dialog | Opening the dialog, then simulating back | One entry was pushed, the dialog is closed, the route did not change | browserless | `BackClosableBrowserlessTest` |
+| MOB-10 | An open dialog | Closing it from its own button | `history.back()` is called once and no entry is left | browserless | `BackClosableBrowserlessTest` |
+| MOB-11 | A ConfirmDialog over a Dialog | Simulating back | Only the ConfirmDialog closes | browserless | `BackClosableBrowserlessTest` |
+| MOB-12 | Every route, as every role | Loading it at 320, 360 and 800 by 360 | `document.scrollingElement.scrollWidth` is not larger than `innerWidth` | testbench | `MobileReflowIT` |
+| MOB-13 | Every route, as every role, at 360 | Measuring every visible button, link and field | Each bounding box is at least 44 pixels in both directions | testbench | `MobileReflowIT` |
+| MOB-14 | A desktop window with `font-size: 200%` on the root | Loading every route | No horizontal scroll of the page | testbench | `MobileReflowIT` |
+| MOB-15 | The product grid at 360 | Loading it | Two or three columns show, and the desktop banner is visible | testbench | `MobileReflowIT` |
+| MOB-16 | A dialog at 360 | Opening it | Its overlay is as wide and as high as the viewport | testbench | `MobileReflowIT` |
+| MOB-17 | The storefront at 360 | Reading the filter selects | Each is no wider than its widest item and its prefix | testbench | `MobileReflowIT` |
+| MOB-18 | A dialog open in a browser | `driver.navigate().back()` | The dialog is gone and the URL is unchanged | testbench | `BackClosesOverlayIT` |
+| MOB-19 | The board, with three details opened one from another | One back | The master is showing, with no detail open | testbench | `BackClosesOverlayIT` |
+| MOB-20 | The drawer open on a phone | One back | The drawer is closed and the view did not change | testbench | `BackClosesOverlayIT` |
+| PWA-01 | The application in a browser | Reading the page head and the manifest | The manifest is linked and has the name, a description, icons of 192 and 512 and `standalone` display | testbench | `PwaInstallIT` |
+| PWA-02 | A production build | Loading the application | A service worker is registered and its cache holds `offline.html`, its image and the icon | testbench | `PwaInstallIT` |
+| PWA-03 | A production build, loaded once, with the network then turned off | Navigating | The offline page renders, in the browser's language | testbench | `PwaInstallIT` |
+| PWA-04 | The UI in Spanish | Attaching the shell | The connection indicator's three texts are the Spanish ones | browserless | `ConnectionTextsBrowserlessTest` |
+| PWA-05 | The UI in English with the texts set | Switching to Spanish | The three texts are set again, in Spanish | browserless | `ConnectionTextsBrowserlessTest` |
+| PWA-06 | A running application | Turning the network off through CDP | The layer is visible, and a click on a button changes nothing | testbench | `OfflineOverlayIT` |
+| PWA-07 | The layer showing | Turning the network back on | The layer goes away and the button works again | testbench | `OfflineOverlayIT` |
+| PWA-08 | The layer showing | Pressing Tab and Enter | Focus does not move into the page and nothing is triggered | testbench | `OfflineOverlayIT` |
