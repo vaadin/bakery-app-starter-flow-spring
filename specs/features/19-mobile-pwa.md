@@ -129,18 +129,19 @@ The breakpoint is a container query on the board's own width, `kitchen` under 40
 - `@PWA` gains a `description` and `display = "standalone"`. `startPath` stays empty: the landing page already sends each role to its screen.
 - `offlineResources` lists the image the offline page shows, today `images/products/sourdough-loaf.webp`, and the icon, `icons/icon.png`, so both are precached.
 - `icons/icon.png` is 512 pixels square and keeps the chef's hat inside the maskable safe area, the inner circle of 80%, so a launcher that crops it to a circle does not cut the hat.
-- `offline.html` is self contained: inline CSS, the one image, the opening hours, the telephone number, and the existing listener that reloads when `online` fires. It carries its text in English and in Spanish and picks one from `navigator.language`. The hours and the number are written into the page, not generated from `BakeryDetails`: the page is served by a service worker when the server cannot be reached, so it cannot ask the server, and a build step to stamp them in is more machinery than two lines that change once a year. Changing either means changing this file too.
+- `offline.html` is self contained: inline CSS, the one image, the opening hours, the telephone number, and the existing listener that reloads when `online` fires. A `<base href=".">` lets the photo resolve from any address the service worker serves the page for, since it rewrites that base to its scope. It carries its text in English and in Spanish and picks one from `navigator.language`. The hours and the number are written into the page, not generated from `BakeryDetails`: the page is served by a service worker when the server cannot be reached, so it cannot ask the server, and a build step to stamp them in is more machinery than two lines that change once a year. Changing either means changing this file too. The hours are those of the seeded Bakery pickup location, Monday to Saturday 08:00 to 14:00 and 17:00 to 20:30, and the number is the one in the invoice footer.
+- Flow serves the same page as `offline-stub.html`, the page `Flow.js` shows in an iframe when a server view cannot be reached, so both paths show this page.
 
 ### A blocking layer while the connection is lost
 
-New `styles/base/connection.css` and `base/ui/ConnectionIndicatorBinding.java`.
+New `scripts/connection-scrim.js`, `styles/base/connection.css` and `base/ui/ConnectionIndicatorBinding.java`.
 
-- **The layer.** CSS on `vaadin-connection-indicator[offline]` and `vaadin-connection-indicator[reconnecting]`, the attributes Flow's client sets in 25.4: a fixed `::before` covering the viewport, `inset: 0`, `pointer-events: auto`, with a z index above every overlay. A click anywhere lands on it and nowhere else.
-- **The message.** The indicator's `.v-status-message` becomes a centred card with an icon and a spinner.
-- **No flash.** The layer appears after a short delay, so a blip of 300 milliseconds does not flash it.
-- **The keyboard.** A pointer layer does not stop Tab and Enter. A small client listener sets `document.body.inert` while the indicator has `offline` or `reconnecting`, and clears it on reconnect.
-- **Texts.** `offlineText`, `reconnectingText` and `onlineText` come from the bundles. They are set on attach and again on every locale change, through `Translations.onLocale` and `Page.executeJs("Object.assign(window.Vaadin.connectionIndicator, $0)", ...)`. The texts of `ReconnectDialogConfiguration` are deprecated on the client and are not used, which is a row in `FEEDBACK-25.4.md`.
-- **The browser going offline.** Flow's connection state goes to lost on the browser's `offline` event. `OfflineOverlayIT` confirms it, and if it does not, that is a row in `FEEDBACK-25.4.md` and the client listener sets the state itself.
+- **The layer.** Our own element, not a restyled Vaadin one: a native `<dialog class="connection-scrim">` that the client script creates and opens with `showModal()` while Flow's connection state, the public `window.Vaadin.connectionState` store, is `connection-lost` or `reconnecting`. A modal dialog sits in the top layer, above every Vaadin overlay already open, and the browser makes the rest of the document inert: a click anywhere lands on the dialog and nowhere else. The dialog fills the viewport and is the scrim.
+- **The message.** A centred card inside the dialog, with a "no signal" icon, a spinner while Flow is still reconnecting, and the indicator's own text for the state.
+- **No flash.** The layer appears 700 milliseconds after the state leaves `connected`, and not at all when it comes back sooner.
+- **The keyboard.** The modal dialog blocks it too: Tab cannot leave the dialog and Enter has nothing to press. Escape is cancelled, and if the browser closes the dialog anyway the script opens it again while the connection is still lost. Closing it on reconnect gives the focus back to where it was. No `inert` attribute is set by hand.
+- **Texts.** `offlineText`, `reconnectingText` and `onlineText` are public properties of `window.Vaadin.connectionIndicator`. They come from the bundles, keys `connection.*`, and are set when a UI starts and again on every locale change, through `Translations.onLocale` on the UI and a `@JsDefinition` call, because `Page.executeJs(String)` is deprecated in 25.4 and the content security policy is on. The layer reads the same properties, so the indicator and the layer say the same thing. `ConnectionIndicatorBinding` is a `VaadinServiceInitListener` that does this for every UI, so the kitchen, the counter order screen and the login page have it too. The texts of `ReconnectDialogConfiguration` are deprecated on the client and are not used, which is a row in `FEEDBACK-25.4.md`.
+- **The browser going offline.** Flow's connection state goes to `connection-lost` on the browser's `offline` event, and back through `reconnecting` on `online`. `OfflineOverlayIT` confirms it. A stopped server is noticed on the next request, which puts the state in `reconnecting`.
 
 The old application's layer had `pointer-events: none` and only looked blocking. This one blocks: an order placed into a dead connection is an order the person believes was placed.
 
@@ -175,7 +176,7 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | The person reloads with an overlay open | The page loads without the overlay, at the same URL. The stale state in the history entry is ignored |
 | The connection drops for less than the delay | No layer appears |
 | The connection drops while a dialog is open | The layer is above the dialog and blocks it too |
-| The connection comes back | The layer goes, `inert` is cleared, the focus returns to where it was |
+| The connection comes back | The layer goes, the page is no longer inert, the focus returns to where it was |
 | The language changes while offline | Not possible: the switch is blocked. The next attach sets the texts of the current language |
 | The server is down on a cold load, in an installed application | The service worker serves `offline.html` in the browser's language |
 | The `it` profile runs development mode, where Vaadin registers no service worker | `PwaInstallIT` asserts the manifest in any mode, and the service worker and the precache only against a production build, and says in its report which it ran |
@@ -214,17 +215,17 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] Every visible button, link and field is at least 44 pixels in both directions
 
 ### AC5: The installable application
-- [ ] The manifest is linked and has the name, a description, icons of 192 and 512 pixels and `standalone` display
-- [ ] The service worker registers in production mode and precaches `offline.html`, its image and the icon
-- [ ] The offline page renders when the server cannot be reached, in English or Spanish from the browser's language, and reloads on `online`
-- [ ] The icon keeps the hat inside the maskable safe area
+- [x] The manifest is linked and has the name, a description, icons of 192 and 512 pixels and `standalone` display
+- [x] The service worker registers in production mode and precaches `offline.html`, its image and the icon
+- [x] The offline page renders when the server cannot be reached, in English or Spanish from the browser's language, and reloads on `online`
+- [x] The icon keeps the hat inside the maskable safe area
 
 ### AC6: Blocking while the connection is lost
-- [ ] While the connection is lost or reconnecting, a layer covers everything, including open overlays, and a click does nothing
-- [ ] The keyboard is blocked too, through `inert`, and released on reconnect
-- [ ] The layer does not appear for a blip shorter than the delay
-- [ ] Its texts come from the bundles and follow the locale
-- [ ] The layer goes away by itself when the connection returns
+- [x] While the connection is lost or reconnecting, a layer covers everything, including open overlays, and a click does nothing
+- [x] The keyboard is blocked too, through the inertness of a modal dialog, and released on reconnect
+- [x] The layer does not appear for a blip shorter than the delay
+- [x] Its texts come from the bundles and follow the locale
+- [x] The layer goes away by itself when the connection returns
 
 ### AC7: Zoom, orientation and text size
 - [ ] Every route has been looked at in the six sizes of the sweep, as every role, and what broke is fixed
@@ -248,6 +249,10 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - A dropdown's width is an estimate from its characters: a value of wide capitals could be cut with an ellipsis in the field, never in the overlay. No item of the application is.
 - The allergen filter has no icon: `MultiSelectComboBox` has no prefix.
 - The product grid's category filter lives in its column's header, so it goes with the column on a narrow screen. The name search stays.
+- The icon is drawn for a maskable launcher, but the manifest does not say so: `@PWA` has no `purpose`. A launcher that masks icons shrinks it onto a plate until Flow can declare it.
+- Coming back after a longer loss can take Flow tens of seconds of reconnect attempts, and in one browser run of nine the product editor that was open under the layer was gone afterwards. Not investigated: whether the server resynchronised the UI or the dialog closed for another reason. The layer did its job either way, since nothing typed under it reached the field.
+- A server that is stopped is noticed on the next request, not at once: with push over a websocket and nothing being clicked, the layer appears when the next heartbeat or request fails.
+- The offline page's hours and telephone are written in, see above, and the manifest's description is English only: `@PWA` takes literals and the manifest is one file.
 
 ## Test cases
 
