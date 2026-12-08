@@ -32,14 +32,12 @@ class SpecConsistencyTest {
     /**
      * Browser tests the tier has not reached yet. This list shrinks: a name
      * leaves it when the class is written, and after that the check below
-     * insists the class exists like any other. Thirteen have left it.
+     * insists the class exists like any other. Fifteen have left it.
      */
     private static final Set<String> BROWSER_TIER = Set.of(
             "ClipboardPasteIT", "DatePickerMetadataIT", "GridProEditIT",
-            "KitchenBoardPushIT", "PwaInstallIT", "UploadDropZoneIT",
-            "PdfViewerIT",
-            // Feature 19, specified ahead of its epic.
-            "OfflineOverlayIT");
+            "KitchenBoardPushIT", "UploadDropZoneIT",
+            "PdfViewerIT");
 
     /**
      * Honest gaps. Each of these is a test the specifications ask for that has
@@ -48,9 +46,7 @@ class SpecConsistencyTest {
      * closed.
      */
     private static final Set<String> NOT_WRITTEN_YET = Set.of(
-            "InvoiceLocaleBrowserlessTest",
-            // Feature 19, specified ahead of its epic.
-            "ConnectionTextsBrowserlessTest"
+            "InvoiceLocaleBrowserlessTest"
     );
 
     private Set<String> namedTestClasses() throws IOException {

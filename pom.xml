@@ -372,6 +372,10 @@
             <properties>
                 <it.port>8081</it.port>
                 <it.headless>true</it.headless>
+                <!-- true starts the application from the production bundle,
+                     which is what PwaInstallIT needs for the service worker:
+                     ./mvnw verify -Pit -Dit.production=true -Dit.test=PwaInstallIT -->
+                <it.production>false</it.production>
             </properties>
             <build>
                 <plugins>
@@ -386,6 +390,7 @@
                                     <arguments>
                                         <argument>--server.port=${it.port}</argument>
                                         <argument>--spring.datasource.url=jdbc:h2:mem:bakery-it;DB_CLOSE_DELAY=-1</argument>
+                                        <argument>--vaadin.productionMode=${it.production}</argument>
                                     </arguments>
                                 </configuration>
                             </execution>
@@ -405,6 +410,7 @@
                             <systemPropertyVariables>
                                 <it.port>${it.port}</it.port>
                                 <it.headless>${it.headless}</it.headless>
+                                <it.production>${it.production}</it.production>
                             </systemPropertyVariables>
                         </configuration>
                         <executions>

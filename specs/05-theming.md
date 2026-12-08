@@ -107,12 +107,12 @@ Touch targets never go below 44 pixels. Nothing depends on hover to be discovera
 
 - `@PWA(name = "Bakery", shortName = "Bakery", description = ..., display = "standalone", offlinePath = "offline.html", offlineResources = { "images/products/sourdough-loaf.webp", "icons/icon.png" })` on the application shell. `startPath` stays empty: the landing page sends each role to its own screen.
 - `@Viewport("width=device-width, initial-scale=1, viewport-fit=cover")`, so the safe area insets are real on a phone with a notch.
-- Icons generated from one 512 pixel source, with the hat inside the maskable safe area so a round launcher does not crop it.
+- Icons generated from one 512 pixel source, with the hat inside the maskable safe area so a round launcher does not crop it. The manifest cannot declare it maskable yet: `@PWA` has no way to say so, a row in `FEEDBACK-25.4.md`.
 - The source is `META-INF/resources/icons/icon.png`: the previous starter's chef's hat, white on the accent, `#b4541f`, rather than its blue. The manifest's `background_color` and `theme_color` are that accent too, so the splash screen and the system bar of an installed app match the icon.
 - The same icon sits beside the application's name at the top of the drawer, 28 pixels square with rounded corners, from the `icons/icon-96x96.png` Vaadin generates, named relatively so it is found under a proxy prefix. It is hidden from screen readers: the name beside it says the same.
 - The offline page is self contained: inline CSS, one image, the opening hours, the phone number, its text in English and Spanish chosen from the browser's language, and a listener that reloads when the connection returns. The hours and the number are written into the page, because a page served when the server is unreachable cannot ask it.
-- While the application is running, a lost connection covers the screen with a layer that blocks pointer and keyboard, with a translated message, and lifts by itself on reconnect. The old application's layer let clicks through.
-- `PwaInstallIT` verifies the manifest, the service worker registration in production mode, the precache and the offline page. `OfflineOverlayIT` verifies the blocking layer.
+- While the application is running, a lost connection covers the screen with a layer that blocks pointer and keyboard, with a translated message, and lifts by itself on reconnect. The layer is our own native modal `<dialog>`, opened from Flow's public connection state store; the connection indicator itself is not restyled. The old application's layer let clicks through.
+- `PwaInstallIT` verifies the manifest, the service worker registration in production mode, the precache and the offline page. The last two need a production server: `./mvnw verify -Pit -Dit.production=true -Dit.test=PwaInstallIT -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`; in an ordinary `-Pit` run they are skipped with that message. `OfflineOverlayIT` verifies the blocking layer.
 
 ## Accessibility
 
