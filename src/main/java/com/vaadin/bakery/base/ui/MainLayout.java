@@ -8,33 +8,40 @@ import com.vaadin.bakery.people.Role;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
-import com.vaadin.flow.component.badge.Badge;
-import com.vaadin.flow.component.badge.BadgeVariant;
-import com.vaadin.flow.component.page.ColorScheme;
-import com.vaadin.flow.theme.aura.Aura;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.avatar.Avatar;
+import com.vaadin.flow.component.badge.Badge;
+import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.contextmenu.SubMenu;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.menubar.MenuBar;
+import com.vaadin.flow.component.menubar.MenuBarVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.Layout;
+import com.vaadin.flow.router.RouteConfiguration;
+import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.server.menu.MenuConfiguration;
 import com.vaadin.flow.server.menu.MenuEntry;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import com.vaadin.flow.signals.Signal;
-import com.vaadin.flow.signals.local.ValueSignal;
+import java.util.ArrayDeque;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -50,13 +57,15 @@ public class MainLayout extends AppLayout {
     private static final Set<String> ADMINISTRATION = Set.of("admin");
     /** The route the Shop group is, rather than one of the things inside it. */
     private static final String STOREFRONT = "shop";
+    /** A public route that is a bottom bar destination and not a drawer entry. */
+    private static final String CART = "cart";
 
     private final CurrentUser currentUser;
     private final CartSignals cart;
     private final AppearanceSettings appearance;
     private final AuthenticationContext authentication;
     private final Span viewTitle = new Span();
-
+    private final Viewport viewport;
 
     public MainLayout(CurrentUser currentUser, CartSignals cart, AppearanceSettings appearance,
             AuthenticationContext authentication) {
@@ -64,9 +73,17 @@ public class MainLayout extends AppLayout {
         this.cart = cart;
         this.appearance = appearance;
         this.authentication = authentication;
+        // The layout is built while a navigation runs, so the UI it is for is
+        // the current one, and the device signals are that UI's.
+        this.viewport = Viewport.of(UI.getCurrent());
         setPrimarySection(Section.DRAWER);
         viewTitle.addClassName("view-title");
-        addToNavbar(true, new DrawerToggle(), viewTitle, header());
+        var toggle = new DrawerToggle();
+        toggle.addClassName("app-drawer-toggle");
+        // The header stays at the top on every device. Only the bottom bar is
+        // touch optimised, which is what moves it under the thumb.
+        addToNavbar(toggle, headerBrand(), viewTitle, header());
+        addToNavbar(true, bottomBar());
         addToDrawer(brand(), navigation());
 
         // Whatever this person chose last time they were here. The session bean
@@ -106,6 +123,17 @@ public class MainLayout extends AppLayout {
             // tab stayed English over a Spanish page on every navigation.
             if (!title.isBlank()) {
                 ui.beforeClientResponse(this, context -> ui.getPage().setTitle(title));
+            }
+        }));
+
+        // On a phone the drawer covers the page, so a navigation from it closes
+        // it. AppLayout does this by itself in overlay mode, from the overlay
+        // state the browser reports; this is the same rule stated on our own
+        // breakpoint, so the two cannot disagree about a phone in landscape.
+        whenAttached(ui -> Signal.effect(this, () -> {
+            ui.routerStateSignal().get();
+            if (Signal.untracked(() -> viewport.phone().get())) {
+                setDrawerOpened(false);
             }
         }));
     }
@@ -161,45 +189,105 @@ public class MainLayout extends AppLayout {
      * what the old Bakery looked like and what most people recognise, Aura is
      * the new one, and the fastest way to have an opinion about them is to
      * switch between them on the same screen.
+     *
+     * Inline on a desktop, an icon with a tooltip. On a phone it is hidden and
+     * the same choices are a submenu of the user menu.
      */
     private Component themeSelector() {
         var menu = new MenuBar();
-        menu.addThemeVariants(com.vaadin.flow.component.menubar.MenuBarVariant.LUMO_TERTIARY_INLINE);
+        menu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
         var item = menu.addItem(new Icon(VaadinIcon.PALETTE));
         Translations.bind(menu, item::setAriaLabel, "app.theme");
-        var submenu = item.getSubMenu();
-        var entries = new java.util.EnumMap<Theme, com.vaadin.flow.component.contextmenu.MenuItem>(Theme.class);
+        Translations.bind(menu, text -> menu.setTooltipText(item, text), "app.theme");
+        themeEntries(menu, item.getSubMenu());
+        return menu;
+    }
+
+    /**
+     * The four themes as checkable entries. The tick follows the setting rather
+     * than the click, so the inline menu and the one in the user menu agree
+     * whichever of them was used.
+     */
+    private void themeEntries(Component owner, SubMenu submenu) {
+        var entries = new EnumMap<Theme, MenuItem>(Theme.class);
         for (Theme theme : Theme.values()) {
-            var entry = submenu.addItem("", event -> {
-                appearance.chooseTheme(theme);
-                // One theme at a time: checking one clears the rest. A checkable
-                // menu item does not do this for you, so a plain loop is the
-                // difference between a radio group and a set of checkboxes.
-                entries.forEach((candidate, menuItem) -> menuItem.setChecked(candidate == theme));
-            });
-            Translations.bind(menu, entry::setText, theme.translationKey());
+            var entry = submenu.addItem("", event -> appearance.chooseTheme(theme));
+            Translations.bind(owner, entry::setText, theme.translationKey());
             entry.setCheckable(true);
             entry.setChecked(appearance.currentTheme() == theme);
             entries.put(theme, entry);
         }
-        return menu;
+        // One theme at a time: checking one clears the rest. A checkable menu
+        // item does not do this for you, so the loop is the difference between
+        // a radio group and a set of checkboxes.
+        Signal.effect(owner, () -> {
+            var chosen = appearance.theme().get();
+            entries.forEach((candidate, entry) -> entry.setChecked(candidate == chosen));
+        });
+    }
+
+    /** Light and dark, as a choice of two, for the user menu on a phone. */
+    private void schemeEntries(Component owner, SubMenu submenu) {
+        var light = submenu.addItem("", event -> chooseDark(false));
+        Translations.bind(owner, light::setText, "app.scheme.light");
+        var dark = submenu.addItem("", event -> chooseDark(true));
+        Translations.bind(owner, dark::setText, "app.scheme.dark");
+        light.setCheckable(true);
+        dark.setCheckable(true);
+        Signal.effect(owner, () -> {
+            var isDark = Boolean.TRUE.equals(appearance.dark().get());
+            light.setChecked(!isDark);
+            dark.setChecked(isDark);
+        });
+    }
+
+    private void chooseDark(boolean wanted) {
+        if (appearance.isDark() != wanted) {
+            appearance.toggleDark();
+        }
     }
 
     private Component header() {
         var themeToggle = new Button(new Icon(VaadinIcon.MOON));
         themeToggle.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
         Translations.bind(themeToggle, themeToggle::setAriaLabel, "app.theme.toggle");
+        Translations.bind(themeToggle, themeToggle::setTooltipText, "app.theme.toggle");
         themeToggle.addClickListener(event -> appearance.toggleDark());
+
+        var themeSelector = themeSelector();
+        var languageSelector = languageSelector();
+        // On a phone the header row holds four things and these three would
+        // push it past the screen, so they leave the row and live in the user
+        // menu instead. Bound to the same signal the user menu's copies are.
+        var desktop = Signal.not(viewport.phone());
+        themeSelector.bindVisible(desktop);
+        themeToggle.bindVisible(desktop);
+        languageSelector.bindVisible(desktop);
 
         // The language is about the person, so it sits with the person; the
         // two appearance controls stay together on its other side.
-        var header = new HorizontalLayout(cartBadge(), themeSelector(), themeToggle, languageSelector(),
+        var header = new HorizontalLayout(cartBadge(), themeSelector, themeToggle, languageSelector,
                 userMenu());
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.addClassName("app-header");
         header.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-        header.setWidthFull();
+        // No full width: the stylesheet lets the row grow on a desktop and keeps
+        // it at its own size on a phone, and an inline width beats both, which
+        // squeezed the view title to nothing.
         return header;
+    }
+
+    /**
+     * The application icon at the start of the header, on a phone only: there
+     * the drawer that carries the brand is closed, and the icon is what says
+     * whose application this is.
+     */
+    private Component headerBrand() {
+        var logo = new Image("icons/icon-96x96.png", "");
+        logo.addClassNames("brand__logo", "app-header__brand");
+        logo.getElement().setAttribute("aria-hidden", "true");
+        logo.bindVisible(viewport.phone());
+        return logo;
     }
 
     /** The badge reads the same signal the cart page writes, so they agree by construction. */
@@ -210,7 +298,7 @@ public class MainLayout extends AppLayout {
         var count = new Badge();
         count.addThemeVariants(BadgeVariant.FILLED, BadgeVariant.NUMBER_ONLY, BadgeVariant.SMALL);
         count.bindNumber(cart.itemCount());
-        count.bindVisible(com.vaadin.flow.signals.Signal.computed(() -> cart.itemCount().get() > 0));
+        count.bindVisible(Signal.computed(() -> cart.itemCount().get() > 0));
 
         var link = new com.vaadin.flow.component.html.Anchor("cart", "");
         link.addClassName("cart-badge");
@@ -218,26 +306,33 @@ public class MainLayout extends AppLayout {
         link.add(new Icon(VaadinIcon.CART), count);
         // An empty cart has nothing to show, so the link is off until there is.
         // Flow removes the href of a disabled anchor, so it cannot be followed.
-        link.bindEnabled(com.vaadin.flow.signals.Signal.computed(() -> cart.itemCount().get() > 0));
+        link.bindEnabled(Signal.computed(() -> cart.itemCount().get() > 0));
         return link;
     }
 
     private Component languageSelector() {
         var menu = new MenuBar();
-        menu.addThemeVariants(com.vaadin.flow.component.menubar.MenuBarVariant.LUMO_TERTIARY_INLINE);
+        menu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
         menu.addClassName("language-menu");
         // The flag of the language in force is the button: it says which one
         // it is, which the globe it replaced did not.
         var current = flag(Locale.ENGLISH);
         var item = menu.addItem(current);
         Translations.bind(menu, item::setAriaLabel, "app.language");
-        var submenu = item.getSubMenu();
-        // Checkable, like the theme menu next to it: a menu that offers four
-        // choices and says nothing about which one is in force makes the reader
-        // work out the answer from the page behind it.
-        var entries = new java.util.LinkedHashMap<Locale, com.vaadin.flow.component.contextmenu.MenuItem>();
-        // Each language named in itself, so somebody who cannot read the one
-        // in force can still find theirs.
+        Translations.bind(menu, text -> menu.setTooltipText(item, text), "app.language");
+        languageEntries(menu, item.getSubMenu());
+        Translations.onLocale(menu, locale -> current.setSrc(flagPath(locale)));
+        return menu;
+    }
+
+    /**
+     * Each language named in itself, so somebody who cannot read the one in
+     * force can still find theirs. Checkable, like the theme menu: a menu that
+     * offers choices and says nothing about which one is in force makes the
+     * reader work out the answer from the page behind it.
+     */
+    private void languageEntries(Component owner, SubMenu submenu) {
+        var entries = new LinkedHashMap<Locale, MenuItem>();
         entries.put(Locale.ENGLISH, submenu.addItem(languageEntry(Locale.ENGLISH, "English"),
                 event -> setLocale(Locale.ENGLISH)));
         entries.put(Locale.of("es"), submenu.addItem(languageEntry(Locale.of("es"), "Español"),
@@ -246,16 +341,12 @@ public class MainLayout extends AppLayout {
         // One tick at a time, and it follows the locale rather than the click:
         // the language can also change from somewhere else, and a menu that
         // ticked itself on click would then be lying.
-        Translations.onLocale(menu, locale -> {
-            entries.forEach((candidate, entry) ->
-                    entry.setChecked(candidate.getLanguage().equals(locale.getLanguage())));
-            current.setSrc(flagPath(locale));
-        });
-        return menu;
+        Translations.onLocale(owner, locale -> entries.forEach((candidate, entry) ->
+                entry.setChecked(candidate.getLanguage().equals(locale.getLanguage()))));
     }
 
-    private static com.vaadin.flow.component.html.Image flag(Locale locale) {
-        var flag = new com.vaadin.flow.component.html.Image(flagPath(locale), "");
+    private static Image flag(Locale locale) {
+        var flag = new Image(flagPath(locale), "");
         // The name is on the button or next to the flag, so the flag is decoration.
         flag.getElement().setAttribute("aria-hidden", "true");
         flag.addClassName("language-menu__flag");
@@ -268,8 +359,7 @@ public class MainLayout extends AppLayout {
     }
 
     private static Component languageEntry(Locale locale, String name) {
-        var entry = new com.vaadin.flow.component.html.Span(flag(locale),
-                new com.vaadin.flow.component.html.Span(name));
+        var entry = new Span(flag(locale), new Span(name));
         entry.addClassName("language-menu__entry");
         return entry;
     }
@@ -278,14 +368,30 @@ public class MainLayout extends AppLayout {
         getUI().ifPresent(ui -> ui.setLocale(locale));
     }
 
+    /**
+     * The person, or a way in for somebody who has not signed in. On a phone it
+     * also holds theme, dark mode and language, which have no room in the
+     * header row there.
+     */
     private Component userMenu() {
         var menu = new MenuBar();
-        menu.addThemeVariants(com.vaadin.flow.component.menubar.MenuBarVariant.LUMO_TERTIARY_INLINE);
+        menu.addThemeVariants(MenuBarVariant.LUMO_TERTIARY_INLINE);
+        menu.addClassName("user-menu");
         var name = currentUser.get().map(user -> user.getFirstName()).orElse(null);
         if (name == null) {
+            // A desktop has room for the words. A phone gets a person icon
+            // whose menu holds the appearance choices and the same Log in.
             var login = menu.addItem("");
             Translations.bind(menu, login::setText, "app.login");
-            login.addClickListener(event -> getUI().ifPresent(ui -> ui.navigate("login")));
+            login.addClickListener(event -> navigateToLogin());
+            Signal.effect(menu, () -> login.setVisible(!viewport.phone().get()));
+
+            var visitor = menu.addItem(new Icon(VaadinIcon.USER));
+            Translations.bind(menu, visitor::setAriaLabel, "app.account");
+            Signal.effect(menu, () -> visitor.setVisible(viewport.phone().get()));
+            appearanceSubmenus(menu, visitor.getSubMenu(), viewport.phone());
+            var phoneLogin = visitor.getSubMenu().addItem("", event -> navigateToLogin());
+            Translations.bind(menu, phoneLogin::setText, "app.login");
             return menu;
         }
         // The person, not just their name. Avatar draws initials when there is
@@ -297,10 +403,15 @@ public class MainLayout extends AppLayout {
                 .ifPresent(avatar::setImage);
         avatar.setThemeName("xsmall");
 
-        var who = new com.vaadin.flow.component.html.Span(avatar,
-                new com.vaadin.flow.component.html.Span(name));
+        // The name is the first thing to go on a phone: the avatar already
+        // says who it is, and the title needs the width more.
+        var firstName = new Span(name);
+        firstName.bindVisible(Signal.not(viewport.phone()));
+        var who = new Span(avatar, firstName);
         who.addClassName("app-header__user");
         var item = menu.addItem(who);
+        Translations.bind(menu, item::setAriaLabel, "app.account");
+        appearanceSubmenus(menu, item.getSubMenu(), viewport.phone());
         // Not a navigation to "/logout": Spring Security maps that as a POST, so
         // sending the browser there with a GET answered 403 and left the session
         // open, which is a Log out that logs nobody out. This clears the
@@ -309,6 +420,137 @@ public class MainLayout extends AppLayout {
         var logout = item.getSubMenu().addItem("", event -> authentication.logout());
         Translations.bind(menu, logout::setText, "app.logout");
         return menu;
+    }
+
+    private void navigateToLogin() {
+        getUI().ifPresent(ui -> ui.navigate("login"));
+    }
+
+    /**
+     * Theme, dark mode and language as three submenus, each an icon and its
+     * label, shown while the signal holds: on a phone, where the header row has
+     * no room for them.
+     */
+    private void appearanceSubmenus(MenuBar owner, SubMenu parent, Signal<Boolean> shown) {
+        var theme = parent.addItem(labelled(owner, VaadinIcon.PALETTE, "app.theme"));
+        themeEntries(owner, theme.getSubMenu());
+        var scheme = parent.addItem(labelled(owner, VaadinIcon.MOON, "app.scheme"));
+        schemeEntries(owner, scheme.getSubMenu());
+        var language = parent.addItem(labelled(owner, VaadinIcon.GLOBE, "app.language"));
+        languageEntries(owner, language.getSubMenu());
+        for (MenuItem item : List.of(theme, scheme, language)) {
+            item.addClassName("user-menu__appearance");
+            Signal.effect(owner, () -> item.setVisible(shown.get()));
+        }
+    }
+
+    private static Component labelled(Component owner, VaadinIcon icon, String key) {
+        var label = new Span();
+        Translations.bind(owner, label::setText, key);
+        var entry = new Span(new Icon(icon), label);
+        entry.addClassName("user-menu__entry");
+        return entry;
+    }
+
+    /**
+     * The places this person uses most, under the thumb on a phone.
+     *
+     * Each destination comes from the same route tree as the drawer, with the
+     * icon its view declares in {@code @Menu}, so a destination the person may
+     * not open is never offered: the tree only holds what they can open. The
+     * cart is the one exception, a public route that is deliberately not in the
+     * drawer. The last slot is always More, which opens the drawer for
+     * everything else.
+     *
+     * Added with {@code addToNavbar(true, ...)}, the touch optimised slot that
+     * the layout moves to the bottom. When it does is decided in layout.css, on
+     * the same numbers as {@link Viewport}.
+     */
+    private Component bottomBar() {
+        var bar = new HorizontalLayout();
+        bar.addClassName("bottom-nav");
+        bar.setSpacing(false);
+        bar.getElement().setAttribute("role", "navigation");
+        Translations.bind(bar, text -> bar.getElement().setAttribute("aria-label", text), "nav.bottom");
+
+        var tree = flatten(MenuConfiguration.getMenuEntriesTree());
+        var paths = destinations();
+        for (String path : paths) {
+            var entry = tree.get(path);
+            if (entry != null) {
+                bar.add(destination(path, entry.menuClass(), new Icon(entry.icon()), paths));
+            } else if (CART.equals(path)) {
+                RouteConfiguration.forSessionScope().getRoute(CART).ifPresent(view ->
+                        bar.add(destination(path, view, new Icon(VaadinIcon.CART), paths)));
+            }
+        }
+
+        var more = new Button(new Icon(VaadinIcon.MENU));
+        more.addClassName("bottom-nav__item");
+        more.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        Translations.bind(more, more::setAriaLabel, "nav.more");
+        Translations.bind(more, more::setTooltipText, "nav.more");
+        more.addClickListener(event -> setDrawerOpened(true));
+        bar.add(more);
+
+        bar.bindVisible(viewport.phone());
+        return bar;
+    }
+
+    /** The paths of the bottom bar, by role, in the order of the table in feature 19. */
+    private List<String> destinations() {
+        return currentUser.get().map(user -> switch (user.getRole()) {
+            case ADMIN -> List.of("orders", "admin/products", "admin/dashboard");
+            case BARISTA -> List.of("orders", "orders/new", "admin/dashboard");
+            case BAKER -> List.of("orders", "kitchen");
+        }).orElse(List.of(STOREFRONT, "hours", CART));
+    }
+
+    private RouterLink destination(String path, Class<? extends Component> view, Icon icon,
+            List<String> siblings) {
+        var link = new RouterLink();
+        link.setRoute(view);
+        link.add(icon);
+        link.addClassName("bottom-nav__item");
+        var key = CART.equals(path) ? "nav.item.cart" : navigationKey(path);
+        Translations.bind(link, text -> link.getElement().setAttribute("aria-label", text), key);
+        Translations.bind(link, text -> Tooltip.forComponent(link).setText(text), key);
+        // Current on its own route and on the routes under it, unless another
+        // destination is nearer: the counter order is under the board, and
+        // standing on it marks the counter order, not both.
+        link.setHighlightCondition((candidate, event) -> isCurrent(path, event.getLocation().getPath(), siblings));
+        link.setHighlightAction((candidate, current) -> {
+            candidate.getElement().setAttribute("highlight", current);
+            if (current) {
+                candidate.getElement().setAttribute("aria-current", "page");
+            } else {
+                candidate.getElement().removeAttribute("aria-current");
+            }
+        });
+        return link;
+    }
+
+    static boolean isCurrent(String path, String location, List<String> siblings) {
+        if (!covers(path, location)) {
+            return false;
+        }
+        return siblings.stream().noneMatch(other -> other.length() > path.length() && covers(other, location));
+    }
+
+    private static boolean covers(String path, String location) {
+        return location.equals(path) || location.startsWith(path + "/");
+    }
+
+    /** Every entry of the route tree by its path, without the leading slash. */
+    private static Map<String, MenuEntry> flatten(List<MenuEntry> roots) {
+        var all = new LinkedHashMap<String, MenuEntry>();
+        var pending = new ArrayDeque<>(roots);
+        while (!pending.isEmpty()) {
+            var entry = pending.poll();
+            all.put(entry.path().startsWith("/") ? entry.path().substring(1) : entry.path(), entry);
+            pending.addAll(entry.children());
+        }
+        return all;
     }
 
     /**

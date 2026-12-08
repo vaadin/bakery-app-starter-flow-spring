@@ -1,0 +1,205 @@
+package com.vaadin.bakery.base.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.vaadin.bakery.Application;
+import com.vaadin.bakery.TestLogin;
+import com.vaadin.bakery.catalogue.ui.StorefrontView;
+import com.vaadin.bakery.ordering.ui.OrderBoardView;
+import com.vaadin.browserless.SpringBrowserlessTest;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.menubar.MenuBar;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.router.RouterLink;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+/**
+ * The shell on a phone, feature 19, MOB-05 to MOB-08.
+ *
+ * Browserless has no window, so the phone is the viewport signal set by hand,
+ * which is exactly what the views bind to.
+ */
+@SpringBootTest(classes = Application.class)
+@ActiveProfiles("test")
+class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
+
+    @AfterEach
+    void signOut() {
+        TestLogin.out();
+    }
+
+    private static void onAPhone() {
+        Viewport.of(UI.getCurrent()).simulate(360, 800);
+    }
+
+    private HorizontalLayout bottomBar() {
+        return find(HorizontalLayout.class).withClassName("bottom-nav").single();
+    }
+
+    /** The bar as a person reads it: each destination's path, then More. */
+    private List<String> destinations() {
+        var bar = bottomBar();
+        assertTrue(bar.isVisible(), "the bottom bar shows on a phone");
+        return bar.getChildren().map(child -> child instanceof RouterLink link
+                ? link.getHref()
+                : child.getElement().getAttribute("aria-label")).toList();
+    }
+
+    /**
+     * A layout built for the person signed in. The first navigation of a test
+     * builds the anonymous one, and navigating inside it reuses it, so a route
+     * outside the layout comes first.
+     */
+    private void signedInOn(Class<? extends Component> view) {
+        navigate(LoginView.class);
+        onAPhone();
+        navigate(view);
+    }
+
+    /** MOB-05. */
+    @Test
+    void aVisitorHasShopHoursCartAndMore() {
+        navigate(LoginView.class);
+        onAPhone();
+        navigate(StorefrontView.class);
+
+        assertEquals(List.of("shop", "hours", "cart", "More"), destinations());
+    }
+
+    /** MOB-06. */
+    @Test
+    void aBaristaHasTheBoardTheCounterAndTheDashboard() {
+        TestLogin.asBarista();
+        signedInOn(OrderBoardView.class);
+
+        assertEquals(List.of("orders", "orders/new", "admin/dashboard", "More"), destinations());
+    }
+
+    /** MOB-06. */
+    @Test
+    void aBakerHasTheBoardAndTheKitchen() {
+        TestLogin.asBaker();
+        signedInOn(OrderBoardView.class);
+
+        assertEquals(List.of("orders", "kitchen", "More"), destinations());
+    }
+
+    /** MOB-06. */
+    @Test
+    void anAdminHasTheBoardProductsAndTheDashboard() {
+        TestLogin.asAdmin();
+        signedInOn(OrderBoardView.class);
+
+        assertEquals(List.of("orders", "admin/products", "admin/dashboard", "More"), destinations());
+    }
+
+    /** More opens the drawer, which holds everything the bar does not. */
+    @Test
+    void moreOpensTheDrawer() {
+        TestLogin.asAdmin();
+        signedInOn(OrderBoardView.class);
+        var layout = find(MainLayout.class).single();
+        layout.setDrawerOpened(false);
+
+        test(find(Button.class).withAriaLabel("More").single()).click();
+
+        assertTrue(layout.isDrawerOpened());
+    }
+
+    /**
+     * Off a phone there is no bottom bar, and the header keeps its inline
+     * controls. A query only finds what is visible, so hidden reads as absent.
+     */
+    @Test
+    void aDesktopHasNoBottomBar() {
+        TestLogin.asAdmin();
+        navigate(LoginView.class);
+        Viewport.of(UI.getCurrent()).simulate(1400, 900);
+        navigate(OrderBoardView.class);
+
+        assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty(),
+                "the bottom bar is hidden off a phone");
+        assertTrue(find(Button.class).withAriaLabel("Toggle dark mode").single().isVisible());
+    }
+
+    /** MOB-07, signed in. */
+    @Test
+    void theAppearanceControlsMoveIntoTheUserMenu() {
+        TestLogin.asBarista();
+        signedInOn(OrderBoardView.class);
+
+        assertAppearanceInUserMenu();
+    }
+
+    /** MOB-07, for a visitor: a person icon instead of an avatar, and Log in. */
+    @Test
+    void aVisitorGetsTheSameMenuWithLogIn() {
+        navigate(LoginView.class);
+        onAPhone();
+        navigate(StorefrontView.class);
+
+        var entries = assertAppearanceInUserMenu();
+        assertTrue(entries.contains("Log in"), "the way in is in the same menu: " + entries);
+    }
+
+    /**
+     * Theme, dark mode and language are visible submenus of the user menu,
+     * and the header row holds only the cart and that menu.
+     *
+     * @return the user menu's entries as a person reads them
+     */
+    private List<String> assertAppearanceInUserMenu() {
+        var header = find(HorizontalLayout.class).withClassName("app-header").single();
+        var row = header.getChildren().filter(Component::isVisible).toList();
+        assertEquals(2, row.size(), "the cart and the user menu, nothing else: " + row);
+        assertTrue(row.get(1) instanceof MenuBar menu && menu.hasClassName("user-menu"),
+                "the user menu ends the row");
+
+        var menu = (MenuBar) row.get(1);
+        var root = menu.getItems().stream().filter(MenuItem::isVisible).toList();
+        assertEquals(1, root.size(), "one button, the person");
+        var entries = root.getFirst().getSubMenu().getItems().stream()
+                .filter(MenuItem::isVisible)
+                .map(item -> item.getElement().getTextRecursively())
+                .toList();
+        assertTrue(entries.containsAll(List.of("Theme", "Dark mode", "Language")),
+                "the three submenus are in the user menu: " + entries);
+        for (String name : List.of("Theme", "Dark mode", "Language")) {
+            var submenu = root.getFirst().getSubMenu().getItems().stream()
+                    .filter(item -> name.equals(item.getElement().getTextRecursively()))
+                    .findFirst().orElseThrow();
+            assertFalse(submenu.getSubMenu().getItems().isEmpty(), name + " is a submenu with choices");
+        }
+        return entries;
+    }
+
+    /** MOB-08. */
+    @Test
+    void theBoardIsMarkedCurrentForABarista() {
+        TestLogin.asBarista();
+        signedInOn(OrderBoardView.class);
+
+        var current = bottomBar().getChildren()
+                .filter(child -> "page".equals(child.getElement().getAttribute("aria-current")))
+                .map(child -> ((RouterLink) child).getHref())
+                .toList();
+        assertEquals(List.of("orders"), current, "Orders is the current destination, and only it");
+    }
+
+    /** The counter order is under the board, and standing on it marks it alone. */
+    @Test
+    void theNearestDestinationWins() {
+        assertTrue(MainLayout.isCurrent("orders/new", "orders/new", List.of("orders", "orders/new")));
+        assertFalse(MainLayout.isCurrent("orders", "orders/new", List.of("orders", "orders/new")));
+        assertTrue(MainLayout.isCurrent("orders", "orders/ORD-1", List.of("orders", "orders/new")));
+    }
+}

@@ -51,7 +51,6 @@ class SpecConsistencyTest {
             "InvoiceLocaleBrowserlessTest",
             "ResponsiveBoardBrowserlessTest",
             // Feature 19, specified ahead of its epic.
-            "MobileHeaderBrowserlessTest",
             "BackClosableBrowserlessTest",
             "ConnectionTextsBrowserlessTest"
     );
