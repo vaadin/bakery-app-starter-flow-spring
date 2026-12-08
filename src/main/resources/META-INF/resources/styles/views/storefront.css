@@ -24,14 +24,6 @@
   width: 100%;
 }
 
-/* A field inside a form item keeps its own default width rather than filling
-   the column, which the component's own documentation says to correct. Without
-   this the narrow layout puts a 12rem field in a 28rem column and leaves the
-   rest of the row empty. */
-.storefront-view__filters vaadin-form-item > :not([slot="label"]) {
-  width: 100%;
-}
-
 /* The bar is a FormLayout, so the columns, the wrapping and the label position
    are its own business. What is left here is the sticky behaviour and the
    background that makes sticking work. */
@@ -50,6 +42,15 @@
   z-index: 1;
   padding-block: calc(var(--vaadin-padding-m, 1rem) + var(--vaadin-gap-s, .5rem)) var(--vaadin-gap-s, .5rem);
   background: var(--bakery-page, var(--vaadin-background-color, #fff));
+}
+
+/* The narrow bar: the fields in a row that wraps, each as wide as its items,
+   the search on a line of its own. */
+.storefront-view__filters-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vaadin-gap-s, .5rem) var(--vaadin-gap-m, 1rem);
 }
 
 .storefront-view__empty {

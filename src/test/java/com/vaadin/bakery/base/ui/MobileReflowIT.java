@@ -8,8 +8,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WrapsDriver;
 import org.openqa.selenium.chromium.ChromiumDriver;
@@ -158,20 +156,43 @@ class MobileReflowIT extends BrowserIT {
         assertTrue(tickets.isEmpty(), "every ticket and its buttons are 44 pixels high at least: " + tickets);
     }
 
-    /** MOB-13, the whole sweep. Waits for US-19.4, which owns the 44 pixel targets. */
-    @Disabled("US-19.4: every visible button, link and field at 44 pixels is that story's criterion")
+    /**
+     * Every visible button, link and field of the page that is under 44 pixels
+     * in either direction. A link inside a paragraph is text, which WCAG 2.5.8
+     * exempts, and something off the screen, the closed drawer, is not visible.
+     */
+    private static final String SMALL_TARGETS = """
+            const targets = 'vaadin-button, a, vaadin-menu-bar-button, vaadin-drawer-toggle, vaadin-checkbox,'
+              + ' vaadin-text-field, vaadin-email-field, vaadin-password-field, vaadin-number-field,'
+              + ' vaadin-integer-field, vaadin-text-area, vaadin-combo-box, vaadin-multi-select-combo-box,'
+              + ' vaadin-select, vaadin-date-picker, vaadin-time-picker';
+            return [...document.querySelectorAll(targets)]
+              .filter(e => e.checkVisibility() && !e.closest('p'))
+              .map(e => [e, e.getBoundingClientRect()])
+              .filter(([e, r]) => r.width > 0 && r.right > 0 && r.left < innerWidth)
+              .filter(([e, r]) => r.width < 44 || r.height < 44)
+              .map(([e, r]) => e.tagName.toLowerCase() + '.' + [...e.classList].join('.')
+                + '[' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20)) + '] '
+                + Math.round(r.width) + 'x' + Math.round(r.height))
+              .slice(0, 5).join(', ');
+            """;
+
+    /** MOB-13, the whole sweep: every route, as every role, at 360 with a finger. */
     @BrowserTest
     void everyTargetIsBigEnoughForAFinger() {
         screen(360, 800);
-        as("admin");
-        open("/admin/products");
-        var small = (String) script("""
-                return [...document.querySelectorAll('vaadin-button, a, vaadin-text-field, vaadin-combo-box, vaadin-select')]
-                  .filter(e => e.offsetParent)
-                  .map(e => e.getBoundingClientRect())
-                  .filter(r => r.width < 44 || r.height < 44)
-                  .length;""").toString();
-        Assertions.assertEquals("0", small);
+        List<String> failures = new ArrayList<>();
+        for (var who : PEOPLE.keySet()) {
+            as(who);
+            for (var route : ROUTES.get(who)) {
+                open(route);
+                var small = settled(() -> (String) script(SMALL_TARGETS));
+                if (!small.isEmpty()) {
+                    failures.add(who + " on " + route + ": " + small);
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
     /**
@@ -247,13 +268,34 @@ class MobileReflowIT extends BrowserIT {
         assertTrue(height >= 800 - 16 && height <= 800, "as high, less the theme's bottom gap: " + size);
     }
 
-    /** MOB-17. Waits for US-19.4, which owns the toolbar selects. */
-    @Disabled("US-19.4: the storefront's filter selects sized to their items are that story's criterion")
+    /**
+     * MOB-17. The storefront at 360: each filter select is an icon and its
+     * value, with no label above it, and no wider than its widest item and its
+     * icon. The width is counted from the items' characters in Java, so it is
+     * an estimate that errs wide: a word of short letters comes out up to a
+     * quarter wider than it is drawn, and never narrower. Measured here against
+     * the drawn width of the widest item, in the value's own font.
+     */
     @BrowserTest
     void theStorefrontFiltersAreNoWiderThanTheirItems() {
         screen(360, 800);
         as("visitor");
         open("/shop");
-        Assertions.fail("written with US-19.4");
+        waitUntil("return document.querySelectorAll('.storefront-view__filters-compact vaadin-select').length === 2;");
+        var report = settled(() -> (String) script("""
+                return [...document.querySelectorAll('.storefront-view__filters-compact vaadin-select')].map(s => {
+                  const value = s.querySelector('vaadin-select-value-button');
+                  const pen = document.createElement('canvas').getContext('2d');
+                  pen.font = getComputedStyle(value).font;
+                  const widest = Math.max(...[...s.querySelectorAll('vaadin-select-item')]
+                    .map(i => pen.measureText(i.textContent.trim()).width));
+                  const icon = s.querySelector('[slot=prefix]');
+                  const ok = !s.hasAttribute('has-label') && !!icon
+                    && value.getBoundingClientRect().width <= widest * 1.3
+                    && s.getBoundingClientRect().width <= widest * 1.3 + icon.getBoundingClientRect().width + 48;
+                  return (ok ? 'ok ' : 'too wide ') + s.getAttribute('aria-label') + ': '
+                    + Math.round(s.getBoundingClientRect().width) + ' for an item of ' + Math.round(widest);
+                }).join(', ');"""));
+        assertTrue(!report.isEmpty() && !report.contains("too wide"), report);
     }
 }

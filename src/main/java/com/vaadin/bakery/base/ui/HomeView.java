@@ -50,7 +50,9 @@ public class HomeView extends VerticalLayout {
             hours.add(line);
         });
         hero.add(hours);
-        hero.add(Translations.bindText(new Anchor("shop", ""), "home.browse"));
+        var browse = Translations.bindText(new Anchor("shop", ""), "home.browse");
+        browse.addClassName("home-view__browse");
+        hero.add(browse);
 
         var uploaded = images.findAll().stream()
                 .map(image -> image.getProduct().getId())

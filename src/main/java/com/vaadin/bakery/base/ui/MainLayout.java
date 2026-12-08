@@ -413,11 +413,10 @@ public class MainLayout extends AppLayout {
                 .ifPresent(avatar::setImage);
         avatar.setThemeName("xsmall");
 
-        // The name is the first thing to go on a phone: the avatar already
-        // says who it is, and the title needs the width more.
-        var firstName = new Span(name);
-        firstName.bindVisible(Signal.not(viewport.phone()));
-        var who = new Span(avatar, firstName);
+        // A header menu is its icon, here the avatar, at every width: it
+        // already says who it is, and its tooltip says it in words.
+        avatar.setTooltipEnabled(true);
+        var who = new Span(avatar);
         who.addClassName("app-header__user");
         var item = menu.addItem(who);
         Translations.bind(menu, item::setAriaLabel, "app.account");

@@ -191,7 +191,8 @@ public class PhoneOrderView extends MasterDetailLayout {
             }
         });
 
-        var form = new FormLayout(knownCustomer, firstName, lastName, email, phone);
+        var form = com.vaadin.bakery.base.ui.Forms.autoResponsive(
+                new FormLayout(knownCustomer, firstName, lastName, email, phone));
         form.addClassName("phone-order__form");
 
         // Staff only, and the customer's own words must never land in it.

@@ -144,11 +144,10 @@ public class ProductAdminView extends VerticalLayout {
         this.categoryFilter = byCategory;
         filters.getCell(category).setComponent(byCategory);
 
-        var create = Translations.bindText(new Button("", event -> editor.newProduct()),
-                "admin.product.new");
+        var create = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(
+                new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.PLUS),
+                event -> editor.newProduct()), "admin.product.new");
         create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        create.setIcon(new com.vaadin.flow.component.icon.Icon(
-                com.vaadin.flow.component.icon.VaadinIcon.PLUS));
 
         // Under the table and at the end of the row, where People and Closures
         // put theirs. A button above the grid is the first thing read on a

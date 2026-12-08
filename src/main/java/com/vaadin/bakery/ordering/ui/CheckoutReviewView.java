@@ -95,7 +95,9 @@ public class CheckoutReviewView extends VerticalLayout {
         var back = Translations.bindText(new Button("",
                 event -> getUI().ifPresent(ui -> ui.navigate("checkout/slot"))), "checkout.back");
 
-        add(summary, total, who, when, problems, new Div(back, place));
+        var actions = new Div(back, place);
+        actions.addClassName("checkout-view__actions");
+        add(summary, total, who, when, problems, actions);
     }
 
     private void place(CheckoutState state, CartSignals cart, OrderService orders, Paragraph problems) {

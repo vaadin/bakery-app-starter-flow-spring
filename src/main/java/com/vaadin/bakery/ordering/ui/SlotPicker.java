@@ -1,5 +1,10 @@
 package com.vaadin.bakery.ordering.ui;
 
+import com.vaadin.bakery.base.ui.Toolbars;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import java.time.format.FormatStyle;
+import java.util.stream.Stream;
 import com.vaadin.bakery.ordering.DaySlotLoad;
 import com.vaadin.bakery.ordering.PickupLocation;
 import com.vaadin.bakery.ordering.SlotService;
@@ -70,6 +75,20 @@ public class SlotPicker extends Composite<Div> {
 
         Translations.bind(time, time::setLabel, "ordering.slot.time");
         time.setItemLabelGenerator(value -> value.format(TIME));
+
+        // Each as wide as what it shows, with an icon that says which is which
+        // before anything is chosen. The labels stay: this is a form.
+        location.setPrefixComponent(new Icon(VaadinIcon.MAP_MARKER));
+        date.setPrefixComponent(new Icon(VaadinIcon.CALENDAR));
+        time.setPrefixComponent(new Icon(VaadinIcon.CLOCK));
+        Toolbars.fit(location);
+        // A date and a time are not a list of items known in advance, so the
+        // longest one is a sample: the last day of a year, and a time with
+        // two digit hours.
+        Toolbars.fit(date, locale -> Stream.of(LocalDate.of(2026, 12, 31)
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)), "31/12/2026"),
+                true, date::getLabel);
+        Toolbars.fit(time, locale -> Stream.of(LocalTime.of(23, 59).format(TIME)), true, time::getLabel);
 
         getContent().add(location, date, time);
         if (!locations.isEmpty()) {

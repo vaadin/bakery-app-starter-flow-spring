@@ -124,6 +124,7 @@ public class CartView extends VerticalLayout {
 
     private Div actions() {
         var keepShopping = Translations.bindText(new Anchor("shop", ""), "cart.keepShopping");
+        keepShopping.addClassName("cart-view__keep-shopping");
 
         var checkout = Translations.bindText(new Button("",
                 event -> getUI().ifPresent(ui -> ui.navigate("checkout/contact"))), "cart.checkout");

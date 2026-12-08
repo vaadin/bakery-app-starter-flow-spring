@@ -64,14 +64,15 @@
 **As a** customer checking out on a phone **I want** fields one under another and the button where my thumb is **so that** ordering does not need a computer.
 
 **Tasks:**
-- [ ] Every form without steps auto responsive, `setColumnWidth("16rem")`, `setLabelsAside(true)`
-- [ ] Toolbar selects and combo boxes at `fit-content` with a minimum, a prefix icon on a phone, `setOverlayWidth` to the items
-- [ ] Header menus icon only
-- [ ] Toolbar buttons icon and tooltip on a phone, text from tablet width through a container query
-- [ ] Primary action pinned to the bottom in the cart and the checkout
+- [x] Every form without steps auto responsive, `setColumnWidth("16rem")`, `setLabelsAside` bound to `Viewport.narrow()`, through `base/ui/Forms.java`
+- [x] Toolbar selects as wide as their items, counted in Java because `fit-content` gives the default width, a prefix icon instead of a label, `setOverlayWidth` to the items where the overlay is not already, through `base/ui/Toolbars.java`
+- [x] Header menus icon only
+- [x] Toolbar buttons icon and tooltip under 600 pixels, text from 600 up, the button's own text bound to `Viewport.narrow()`
+- [x] Primary action pinned to the bottom in the cart and the checkout
+- [x] Every target 44 pixels with a coarse pointer, `styles/base/touch.css`, and the disabled rows of `MobileReflowIT`, MOB-13 and MOB-17, enabled
 
-**25.4 APIs:** `FormLayout#setAutoResponsive`, `FormLayout#setLabelsAside`, `Select#setOverlayWidth`, `ComboBox#setOverlayWidth`.
-**Verified by:** `MobileReflowIT`
+**25.4 APIs:** `FormLayout#setAutoResponsive`, `FormLayout#setLabelsAside`, `FormLayout#setExpandFields`, `MultiSelectComboBox#setOverlayWidth`.
+**Verified by:** `MobileReflowIT`, `CompactControlsBrowserlessTest`
 
 ---
 

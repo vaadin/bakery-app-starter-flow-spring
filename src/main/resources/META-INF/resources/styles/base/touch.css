@@ -1,0 +1,64 @@
+/*
+ * Targets a finger can hit: at least 44 by 44 CSS pixels wherever the primary
+ * pointer is coarse, feature 19, WCAG 2.5.8 with room to spare.
+ *
+ * The heights are the documented style properties of the components, which
+ * both Aura and Lumo read. A button has no documented minimum width in Aura,
+ * only in Lumo, so an icon button would stay as wide as its icon and its
+ * padding, 42 pixels: the minimum is set on the documented root elements
+ * instead, with the plain min-width and min-height properties, and the same
+ * goes for the checkbox and the menu bar's buttons, which have no size
+ * property at all. Nothing inside a component is touched beyond its documented
+ * parts. The row is in specs/FEEDBACK-25.4.md.
+ *
+ * The side navigation's items are 40 pixels high on a touch screen, and only
+ * Aura has a documented property for their padding: the documented link part
+ * gets the minimum height instead, which both themes honour.
+ */
+@media (pointer: coarse) {
+  html {
+    --vaadin-button-height: 44px;
+    --vaadin-input-field-height: 44px;
+    --vaadin-button-min-width: 44px;
+  }
+
+  vaadin-button,
+  vaadin-menu-bar-button,
+  vaadin-drawer-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  vaadin-side-nav-item::part(link) {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  vaadin-checkbox {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  /* An order line's cross: the row's own rule lets every child shrink to
+     nothing, which is right for its fields and wrong for a target. */
+  .order-editor__row > .order-editor__remove {
+    min-width: 44px;
+  }
+
+  /* Our own links: the header's basket, a product's name on its card, the
+     home page's way into the shop, and a link that stands in a row of
+     buttons. */
+  .cart-badge,
+  .product-card__title,
+  .home-view__browse,
+  .cart-view__keep-shopping {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .cart-badge {
+    justify-content: center;
+  }
+}

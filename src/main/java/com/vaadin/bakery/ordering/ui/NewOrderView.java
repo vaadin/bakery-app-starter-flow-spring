@@ -68,7 +68,7 @@ public class NewOrderView extends VerticalLayout implements BoardPanel {
         var phone = new TextField();
         Translations.bind(phone, phone::setLabel, "checkout.phone");
         phone.setInputMode(InputMode.TEL);
-        add(new FormLayout(firstName, lastName, email, phone));
+        add(com.vaadin.bakery.base.ui.Forms.autoResponsive(new FormLayout(firstName, lastName, email, phone)));
 
         var editor = new OrderLineEditor(catalogue);
         add(editor);

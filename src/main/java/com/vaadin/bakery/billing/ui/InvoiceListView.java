@@ -135,16 +135,18 @@ public class InvoiceListView extends VerticalLayout {
         searchField.addValueChangeListener(event -> search.set(event.getValue()));
 
         var statusFilter = new Select<InvoiceStatus>();
-        Translations.bind(statusFilter, statusFilter::setLabel, "billing.invoice.status");
         statusFilter.setItems(InvoiceStatus.values());
         // The empty selection is passed to the label generator too, so it has to
         // survive a null.
         Translations.onLocale(statusFilter, locale -> statusFilter.setItemLabelGenerator(value -> value == null
-                ? getTranslation(locale, "catalogue.category.all")
+                ? getTranslation(locale, "billing.invoice.status.all")
                 : getTranslation(locale, value.translationKey())));
         statusFilter.setEmptySelectionAllowed(true);
-        Translations.bind(statusFilter, statusFilter::setEmptySelectionCaption, "catalogue.category.all");
+        Translations.bind(statusFilter, statusFilter::setEmptySelectionCaption, "billing.invoice.status.all");
         statusFilter.addValueChangeListener(event -> status.set(event.getValue()));
+        // A funnel instead of the word "Status" above it, which was wider than
+        // "Paid" and made the field so.
+        com.vaadin.bakery.base.ui.Toolbars.dropdown(statusFilter, VaadinIcon.FILTER, "billing.invoice.status");
 
         // A button that downloads, from 25.4: before it, the bytes could only
         // reach the browser as a response through an anchor, so the export was
@@ -152,8 +154,8 @@ public class InvoiceListView extends VerticalLayout {
         // click handler, inside the gesture, and the handler still runs on the
         // server only when the file is requested, so it reads the filter as it
         // is at that moment.
-        var export = Translations.bindText(new Button(""), "billing.invoice.export");
-        export.setIcon(new Icon(VaadinIcon.DOWNLOAD));
+        var export = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(new Icon(VaadinIcon.DOWNLOAD)),
+                "billing.invoice.export");
         export.addThemeVariants(ButtonVariant.TERTIARY);
         export.addClassName("invoice-list__export");
         Download.onClick(export, csvDownload());
@@ -162,11 +164,10 @@ public class InvoiceListView extends VerticalLayout {
         // document, not something a barista changes between two orders.
         var toolbar = new Div(searchField, statusFilter, export);
         toolbar.addClassName("invoice-list__toolbar");
-toolbar.getStyle().setWidth("100%");
+        toolbar.getStyle().setWidth("100%");
         if (currentUser.get().map(user -> user.getRole() == Role.ADMIN).orElse(false)) {
-            var details = Translations.bindText(new Button("", event -> openBakeryDetails()),
-                    "billing.details.open");
-            details.setIcon(new Icon(VaadinIcon.EDIT));
+            var details = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(
+                    new Button(new Icon(VaadinIcon.COG), event -> openBakeryDetails()), "billing.details.open");
             details.addThemeVariants(ButtonVariant.TERTIARY);
             toolbar.add(details);
         }

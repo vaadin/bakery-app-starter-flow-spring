@@ -86,6 +86,12 @@ public class ClosureAdminView extends VerticalLayout {
                 com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.closure.kind", closure -> getTranslation(closure.getKind().translationKey()))));
 
         crud = new Crud<>(PickupClosure.class, grid, editor());
+        // A plus on a narrow screen, with its words as tooltip and name, and
+        // the words beside it where there is room.
+        var create = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new com.vaadin.flow.component.button.Button(
+                new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.PLUS)), "admin.closure.add");
+        create.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.PRIMARY);
+        crud.setNewButton(create);
         crud.setSizeFull();
         Translations.onLocale(this, locale -> crud.setI18n(texts(locale)));
         crud.addSaveListener(event -> saveUnlessItStrandsOrders(event.getItem()));
@@ -131,7 +137,8 @@ public class ClosureAdminView extends VerticalLayout {
         binder.bind(reason, "reason");
         binder.bind(kind, "kind");
 
-        return new BinderCrudEditor<>(binder, new FormLayout(date, location, reason, kind));
+        return new BinderCrudEditor<>(binder,
+                com.vaadin.bakery.base.ui.Forms.autoResponsive(new FormLayout(date, location, reason, kind)));
     }
 
     private CrudI18n texts(java.util.Locale locale) {

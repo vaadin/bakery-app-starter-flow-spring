@@ -577,7 +577,9 @@ vaadin-grid-cell-content:has(.order-board__edit) {
    * wide row, and nothing on the first line moves for it.
    */
   .order-editor__row {
-    grid-template-columns: minmax(0, 1fr) 5.5rem auto 1.75rem;
+    /* The cross's track is its own width: 44 pixels with a finger, which a
+       fixed 1.75rem squeezed back to 28. */
+    grid-template-columns: minmax(0, 1fr) 5.5rem auto auto;
     column-gap: var(--vaadin-gap-xs, .25rem);
     align-items: end;
   }

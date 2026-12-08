@@ -85,6 +85,12 @@ public class UserAdminView extends VerticalLayout {
                 new com.vaadin.bakery.base.ui.NarrowGrid.Field<>("admin.user.locked", this::lockToggle)));
 
         crud = new Crud<>(User.class, grid, editor());
+        // A plus on a narrow screen, with its words as tooltip and name, and
+        // the words beside it where there is room.
+        var create = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new com.vaadin.flow.component.button.Button(
+                new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.PLUS)), "admin.user.new");
+        create.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.PRIMARY);
+        crud.setNewButton(create);
         crud.setSizeFull();
         Translations.onLocale(this, locale -> crud.setI18n(texts(locale)));
 
@@ -121,7 +127,8 @@ public class UserAdminView extends VerticalLayout {
         binder.bind(lastName, "lastName");
         binder.bind(role, "role");
 
-        return new BinderCrudEditor<>(binder, new FormLayout(email, firstName, lastName, role, password));
+        return new BinderCrudEditor<>(binder,
+                com.vaadin.bakery.base.ui.Forms.autoResponsive(new FormLayout(email, firstName, lastName, role, password)));
     }
 
     /** Crud's own buttons and its delete confirmation, in the reader's language. */
