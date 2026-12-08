@@ -182,11 +182,11 @@ public class KitchenBoardView extends VerticalLayout {
         staleMarker.addThemeVariants(BadgeVariant.CONTRAST, BadgeVariant.SMALL);
         staleMarker.setVisible(false);
 
-        var reload = Translations.bindText(new Button(new Icon(VaadinIcon.REFRESH),
+        var reload = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(new Icon(VaadinIcon.REFRESH),
                 event -> refresh()), "kitchen.refresh");
         reload.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
-        var toggle = Translations.bindText(new Button(new Icon(VaadinIcon.CLIPBOARD_TEXT),
+        var toggle = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(new Icon(VaadinIcon.CLIPBOARD_TEXT),
                 event -> toggleSummary()), "kitchen.summary");
         toggle.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 

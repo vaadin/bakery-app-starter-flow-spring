@@ -64,6 +64,43 @@
   gap: var(--vaadin-gap-m, 1rem);
 }
 
+/*
+ * The primary action where the thumb is, on a narrow screen: the row of
+ * actions sticks to the bottom of the scrolling content, over the lines it
+ * scrolls past, and keeps clear of the home bar. The same media query as
+ * Viewport.narrow(), because what is narrow is the window: the basket and the
+ * checkout fill the content area, which has no drawer beside it there.
+ */
+.checkout-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--vaadin-gap-m, 1rem);
+}
+
+@media (max-width: 599.98px) {
+  /* A short basket still puts its button at the bottom: the view is at least
+     as high as the content area, and the row takes the space above it. */
+  .cart-view,
+  .checkout-view {
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+
+  .cart-view__actions,
+  .checkout-view__actions {
+    margin-block-start: auto;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    justify-content: space-between;
+    padding-block: var(--vaadin-gap-s, .5rem) calc(var(--vaadin-gap-s, .5rem) + env(safe-area-inset-bottom, 0px));
+    background: var(--bakery-page, var(--vaadin-background-color, #fff));
+    border-top: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+  }
+}
+
 .cart-badge {
   display: inline-flex;
   align-items: center;

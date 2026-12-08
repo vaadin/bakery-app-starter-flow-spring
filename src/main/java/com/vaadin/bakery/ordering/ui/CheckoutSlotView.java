@@ -75,6 +75,8 @@ public class CheckoutSlotView extends VerticalLayout {
         next.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         next.bindEnabled(state.slotValid());
 
-        add(picker, new com.vaadin.flow.component.html.Div(back, next));
+        var actions = new com.vaadin.flow.component.html.Div(back, next);
+        actions.addClassName("checkout-view__actions");
+        add(picker, actions);
     }
 }

@@ -91,10 +91,13 @@ public class DashboardView extends VerticalLayout {
         addClassName("dashboard");
 
         var selector = new Select<Range>();
-        Translations.bind(selector, selector::setLabel, "dashboard.range");
         selector.setItems(Range.values());
         Translations.onLocale(selector, locale ->
                 selector.setItemLabelGenerator(value -> getTranslation(locale, value.translationKey())));
+        // A calendar and the range it shows: the word "Range" above it said
+        // less than the icon and made the field wider than "This week".
+        com.vaadin.bakery.base.ui.Toolbars.dropdown(selector,
+                com.vaadin.flow.component.icon.VaadinIcon.CALENDAR, "dashboard.range");
         selector.setValue(Range.WEEK);
         selector.addValueChangeListener(event -> range.set(event.getValue()));
 
