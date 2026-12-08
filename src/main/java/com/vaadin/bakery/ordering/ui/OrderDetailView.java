@@ -415,7 +415,7 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
     /** Also the way the board closes the panel, so every gesture asks the same question. */
     @Override
     public void close() {
-        unsaved.leave(this, () -> getUI().ifPresent(ui -> ui.navigate(OrderBoardView.ROUTE)));
+        unsaved.leave(this, () -> getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, OrderBoardView.ROUTE)));
     }
 
 }

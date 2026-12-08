@@ -76,6 +76,8 @@ public class LocationAdminView extends VerticalLayout {
         crud.addSaveListener(event -> attempt(() -> locations.save(event.getItem())));
         crud.addDeleteListener(event -> attempt(() -> locations.delete(event.getItem())));
 
+        // After the view's own listeners: a save they refuse never closes it here.
+        com.vaadin.bakery.base.ui.BackClosable.crud(crud);
         add(Translations.bindText(new H2(), "admin.location.title"), crud);
         // The hours cell is translated by its value provider, and only a reload
         // makes the grid ask for it again.

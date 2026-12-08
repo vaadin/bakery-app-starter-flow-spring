@@ -243,7 +243,7 @@ public class PhoneOrderView extends MasterDetailLayout {
                 orders.place(editor.getLines(), firstName.getValue(), lastName.getValue(), email.getValue(),
                         phone.getValue(), picker.getLocation(), picker.getDate(), picker.getTime(),
                         channel.getValue(), null, currentUser.get().orElse(null));
-                getUI().ifPresent(ui -> ui.navigate(OrderBoardView.ROUTE));
+                getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, OrderBoardView.ROUTE));
             } catch (DomainException failure) {
                 Notification.show(getTranslation(failure.translationKey(), failure.arguments()))
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -570,6 +570,7 @@ public class PhoneOrderView extends MasterDetailLayout {
         close.addThemeVariants(ButtonVariant.TERTIARY);
         Translations.bind(close, close::setAriaLabel, "assistant.photo.close");
         dialog.getHeader().add(close);
+        com.vaadin.bakery.base.ui.BackClosable.dialog(dialog);
         dialog.open();
     }
 

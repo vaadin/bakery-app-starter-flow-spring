@@ -96,7 +96,7 @@ public class NewOrderView extends VerticalLayout implements BoardPanel {
                 // shown again, so without this the order just taken is not in
                 // the list it was taken from.
                 OrderBoardView.refreshBehind(this);
-                getUI().ifPresent(ui -> ui.navigate(OrderBoardView.ROUTE));
+                getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, OrderBoardView.ROUTE));
             } catch (DomainException failure) {
                 Notification.show(getTranslation(failure.translationKey(), failure.arguments()))
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -111,7 +111,7 @@ public class NewOrderView extends VerticalLayout implements BoardPanel {
     /** Escape, the backdrop and the close control, all through the same question. */
     @Override
     public void close() {
-        unsaved.leave(this, () -> getUI().ifPresent(ui -> ui.navigate(OrderBoardView.ROUTE)));
+        unsaved.leave(this, () -> getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, OrderBoardView.ROUTE)));
     }
 
     /** The slowest product actually on the order right now decides the earliest pickup day. */

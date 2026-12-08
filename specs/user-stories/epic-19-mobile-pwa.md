@@ -29,14 +29,14 @@
 **As a** person on a phone **I want** the back button to close the dialog in front of me **so that** I do not leave the page I was on.
 
 **Tasks:**
-- [ ] `base/ui/BackClosable.java` for Dialog, Popover, ConfirmDialog, the Crud editor and the drawer
-- [ ] Push one entry on open with the state `{overlay: n}`, close the topmost on `popstate`, `history.back()` on a close from the screen
-- [ ] A client listener in `src/main/frontend` that keeps our state from the router, or `BeforeLeaveObserver.postpone()` if it cannot
-- [ ] Detail to detail navigation replaces the entry, closing a detail goes back to the master
-- [ ] Full screen overlays and details on a phone, with `100dvh` and the safe areas
-- [ ] Rows in `FEEDBACK-25.4.md`: no history integration on overlays, no full screen variant on Dialog, no replace option on navigation
+- [x] `base/ui/BackClosable.java` for Dialog, Popover, ConfirmDialog, the Crud editor and the drawer
+- [x] Push one entry on open with the state `{overlay: n}`, close the topmost on `popstate`, `history.back()` on a close from the screen
+- [x] A client listener that keeps our state from the router, or `BeforeLeaveObserver.postpone()` if it cannot. It is `META-INF/resources/scripts/back-closable.js`, loaded with `Page.addJavaScript` so it reaches the routes outside the shell, and it cooperates with the router rather than stopping it, which it cannot
+- [x] Detail to detail navigation replaces the entry, closing a detail goes back to the master
+- [x] Full screen overlays and details on a phone, with `100dvh` and the safe areas
+- [x] Rows in `FEEDBACK-25.4.md`: no history integration on overlays, no full screen variant on Dialog, no replace option on navigation
 
-**25.4 APIs:** `Page#getHistory`, `History#pushState`, `History#replaceState`. `UI.navigate` has no replace option in rc3, which is a row in `FEEDBACK-25.4.md`.
+**25.4 APIs:** `Page#getHistory`, `History#replaceState`, `@JsDefinition` with `Element#executeJs(Class)`. `UI.navigate` has no replace option in rc3, which is a row in `FEEDBACK-25.4.md`.
 **Verified by:** `BackClosableBrowserlessTest`, `BackClosesOverlayIT`
 
 ---

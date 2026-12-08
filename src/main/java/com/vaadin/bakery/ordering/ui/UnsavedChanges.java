@@ -49,6 +49,7 @@ final class UnsavedChanges {
             pending = false;
             leave.run();
         });
+        com.vaadin.bakery.base.ui.BackClosable.confirm(dialog);
         dialog.open();
     }
 }

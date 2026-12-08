@@ -60,7 +60,7 @@ TestBench owns, and this list is closed at about ten classes:
 | `BackClosesOverlayIT` | Whether the browser's back button closes an overlay and leaves the URL alone, and whether details replace rather than push. The history lives in the browser |
 | `OfflineOverlayIT` | Whether the layer over a lost connection really eats clicks and keys. The network is turned off through CDP |
 
-Eleven of the twenty in this table are written. Six that are not are `ClipboardPasteIT`, `DatePickerMetadataIT`, `GridProEditIT`, `KitchenBoardPushIT`, `PwaInstallIT` and `UploadDropZoneIT`, and they are the six that need a gesture rather than an assertion: a real drop, a real paste, a double click that a synthesised event does not reproduce, a second browser, and the network turned off. The other three, `MobileReflowIT`, `BackClosesOverlayIT` and `OfflineOverlayIT`, arrive with epic 19, which also writes `PwaInstallIT`. `SpecConsistencyTest` holds the unwritten ones by name and insists every other named class exists.
+Twelve of the twenty in this table are written. Six that are not are `ClipboardPasteIT`, `DatePickerMetadataIT`, `GridProEditIT`, `KitchenBoardPushIT`, `PwaInstallIT` and `UploadDropZoneIT`, and they are the six that need a gesture rather than an assertion: a real drop, a real paste, a double click that a synthesised event does not reproduce, a second browser, and the network turned off. The other two, `MobileReflowIT` and `OfflineOverlayIT`, arrive with epic 19, which wrote `BackClosesOverlayIT` and also writes `PwaInstallIT`. `SpecConsistencyTest` holds the unwritten ones by name and insists every other named class exists.
 
 If a proposed IT is not on this list, it belongs in the browserless tier or the list changes deliberately in this document.
 

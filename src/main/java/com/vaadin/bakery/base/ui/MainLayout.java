@@ -136,6 +136,13 @@ public class MainLayout extends AppLayout {
                 setDrawerOpened(false);
             }
         }));
+
+        // Back closes the drawer while it covers the page, like any overlay.
+        // The client half is loaded on every page of the shell, before the
+        // first overlay or detail: it remembers where each entry was pushed
+        // from, which is what lets closing a detail go back instead of push.
+        BackClosable.drawer(this, () -> viewport.phone().peek() || isOverlay());
+        BackClosable.of(UI.getCurrent());
     }
 
     /**

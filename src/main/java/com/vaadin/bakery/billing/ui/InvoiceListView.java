@@ -277,6 +277,7 @@ toolbar.getStyle().setWidth("100%");
         dialog.setWidth("min(60rem, 95vw)");
         dialog.setHeight("90vh");
         dialog.getFooter().add(Translations.bindText(new Button("", click -> dialog.close()), "pdf.close"));
+        com.vaadin.bakery.base.ui.BackClosable.dialog(dialog);
         dialog.open();
         pdfDialog = dialog;
     }
@@ -432,6 +433,7 @@ toolbar.getStyle().setWidth("100%");
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(Translations.bindText(new Button("", event -> dialog.close()), "admin.cancel"),
                 save);
+        com.vaadin.bakery.base.ui.BackClosable.dialog(dialog);
         dialog.open();
     }
 

@@ -70,6 +70,8 @@ public class ProductEditor extends Dialog {
 
     public ProductEditor(CatalogueService catalogue, List<Category> categories, List<Allergen> allergens,
             SerializableConsumer<Product> onSaved) {
+        // Full screen on a phone, so back has to close it rather than leave.
+        com.vaadin.bakery.base.ui.BackClosable.dialog(this);
         this.catalogue = catalogue;
         Translations.bind(this, this::setHeaderTitle, "admin.product.edit");
         setWidth("62rem");

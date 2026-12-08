@@ -86,6 +86,8 @@ public class ClosureAdminView extends VerticalLayout {
             refresh();
         });
 
+        // After the view's own listeners: a save they refuse never closes it here.
+        com.vaadin.bakery.base.ui.BackClosable.crud(crud);
         add(Translations.bindText(new H2(), "admin.closure.title"), crud);
         // Two cells are translated by their value provider, and only a reload
         // makes the grid ask for them again.
@@ -169,6 +171,7 @@ public class ClosureAdminView extends VerticalLayout {
         // Refused: the row never reaches the database, so the grid is put back
         // to what the database still says.
         dialog.addCancelListener(event -> refresh());
+        com.vaadin.bakery.base.ui.BackClosable.confirm(dialog);
         dialog.open();
     }
 

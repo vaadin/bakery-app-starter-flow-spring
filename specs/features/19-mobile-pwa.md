@@ -69,15 +69,15 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and 
 
 A new helper, `base/ui/BackClosable.java`, serves Dialog, Popover, ConfirmDialog, the Crud editor and the drawer.
 
-- When an overlay opens, it pushes one history entry with the same URL and the state `{overlay: n}`.
-- A `popstate` carrying that state closes the topmost overlay and does not route.
-- Closing an overlay from its own button, from Escape or from outside calls `history.back()` when the entry on top is still ours, so entries never pile up.
-- The first approach is `Page.getHistory().pushState` plus a small client listener in `src/main/frontend` that sees our state before the Flow router does and stops it there. If the router still reacts, the fallback is `BeforeLeaveObserver.postpone()`. Either way it is a row in `FEEDBACK-25.4.md`: a dialog has no history integration of its own.
+- When an overlay opens, it pushes one history entry with the same URL and the state `{overlay: n}`. The entry is pushed through the router, with the same `vaadin-navigate` event the server's own navigations use and `callback: false`, so React Router knows its index and Flow does not ask the server. An entry pushed behind the router's back carries the index of the one under it, and React Router answers a back over it, a zero delta, by reloading the page.
+- A back that lands below the topmost overlay's entry closes the overlays above it and does not route. The router cannot be stopped from seeing the popstate, because listeners on `window` run in the order they were added, capture or not, and its listener was added first; at the same URL it skips the server, so the client listener waits until history settles and then tells the server which level is left, through a DOM event on the topmost overlay's own element. The UI element is inert while a modal dialog is open, so an event there would be dropped.
+- Closing an overlay from its own button, from Escape or from outside goes back over its entry when the entry on top is still ours, so entries never pile up. When a navigation is under way, a link in the drawer for instance, the entry is left behind and skipped: a back or a forward that lands on the entry of an overlay that is no longer open goes on in the same direction.
+- The client listener is `META-INF/resources/scripts/back-closable.js`, loaded with `Page.addJavaScript` by the shell and by the first overlay of any UI, so it also reaches the kitchen and the counter order screen, which are routes outside the shell. The server calls it through `BackClosable.ClientJs`, a `@JsDefinition`, not through JavaScript strings. `BeforeLeaveObserver.postpone()` was not needed. A dialog has no history integration of its own, which is a row in `FEEDBACK-25.4.md`.
 
-Master and detail views, the order board, the shop's product, the kitchen and the counter order, already put the detail in the route.
+Master and detail views, the order board and the shop's product, already put the detail in the route. The kitchen's summary and the counter order screen's assistant are details that are not routes, and the counter order screen is itself a route under the board.
 
-- Opening a detail from another detail replaces the history entry, so one back from any detail lands on the master. `UI.navigate` has no option to replace rather than push in 25.4.0-rc3, so the detail goes through `History.replaceState(state, location, true)`, whose last argument routes to the location without pushing an entry, and the missing option on `navigate` is a row in `FEEDBACK-25.4.md`.
-- Closing a detail goes back when the previous entry is the master, and replaces otherwise, so the close button and the back button end in the same place.
+- Opening a detail from another detail replaces the history entry, so one back from any detail lands on the master. `UI.navigate` has no option to replace rather than push in 25.4.0-rc3, and `History.replaceState(state, location, true)` routes only through the browser, so a browserless test would see no navigation. `base/ui/Details.java` renders the detail through `Router.navigate` with the programmatic trigger, which pushes nothing, and then replaces the URL with `History.replaceState`. Both are rows in `FEEDBACK-25.4.md`.
+- Closing a detail goes back when the previous entry is the master, and replaces otherwise, so the close button and the back button end in the same place. Every entry records the URL it was pushed from, which is how the client knows the master is under the detail. The server renders the master first, and the back that follows, a history navigation to the view the server already shows, is not rendered a second time.
 
 On a phone, `vaadin-dialog-overlay`, `vaadin-confirm-dialog`, the Crud's dialog and the master detail layout's detail fill the screen: full width, `100dvh` high, padded by the safe areas. The old application did the same under 600 pixels; Dialog has no full screen variant to ask for it, which is a row in `FEEDBACK-25.4.md`.
 
@@ -181,11 +181,11 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] The bottom bar hides under `max-height: 500px`
 
 ### AC2: Overlays and back
-- [ ] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
-- [ ] Closing an overlay from the screen leaves no history entry behind
-- [ ] One back from any detail lands on the master, however many details were opened in a row
-- [ ] Overlays and details fill the screen on a phone
-- [ ] The approach taken, and the missing history integration, are rows in `FEEDBACK-25.4.md`
+- [x] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
+- [x] Closing an overlay from the screen leaves no history entry behind
+- [x] One back from any detail lands on the master, however many details were opened in a row
+- [x] Overlays and details fill the screen on a phone
+- [x] The approach taken, and the missing history integration, are rows in `FEEDBACK-25.4.md`
 
 ### AC3: Nothing spills
 - [ ] The order board shows cards on a phone and a grid otherwise, and a card opens the order's details
@@ -225,7 +225,10 @@ The orientation is never locked: the manifest does not set one, and no view asks
 
 ### Still open
 
-Nothing yet.
+- The kitchen's production summary and the counter order screen's assistant are master detail details that are not routes, and back does not close them yet. `BackClosable.track` is the way to add them, reporting the detail's opening and closing on a phone.
+- Crud's own delete confirmation lives inside the web component and is not tracked: back over it closes the editor under it as well.
+- A navigation started while an overlay is open, a link in the drawer for instance, leaves the overlay's entry behind instead of replacing it. It is skipped in the direction of travel, so one back still lands on the page the overlay was on, but `history.length` keeps it.
+- There is no modal Popover in the application, so `BackClosable.popover` has no caller and no test.
 
 ## Test cases
 
