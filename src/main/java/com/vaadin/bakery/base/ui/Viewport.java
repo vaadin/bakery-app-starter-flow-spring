@@ -2,7 +2,11 @@ package com.vaadin.bakery.base.ui;
 
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.component.page.WindowSize;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.signals.Signal;
 import com.vaadin.flow.signals.local.ValueSignal;
 import java.io.Serializable;
@@ -11,26 +15,34 @@ import java.util.Optional;
 /**
  * Which kind of device a UI is on, as signals.
  *
- * One per UI, derived from {@code Page.windowSizeSignal()}, so a view binds a
- * column's visibility or a layout switch to {@link #phone()} instead of
- * reading the window size itself. The numbers are the breakpoints of
- * {@code specs/features/19-mobile-pwa.md}, and the shell's stylesheet uses the
- * same ones, so a view never disagrees with its own CSS about the device.
+ * One per UI, derived from {@code Page.windowSizeSignal()} and from whether the
+ * primary pointer is coarse, so a view binds a column's visibility or a layout
+ * switch to {@link #phone()} instead of reading the window size itself.
  *
- * A browserless test has no window: the page reports nothing and the signal
- * stays at its initial size. {@link #simulate(int, int)} stands in for the
- * browser there, and is what every responsive test drives.
+ * A phone is AppLayout's own touch optimised condition, the media query
+ * {@code (pointer: coarse) and (max-width: 800px) and (min-height: 500px)}
+ * that decides when the layout moves a touch optimised navbar item to the
+ * bottom. The shell's bottom bar, its compact header and its full screen
+ * overlays all switch on that one condition, so the bar is never shown where
+ * the layout keeps it at the top. The stylesheet uses the same query, written
+ * out in {@code styles/base/layout.css}.
+ *
+ * A browserless test has no window and no pointer: the page reports nothing
+ * and the signals stay at their initial values. {@link #simulate(int, int)}
+ * stands in for the browser there, and is what every responsive test drives.
  */
 public final class Viewport implements Serializable {
 
-    /** Narrower than this is a phone. */
-    public static final int PHONE_WIDTH = 600;
-    /** Lower than this is a phone too: a phone in landscape. */
-    public static final int PHONE_HEIGHT = 500;
+    /** Up to this wide, with a coarse pointer, is a phone. AppLayout's number. */
+    public static final int PHONE_MAX_WIDTH = 800;
+    /** At least this high, too: AppLayout keeps the bar at the top below it. */
+    public static final int PHONE_MIN_HEIGHT = 500;
     /** Up to this wide, and not a phone, is a tablet. */
     public static final int TABLET_WIDTH = 1024;
 
     private final ValueSignal<Optional<WindowSize>> simulated = new ValueSignal<>(Optional.empty());
+    private final ValueSignal<Optional<Boolean>> simulatedCoarse = new ValueSignal<>(Optional.empty());
+    private final ValueSignal<Boolean> coarse = new ValueSignal<>(false);
     private final Signal<WindowSize> size;
     private final Signal<Boolean> phone;
     private final Signal<Boolean> tablet;
@@ -38,8 +50,12 @@ public final class Viewport implements Serializable {
     private Viewport(UI ui) {
         var window = ui.getPage().windowSizeSignal();
         size = Signal.computed(() -> simulated.get().orElseGet(window::get));
-        phone = Signal.computed(() -> isPhone(size.get()));
-        tablet = Signal.computed(() -> isTablet(size.get()));
+        var pointer = Signal.computed(() -> simulatedCoarse.get().orElseGet(coarse::get));
+        phone = Signal.computed(() -> isPhone(size.get(), pointer.get()));
+        tablet = Signal.computed(() -> isTablet(size.get(), pointer.get()));
+        // The window size has a signal of its own; the pointer is asked once.
+        // It is the same media feature AppLayout reads, so the two agree.
+        ui.getPage().executeJs(PointerJs.class).coarse().then(Boolean.class, coarse::set);
     }
 
     /** The one for this UI, created the first time it is asked for. */
@@ -52,12 +68,12 @@ public final class Viewport implements Serializable {
         return viewport;
     }
 
-    /** True under 600 pixels wide, or under 500 high. */
+    /** True with a coarse pointer, up to 800 pixels wide and at least 500 high. */
     public Signal<Boolean> phone() {
         return phone;
     }
 
-    /** True from 600 to 1024 pixels wide, when it is not a phone. */
+    /** True up to 1024 pixels wide, when it is not a phone. */
     public Signal<Boolean> tablet() {
         return tablet;
     }
@@ -68,16 +84,24 @@ public final class Viewport implements Serializable {
     }
 
     /**
-     * Fixes the size, as if the browser had reported it. For tests: browserless
-     * has no window, and {@code Page.setWindowSize} is not public.
+     * Fixes the size, as if the browser had reported it, on a touch screen.
+     * For tests: browserless has no window, and {@code Page.setWindowSize} is
+     * not public.
      */
     public void simulate(int width, int height) {
+        simulate(width, height, true);
+    }
+
+    /** Fixes the size and whether the pointer is coarse, a finger, or fine, a mouse. */
+    public void simulate(int width, int height, boolean coarsePointer) {
         simulated.set(Optional.of(new WindowSize(width, height)));
+        simulatedCoarse.set(Optional.of(coarsePointer));
     }
 
     /** Back to whatever the browser reports. */
     public void stopSimulating() {
         simulated.set(Optional.empty());
+        simulatedCoarse.set(Optional.empty());
     }
 
     /**
@@ -89,11 +113,20 @@ public final class Viewport implements Serializable {
         return size.width() > 0 && size.height() > 0;
     }
 
-    static boolean isPhone(WindowSize size) {
-        return isKnown(size) && (size.width() < PHONE_WIDTH || size.height() < PHONE_HEIGHT);
+    static boolean isPhone(WindowSize size, boolean coarsePointer) {
+        return isKnown(size) && coarsePointer
+                && size.width() <= PHONE_MAX_WIDTH && size.height() >= PHONE_MIN_HEIGHT;
     }
 
-    static boolean isTablet(WindowSize size) {
-        return isKnown(size) && !isPhone(size) && size.width() <= TABLET_WIDTH;
+    static boolean isTablet(WindowSize size, boolean coarsePointer) {
+        return isKnown(size) && !isPhone(size, coarsePointer) && size.width() <= TABLET_WIDTH;
+    }
+
+    /** The pointer media feature, read the way AppLayout's stylesheet reads it. */
+    @JsDefinition
+    public interface PointerJs extends JsInvokers {
+
+        @JsExpression("return window.matchMedia('(pointer: coarse)').matches")
+        PendingJavaScriptResult coarse();
     }
 }

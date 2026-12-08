@@ -38,6 +38,7 @@ Application stylesheets are written against the shared `--vaadin-*` tokens rathe
 - CSS lives under `src/main/resources/META-INF/resources/`. `styles.css` contains nothing but `@import` lines, one per view or component file.
 - Files: `base/layout.css`, `base/typography.css`, then `views/<view-name>.css` and `components/<component-name>.css`.
 - Every view sets its own class name and its stylesheet scopes everything under it, so no rule leaks.
+- A stylesheet styles only our own elements, or a Vaadin component through its documented public surface: the theme properties (`--vaadin-*`, `--lumo-*`, `--aura-*`) its styling page lists, and its documented parts and state attributes. Never an undocumented internal custom property, and never `!important` against a component's own styles or the inline size it writes. Where a component has a Java API for the thing, its size, its overlay size, its editor position, the API is used, bound to a signal when it depends on the device. Anything that cannot be done that way is a row in `FEEDBACK-25.4.md`, not a rule.
 
 ## The palette
 
@@ -87,12 +88,12 @@ Before these, five views had each defined their own panel with five slightly dif
 
 ## Mobile
 
-The bakery is used on a phone at the counter and by customers on the street. Every screen works from 320 CSS pixels wide, a phone at 200% zoom, up to a desktop, in portrait and landscape. `features/19-mobile-pwa.md` is the full behaviour and owns the breakpoints: a phone is under 600 pixels wide or under 500 high, a tablet 600 to 1024 wide, and `base/ui/Viewport.java` turns the window size into the `phone()` and `tablet()` signals every view binds to.
+The bakery is used on a phone at the counter and by customers on the street. Every screen works from 320 CSS pixels wide, a phone at 200% zoom, up to a desktop, in portrait and landscape. `features/19-mobile-pwa.md` is the full behaviour and owns the breakpoints. A phone is `AppLayout`'s own touch optimised condition, `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)`, the one under which it moves the bottom bar to the bottom, so the bar, the compact header and the full screen overlays switch together and the application never overrides the layout. A tablet is up to 1024 wide when it is not a phone. `base/ui/Viewport.java` turns the window size and the pointer into the `phone()` and `tablet()` signals every view binds to, and the stylesheets write the same media query out.
 
 | Surface | Behaviour on a small screen |
 | --- | --- |
-| Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A bottom bar of up to four icon destinations per role plus More, hidden while the keyboard is open. Safe areas respected |
-| Overlays | Full screen. Back closes the topmost one, and moving between details replaces the history entry |
+| Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A bottom bar of up to four icon destinations per role plus More, gone when the height drops under 500 pixels, an open keyboard or a phone on its side, because `AppLayout` keeps it at the top there. Safe areas respected |
+| Overlays | Full screen, through `Dialog.setWidth` and `setHeight` and `MasterDetailLayout.setOverlaySize` bound to the phone signal. Back closes the topmost one, and moving between details replaces the history entry |
 | Storefront | Single column cards, sticky filter bar, filter selects sized to their items with a prefix icon instead of a long label |
 | Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom |
 | Order board | Cards instead of a grid, each card showing slot, customer, state and total |
