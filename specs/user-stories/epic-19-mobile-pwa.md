@@ -1,0 +1,142 @@
+# Epic 19: Mobile first and an installable application
+
+**Goal:** every screen usable from 320 CSS pixels wide to a desktop, in both orientations, back closing what is open, an installable PWA, and input blocked while the connection is lost.
+**Feature spec:** `specs/features/19-mobile-pwa.md`
+**Dependencies:** epic 18.
+
+---
+
+### US-19.1: The shell on a phone
+
+**As a** customer on the street **I want** a header that fits and the places I use under my thumb **so that** I can move around the bakery with one hand.
+
+**Tasks:**
+- [ ] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()`
+- [ ] Header on a phone: brand icon, view title with ellipsis, cart badge, one user `MenuBar`
+- [ ] Theme, dark mode and language as submenus of the user menu on a phone, icons with a tooltip on a desktop
+- [ ] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, with More opening the drawer and the current one marked
+- [ ] Drawer closes after a navigation on a phone
+- [ ] Safe area padding on the navbar and the bottom bar, `viewport-fit=cover` on `@Viewport`
+- [ ] Bottom bar hidden under `max-height: 500px`
+
+**25.4 APIs:** `Page#windowSizeSignal`, `MenuConfiguration.getMenuEntriesTree`, `AppLayout#addToNavbar(boolean, ...)`.
+**Verified by:** `MobileHeaderBrowserlessTest`
+
+---
+
+### US-19.2: Back closes what is open
+
+**As a** person on a phone **I want** the back button to close the dialog in front of me **so that** I do not leave the page I was on.
+
+**Tasks:**
+- [ ] `base/ui/BackClosable.java` for Dialog, Popover, ConfirmDialog, the Crud editor and the drawer
+- [ ] Push one entry on open with the state `{overlay: n}`, close the topmost on `popstate`, `history.back()` on a close from the screen
+- [ ] A client listener in `src/main/frontend` that keeps our state from the router, or `BeforeLeaveObserver.postpone()` if it cannot
+- [ ] Detail to detail navigation replaces the entry, closing a detail goes back to the master
+- [ ] Full screen overlays and details on a phone, with `100dvh` and the safe areas
+- [ ] Rows in `FEEDBACK-25.4.md`: no history integration on overlays, no full screen variant on Dialog, no replace option on navigation
+
+**25.4 APIs:** `Page#getHistory`, `History#pushState`, `History#replaceState`. `UI.navigate` has no replace option in rc3, which is a row in `FEEDBACK-25.4.md`.
+**Verified by:** `BackClosableBrowserlessTest`, `BackClosesOverlayIT`
+
+---
+
+### US-19.3: Nothing spills sideways
+
+**As a** barista at the counter with a phone **I want** the board as cards **so that** I can read an order without scrolling sideways.
+
+**Tasks:**
+- [ ] Order board: cards on a phone with slot, customer, state badge and total, a tap opening the details
+- [ ] Admin grids: two or three columns on a phone through `Column.bindVisible`, the rest in the row's details, the desktop banner
+- [ ] CSS row grids checked at 320 and fixed with `minmax(0, 1fr)`, `flex-wrap`, `min-width: 0` and `overflow-wrap: anywhere`
+- [ ] Kitchen as a snapped row of columns, tickets at least 44 pixels
+- [ ] `ResponsiveBoardBrowserlessTest` written and removed from the gap list in `SpecConsistencyTest`
+
+**25.4 APIs:** `Column#bindVisible`, `Card`.
+**Verified by:** `ResponsiveBoardBrowserlessTest`, `MobileReflowIT`
+
+---
+
+### US-19.4: Forms and dropdowns that fit
+
+**As a** customer checking out on a phone **I want** fields one under another and the button where my thumb is **so that** ordering does not need a computer.
+
+**Tasks:**
+- [ ] Every form without steps auto responsive, `setColumnWidth("16rem")`, `setLabelsAside(true)`
+- [ ] Toolbar selects and combo boxes at `fit-content` with a minimum, a prefix icon on a phone, `setOverlayWidth` to the items
+- [ ] Header menus icon only
+- [ ] Toolbar buttons icon and tooltip on a phone, text from tablet width through a container query
+- [ ] Primary action pinned to the bottom in the cart and the checkout
+
+**25.4 APIs:** `FormLayout#setAutoResponsive`, `FormLayout#setLabelsAside`, `Select#setOverlayWidth`, `ComboBox#setOverlayWidth`.
+**Verified by:** `MobileReflowIT`
+
+---
+
+### US-19.5: Install the bakery
+
+**As a** regular customer **I want** the bakery on my home screen **so that** it opens like an app and tells me what to do when there is no connection.
+
+**Tasks:**
+- [ ] `@PWA` with `description`, `display = "standalone"`, the offline image and the icon in `offlineResources`
+- [ ] A 512 pixel `icon.png` with the hat inside the maskable safe area
+- [ ] `offline.html` in English and Spanish from `navigator.language`, hours and telephone written in, reload on `online`
+- [ ] `PwaInstallIT` written and removed from the browser tier list in `SpecConsistencyTest`
+
+**25.4 APIs:** none new, `@PWA` as in 25.3.
+**Verified by:** `PwaInstallIT`
+
+---
+
+### US-19.6: Blocked while the connection is lost
+
+**As a** customer placing an order **I want** the screen to stop me while the bakery cannot hear me **so that** I never believe an order went through when it did not.
+
+**Tasks:**
+- [ ] `styles/base/connection.css`: a fixed layer on `vaadin-connection-indicator[offline]` and `[reconnecting]` that takes every pointer event, above every overlay, after a short delay
+- [ ] The status message as a centred card with an icon and a spinner
+- [ ] `document.body.inert` while the layer shows, cleared on reconnect
+- [ ] `base/ui/ConnectionIndicatorBinding.java`: the three texts from the bundles, set on attach and on locale change
+- [ ] A row in `FEEDBACK-25.4.md` for the deprecated reconnect dialog texts, and one for the browser `offline` event if Flow does not react to it
+
+**25.4 APIs:** `Page#executeJs`, the client's `window.Vaadin.connectionIndicator`.
+**Verified by:** `ConnectionTextsBrowserlessTest`, `OfflineOverlayIT`
+
+---
+
+### US-19.7: Zoom, orientation and text size
+
+**As a** person who reads with large text **I want** every screen to work at 200% **so that** I do not have to choose between reading and using it.
+
+**Tasks:**
+- [ ] Sweep every route as every role at 320 by 568, 360 by 800, 390 by 844, 800 by 360, 768 by 1024, and a desktop at `font-size: 200%`
+- [ ] Fix what breaks
+- [ ] `MobileReflowIT` asserting no horizontal scroll and 44 pixel targets
+
+**Verified by:** `MobileReflowIT`
+
+---
+
+### US-19.8: Records
+
+**Tasks:**
+- [ ] Every workaround of the epic is a row in `FEEDBACK-25.4.md`
+- [ ] `CHANGELOG-RISK.md` if a preview API comes in
+- [ ] `05-theming.md` agrees with the feature document
+- [ ] `NEXT.md` says where the work stopped
+
+**Verified by:** `SpecConsistencyTest`, `TranslationCompletenessTest`, `NoHardcodedStringsTest`
+
+---
+
+## Left undone
+
+Nothing yet. See **Still open** in the feature document.
+
+## Definition of Done
+
+- [ ] Every acceptance criterion in `features/19-mobile-pwa.md` is checked
+- [ ] Every test case in its table exists, in the tier the table names
+- [ ] `./mvnw verify` is green on the default profile, and `./mvnw verify -Pit` with the four new ITs
+- [ ] Every route checked with Playwright at 320, 390 and 800 by 360 and on a desktop, as every role
+- [ ] Every new user visible string is in both bundles
