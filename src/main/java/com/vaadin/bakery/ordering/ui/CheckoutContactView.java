@@ -10,7 +10,6 @@ import com.vaadin.flow.component.InputMode;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -85,8 +84,8 @@ public class CheckoutContactView extends VerticalLayout {
         binder.addValueChangeListener(event -> state.contactValid().set(isSubmitReady()));
         state.contactValid().set(isSubmitReady());
 
-        var form = new FormLayout(firstName, lastName, email, phone, note);
-        form.setColspan(note, 2);
+        var form = com.vaadin.bakery.base.ui.Forms.autoResponsive(
+                new FormLayout(firstName, lastName, email, phone, note));
 
         // Forward asks for everything this step owes the order. The binder puts
         // the message on each field that is not right; this also focuses the
@@ -113,7 +112,8 @@ public class CheckoutContactView extends VerticalLayout {
         var back = Translations.bindText(new Button("",
                 event -> getUI().ifPresent(ui -> ui.navigate("cart"))), "checkout.back");
 
-        var actions = new HorizontalLayout(back, next);
+        var actions = new com.vaadin.flow.component.html.Div(back, next);
+        actions.addClassName("checkout-view__actions");
         add(form, actions);
     }
 

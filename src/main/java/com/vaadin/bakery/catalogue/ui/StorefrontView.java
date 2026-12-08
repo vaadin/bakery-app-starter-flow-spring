@@ -128,12 +128,9 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
     /**
      * The four filters as a form rather than a row of fields.
      *
-     * Auto responsive rather than responsive steps: the column count is derived
-     * from the bar's own width against {@code columnWidth}, and the labels move
-     * beside their fields when there is room and back above them when there is
-     * not. That last part is the reason for the mode. It is a measurement the
-     * component makes of itself, and a breakpoint cannot express it, because the
-     * bar's width depends on the drawer and not on the window.
+     * Responsive steps measured against the bar's own width, so the drawer
+     * counts, and on a narrow screen a second set of steps without labels: the
+     * fields carry an icon each and are as wide as their items.
      */
     private Component filterBar() {
         var search = new TextField();
@@ -202,7 +199,6 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
         sort.bindValue(filters.sort(), filters.sort()::set);
 
         var bar = new FormLayout();
-        bar.addClassName("storefront-view__filters");
         // Four columns, two, then one, and the labels move beside their fields
         // only in that last state. Four filters divide evenly into all three
         // counts, so no state ever strands a field on a row of its own: that is
@@ -218,21 +214,63 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
                 new FormLayout.ResponsiveStep("34em", 2, FormLayout.ResponsiveStep.LabelsPosition.TOP),
                 new FormLayout.ResponsiveStep("52em", 4, FormLayout.ResponsiveStep.LabelsPosition.TOP));
         bar.setLabelWidth("6em");
-        filter(bar, search, "catalogue.search");
-        filter(bar, category, "catalogue.category");
-        filter(bar, allergens, "catalogue.allergens.exclude");
-        filter(bar, sort, "catalogue.sort");
-        return bar;
+
+        // Every field carries an icon and its words as its accessible name, so
+        // it says what it is without the label, and each is as wide as its
+        // longest item rather than as its column.
+        search.setPrefixComponent(new com.vaadin.flow.component.icon.Icon(
+                com.vaadin.flow.component.icon.VaadinIcon.SEARCH));
+        Translations.bind(search, search::setAriaLabel, "catalogue.search");
+        search.setWidthFull();
+        com.vaadin.bakery.base.ui.Toolbars.dropdown(category,
+                com.vaadin.flow.component.icon.VaadinIcon.TAGS, "catalogue.category");
+        com.vaadin.bakery.base.ui.Toolbars.dropdown(sort,
+                com.vaadin.flow.component.icon.VaadinIcon.SORT, "catalogue.sort");
+        // A multi select combo box has no prefix in Java, unlike its single
+        // select sibling: its placeholder says what it is, and its overlay is
+        // as wide as the longest allergen rather than as the field.
+        Translations.bind(allergens, allergens::setAriaLabel, "catalogue.allergens.exclude");
+        com.vaadin.bakery.base.ui.Toolbars.fit(allergens, locale -> allergenItems.stream()
+                .map(item -> getTranslation(locale, item.translationKey())));
+
+        // Each label belongs to its form item and not to its field, because that
+        // is what the layout moves to the side of the field: a label set on the
+        // field itself stays above it at every width.
+        var labels = List.of(Translations.bindText(new Span(), "catalogue.search"),
+                Translations.bindText(new Span(), "catalogue.category"),
+                Translations.bindText(new Span(), "catalogue.allergens.exclude"),
+                Translations.bindText(new Span(), "catalogue.sort"));
+        List<Component> fields = List.of(search, category, allergens, sort);
+
+        // On a narrow screen the labels give way to the icons, and the fields
+        // are a row that wraps: the search on a line of its own, the rest side
+        // by side where they fit. A form item keeps room for its label even
+        // when the label is hidden, so the fields move out of the form instead
+        // of hiding its labels, and back into it on a wide screen.
+        var compact = new Div();
+        compact.addClassName("storefront-view__filters-compact");
+        var filters = new Div(bar, compact);
+        filters.addClassName("storefront-view__filters");
+        filters.whenAttached(ui -> {
+            var narrow = com.vaadin.bakery.base.ui.Viewport.of(ui).narrow();
+            return Signal.effect(filters, () -> {
+                var small = narrow.get();
+                bar.removeAll();
+                compact.removeAll();
+                if (small) {
+                    fields.forEach(compact::add);
+                } else {
+                    for (int i = 0; i < fields.size(); i++) {
+                        bar.addFormItem(fields.get(i), labels.get(i));
+                    }
+                }
+                bar.setVisible(!small);
+                compact.setVisible(small);
+            });
+        });
+        return filters;
     }
 
-    /**
-     * One labelled filter. The label belongs to the form item and not to the
-     * field, because that is what the layout moves to the side of the field: a
-     * label set on the field itself stays above it at every width.
-     */
-    private static FormLayout.FormItem filter(FormLayout bar, Component field, String key) {
-        return bar.addFormItem(field, Translations.bindText(new Span(), key));
-    }
 
     private void addToCart(ProductCard card) {
         cart.add(card.id(), 1, null);

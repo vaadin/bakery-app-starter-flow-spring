@@ -114,11 +114,13 @@ The breakpoint is a container query on the board's own width, `kitchen` under 40
 
 ### Forms and dropdowns
 
-- **Forms.** Every `FormLayout` without steps, the checkout contact, the Crud editors, the new order and the counter order, moves to `setAutoResponsive(true)` with `setColumnWidth("16rem")` and `setLabelsAside(true)`. The auto responsive layout puts the labels beside the fields only where a column has room for both, and above them under 600 pixels. This revisits the side labels decision in feature 18, which rejected them because the editors were fixed two column forms: an auto responsive form chooses its own columns, so the conflict that decision named does not arise.
-- **Dropdowns in toolbars.** The Select and ComboBox fields of the storefront filters, the dashboard, the invoices and the slot picker get `width: fit-content` with a minimum. On a phone a long label becomes a prefix icon, and the label stays as the `aria-label`. `setOverlayWidth` sizes the overlay to its items.
-- **Header menus** are icons only.
-- **Toolbar buttons** are an icon with a tooltip on a phone. Their text appears from tablet width up, through a container query that hides the label's `<span>`. A button whose icon is ambiguous keeps its text at every width.
-- **The primary action** is pinned to the bottom of the screen in the cart and in the checkout, above the safe area.
+- **Forms.** Every `FormLayout` without steps, the checkout contact, the Crud editors of people, locations and closures, the new order and the counter order, goes through `base/ui/Forms.java`: `setAutoResponsive(true)` with `setColumnWidth("16rem")`, columns and fields expanded, and `setLabelsAside` bound to the negation of `Viewport.narrow()`. The labels sit beside the fields wherever the layout finds room for both, and above them under 600 pixels whatever the form's width. This revisits the side labels decision in feature 18, which rejected them because the editors were fixed two column forms: an auto responsive form chooses its own columns, so the conflict that decision named does not arise. The two forms with responsive steps of their own keep them: the storefront's filter bar, below, and the product editor.
+- **Dropdowns.** The Select fields of the storefront filters, the dashboard, the invoices and the slot picker are as wide as their longest item, through `base/ui/Toolbars.java`. `width: fit-content` does not do it: the value does not count towards the field's own size, so it gives the field's default 12em. The width is counted in Java from the texts the field can show, at 0.62em a character plus the room of the icon, the toggle and the padding, again on every locale change; a label above the field can make it as wide as the label and never wider. A toolbar dropdown has no label: an icon in its prefix says what it is, and the label is its `aria-label` and its tooltip. The slot picker is a form and keeps its labels, with an icon in each field as well. A Select's overlay is already as wide as its items; the storefront's allergen filter, a `MultiSelectComboBox`, gets `setOverlayWidth` from its longest allergen, and has no icon because the component has no prefix. All of it is a row in `FEEDBACK-25.4.md`.
+- **The storefront's filters** keep their responsive steps from 600 pixels up. Under 600 the fields leave the form for a row that wraps, with their icons and without their labels: the search on a line of its own, the rest as wide as their items. A form item keeps the room of a hidden label, which is why the fields move rather than the labels hide.
+- **Header menus** are icons: the language is its flag, the person is their avatar, with the name as its tooltip.
+- **Toolbar buttons** are an icon with a tooltip and an `aria-label` under 600 pixels, and show their text as well from 600 pixels up, through `Toolbars.labelledIcon`, which sets the button's own text from `Viewport.narrow()`. The invoices' export and settings, the kitchen's reload and summary, the product admin's new product and the three Crud new buttons. The order board's buttons were icons already. A button whose icon is ambiguous keeps its text at every width: the diagnostics panels' actions, the checkout's Back and Continue.
+- **The primary action** is pinned to the bottom of the screen in the cart and in the checkout steps, under 600 pixels: the row of actions sticks to the bottom of the content, at the bottom of the screen even when the page is short, above the bottom bar and clear of the home bar's safe area.
+- **Touch targets.** With a coarse pointer every button, field, checkbox, menu button, navigation item and link of ours is at least 44 by 44 pixels, from `styles/base/touch.css`: the documented `--vaadin-button-height` and `--vaadin-input-field-height`, and a minimum size on the documented root elements and the navigation item's documented link part where the theme has no property for it. A link inside a paragraph is text, which WCAG 2.5.8 exempts.
 
 ### The installable application and the offline page
 
@@ -205,11 +207,11 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] The kitchen is a snapped row of columns on a phone, with tickets at least 44 pixels high
 
 ### AC4: Forms and dropdowns
-- [ ] Every form without steps is auto responsive, with labels aside where they fit and above under 600 pixels
-- [ ] Toolbar selects size to their content, and on a phone a long label is a prefix icon with the label as `aria-label`
-- [ ] Toolbar buttons are icon and tooltip on a phone, with text from tablet width up
-- [ ] The primary action is pinned to the bottom in the cart and the checkout
-- [ ] Every visible button, link and field is at least 44 pixels in both directions
+- [x] Every form without steps is auto responsive, with labels aside where they fit and above under 600 pixels
+- [x] Toolbar selects size to their content, and on a phone a long label is a prefix icon with the label as `aria-label`
+- [x] Toolbar buttons are icon and tooltip on a phone, with text from tablet width up
+- [x] The primary action is pinned to the bottom in the cart and the checkout
+- [x] Every visible button, link and field is at least 44 pixels in both directions
 
 ### AC5: The installable application
 - [ ] The manifest is linked and has the name, a description, icons of 192 and 512 pixels and `standalone` display
@@ -241,7 +243,10 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - A navigation started while an overlay is open, a link in the drawer for instance, leaves the overlay's entry behind instead of replacing it. It is skipped in the direction of travel, so one back still lands on the page the overlay was on, but `history.length` keeps it.
 - There is no modal Popover in the application, so `BackClosable.popover` has no caller and no test.
 - The tracking page and the checkout's done page were not part of the reflow sweep: both need an order's token, which neither the sweep nor `MobileReflowIT` has. Both are a heading, a badge and a list, the same rows as the checkout review, which is inside the width.
-- `MobileReflowIT` writes MOB-13 twice: the targets this story built, the board's card button and the kitchen's tickets and buttons, are measured and pass; the sweep of every button, link and field is written and disabled until US-19.4, which owns that criterion. MOB-17 is the same, disabled until US-19.4 sizes the selects. MOB-14 passes as written, at a desktop width, before the sweep of US-19.7.
+- MOB-14 passes as written, at a desktop width, before the sweep of US-19.7.
+- The 44 pixel sweep, MOB-13, runs in the default theme. Aura reads the same documented properties and the same root element minimums, and was looked at by hand, not swept.
+- A dropdown's width is an estimate from its characters: a value of wide capitals could be cut with an ellipsis in the field, never in the overlay. No item of the application is.
+- The allergen filter has no icon: `MultiSelectComboBox` has no prefix.
 - The product grid's category filter lives in its column's header, so it goes with the column on a narrow screen. The name search stays.
 
 ## Test cases
@@ -267,6 +272,10 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | MOB-15 | The product grid at 360 | Loading it | Two or three columns show, and the desktop banner is visible | testbench | `MobileReflowIT` |
 | MOB-16 | A dialog at 360, with a coarse pointer | Opening it | Its overlay is as wide as the viewport and as high less the theme's bottom gap | testbench | `MobileReflowIT` |
 | MOB-17 | The storefront at 360 | Reading the filter selects | Each is no wider than its widest item and its prefix | testbench | `MobileReflowIT` |
+| MOB-23 | A form without steps, wide then narrow | Building it, then crossing 600 pixels | Auto responsive with a 16rem column, labels aside when wide and above when narrow | browserless | `CompactControlsBrowserlessTest` |
+| MOB-24 | A toolbar button, wide then narrow | Crossing 600 pixels | Its text shows when wide; when narrow it is an icon with the text as tooltip and `aria-label` | browserless | `CompactControlsBrowserlessTest` |
+| MOB-25 | A toolbar select | Building it | No label, an icon in its prefix, the label as `aria-label`, and a width counted from its longest item | browserless | `CompactControlsBrowserlessTest` |
+| MOB-26 | The storefront, wide then narrow | Crossing 600 pixels | The labelled form with its three steps when wide; the fields in a row of their own, with icons, when narrow | browserless | `CompactControlsBrowserlessTest` |
 | MOB-18 | A dialog open in a browser | `driver.navigate().back()` | The dialog is gone and the URL is unchanged | testbench | `BackClosesOverlayIT` |
 | MOB-19 | The board, with three details opened one from another | One back | The master is showing, with no detail open | testbench | `BackClosesOverlayIT` |
 | MOB-20 | The drawer open on a phone | One back | The drawer is closed and the view did not change | testbench | `BackClosesOverlayIT` |
