@@ -85,7 +85,7 @@ public class SecurityConfiguration {
                         // followed the redirect instead of asking for the
                         // credentials, and a scraper read a login form.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/robots.txt", "/icons/**", "/images/**", "/styles.css", "/styles/**",
+                        .requestMatchers("/robots.txt", "/icons/**", "/images/**", "/styles.css", "/styles/**", "/scripts/**",
                                 "/offline.html", "/manifest.webmanifest", "/sw.js", "/attachments/**")
                         .permitAll()
                         // The actuator is not here any more: it has a chain of

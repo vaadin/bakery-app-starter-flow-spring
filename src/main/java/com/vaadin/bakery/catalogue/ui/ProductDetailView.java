@@ -73,7 +73,7 @@ public class ProductDetailView extends VerticalLayout implements BeforeEnterObse
     private Button close() {
         var button = new Button(new com.vaadin.flow.component.icon.Icon(
                 com.vaadin.flow.component.icon.VaadinIcon.CLOSE),
-                event -> getUI().ifPresent(ui -> ui.navigate(StorefrontView.class)));
+                event -> getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, StorefrontView.ROUTE)));
         button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         // A cross with no words still has to say what it does out loud, and the
         // escape key and a click outside already do the same thing.

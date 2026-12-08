@@ -33,6 +33,8 @@ public class PickupChangeDialog extends Dialog {
 
     public PickupChangeDialog(SlotService slots, List<PickupLocation> locations, Order order, Move move,
             Runnable moved) {
+        // Full screen on a phone, so back has to close it rather than leave.
+        com.vaadin.bakery.base.ui.BackClosable.dialog(this);
         int leadTime = order.getItems().stream()
                 .mapToInt(item -> item.getProduct().getLeadTimeDays())
                 .max()

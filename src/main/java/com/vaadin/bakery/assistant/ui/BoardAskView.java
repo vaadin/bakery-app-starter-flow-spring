@@ -73,7 +73,7 @@ public class BoardAskView extends VerticalLayout implements BoardPanel {
 
     @Override
     public void close() {
-        getUI().ifPresent(ui -> ui.navigate(OrderBoardView.ROUTE));
+        getUI().ifPresent(ui -> com.vaadin.bakery.base.ui.Details.close(ui, OrderBoardView.ROUTE));
     }
 
     AskPanel ask() {

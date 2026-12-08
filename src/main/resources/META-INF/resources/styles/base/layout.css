@@ -288,3 +288,66 @@ vaadin-app-layout {
   align-items: center;
   gap: .6rem;
 }
+
+/* Overlays on a phone fill the screen. A dialog floating in the middle of a
+   small screen leaves a strip of the page around it that does nothing but
+   invite a tap that closes it. Dialog has no full screen variant to ask for,
+   so the shell states it once for every dialog, confirmation and Crud editor,
+   at the same breakpoint as Viewport.phone(). The overlay host already keeps
+   clear of the notch and the home bar through the safe area insets; the
+   viewport inset it adds on top of them goes. */
+@media (max-width: 599.98px), (max-height: 499.98px) {
+  vaadin-dialog,
+  vaadin-confirm-dialog,
+  vaadin-crud {
+    --vaadin-overlay-viewport-inset: 0px;
+    --vaadin-overlay-viewport-bottom: 0px;
+  }
+
+  vaadin-dialog::part(overlay),
+  vaadin-confirm-dialog::part(overlay),
+  vaadin-crud::part(overlay) {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100%;
+    height: 100dvh !important;
+    max-height: 100% !important;
+    border-radius: 0;
+    border-width: 0;
+    box-shadow: none;
+  }
+
+  /* The content takes the height and the buttons sit at the bottom, under
+     the thumb, clear of the home bar. */
+  vaadin-dialog::part(overlay),
+  vaadin-confirm-dialog::part(overlay) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  vaadin-dialog::part(content),
+  vaadin-confirm-dialog::part(content) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  vaadin-dialog::part(header),
+  vaadin-confirm-dialog::part(header) {
+    padding-top: max(env(safe-area-inset-top, 0px), var(--vaadin-dialog-padding, var(--vaadin-padding-l, 1rem)));
+  }
+
+  vaadin-dialog::part(footer),
+  vaadin-confirm-dialog::part(footer) {
+    border-radius: 0;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--vaadin-dialog-padding, var(--vaadin-padding-l, 1rem)));
+  }
+
+  /* The detail of a master detail layout covers the master edge to edge. */
+  vaadin-master-detail-layout[overlay]::part(detail) {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

@@ -207,6 +207,7 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(Translations.bindText(new Button("", event -> dialog.close()), "admin.cancel"),
                 save);
+        com.vaadin.bakery.base.ui.BackClosable.dialog(dialog);
         dialog.open();
     }
 
@@ -228,6 +229,7 @@ public class TrackingView extends VerticalLayout implements BeforeEnterObserver 
                 Notification.show(getTranslation(failure.translationKey(), failure.arguments()));
             }
         });
+        com.vaadin.bakery.base.ui.BackClosable.confirm(dialog);
         dialog.open();
     }
 
