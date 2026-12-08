@@ -36,12 +36,13 @@ Everything on that list returns here except the last one, which returns as a lay
 
 | Name | Condition | Effect |
 | --- | --- | --- |
-| phone | width under 600 pixels, or height under 500 pixels | Full screen overlays, cards instead of grids, the bottom bar |
-| tablet | 600 to 1024 pixels wide | The drawer as an overlay, grids with fewer columns |
+| phone | a coarse pointer, up to 800 pixels wide and at least 500 high: `(pointer: coarse) and (max-width: 800px) and (min-height: 500px)` | The bottom bar, the compact header, full screen overlays, cards instead of grids |
+| tablet | up to 1024 pixels wide, when not a phone | Grids with fewer columns |
 | desktop | over 1024 pixels wide | As it is today |
-| keyboard open | `max-height: 500px` | The bottom bar is hidden |
 
-One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and `tablet()`, derived from `UI.getPage().windowSizeSignal()`. Views bind column visibility and layout switches to it inside `whenAttached`, with `Column.bindVisible`, `bindDrawerOpened` and their kind. CSS uses the same numbers, so a view never disagrees with its own stylesheet about which device it is on. No view reads the window size any other way.
+The phone row is not ours: it is the condition under which `AppLayout` moves a touch optimised navbar item to the bottom, read from its own stylesheet in 25.4.0-rc1, and the application accepts it rather than overriding it. Where the condition does not hold, `AppLayout` keeps that item in the top navbar, so the bottom bar is shown exactly when the condition holds and hidden otherwise, and the compact header and the full screen overlays switch with it. The consequences are deliberate: a narrow desktop window driven by a mouse is not a phone, a phone on its side, under 500 pixels high, is not a phone either, and an open keyboard that leaves less than 500 pixels takes the bar away by the same rule. The drawer goes to overlay mode on its own, wider breakpoint, `(max-width: 800px), (max-height: 600px)`, which the application does not touch either.
+
+One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and `tablet()`, derived from `UI.getPage().windowSizeSignal()` and from `matchMedia('(pointer: coarse)')`, asked once per UI through a `@JsDefinition`. Views bind column visibility and layout switches to it inside `whenAttached`, with `Column.bindVisible`, `bindDrawerOpened` and their kind. CSS writes the same media query out, so a view never disagrees with its own stylesheet, or with `AppLayout`, about which device it is on. No view reads the window size any other way.
 
 ## Behaviour
 
@@ -51,7 +52,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and 
 
 - **The header on a phone** has four things: the brand icon, the view title, cut with an ellipsis, the cart badge, and one avatar `MenuBar`. Theme, dark mode and language move into that user menu as submenus, each with an icon and its label. For a visitor who is not signed in, the same menu has a person icon instead of an avatar and holds the same three submenus plus Log in.
 - **The header on a desktop** keeps theme, dark mode and language inline, as icons with a tooltip and an `aria-label`, not as text.
-- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)` so it sits at the bottom. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The cart is the one destination that is not in the tree: it is a public route the drawer deliberately leaves out, so the bar resolves it by its path. The destinations depend on the role:
+- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)`, so `AppLayout` puts it at the bottom on its own breakpoint. Its visibility is bound to `Viewport.phone()`, which is that breakpoint, so it is never shown in the top navbar. On a phone the header has no drawer toggle, bound the same way: More opens the drawer. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The cart is the one destination that is not in the tree: it is a public route the drawer deliberately leaves out, so the bar resolves it by its path. The destinations depend on the role:
 
   | Who | Destinations, in this order |
   | --- | --- |
@@ -63,7 +64,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()` and 
   A person with two roles gets the first row that matches, in the order admin, barista, baker, as the landing page does in feature 18. The last slot is always More, which opens the drawer. The destination the person is on is marked, visually and with `aria-current="page"`.
 - **The drawer on a phone** closes after a navigation, and back closes it, like any other overlay.
 - **Safe areas.** The navbar and the bottom bar pad themselves with `env(safe-area-inset-*)`. `Application` declares `viewport-fit=cover` on its `@Viewport`, which is what makes those insets non zero.
-- **An open keyboard.** The bottom bar hides under `max-height: 500px`, the same trick the old application used. A field and its keyboard get the whole height.
+- **An open keyboard.** A keyboard that leaves less than 500 pixels of height takes the window out of `AppLayout`'s breakpoint, so the bottom bar goes, as the old application's `max-height` rule made it go. A field and its keyboard get the whole height. Nothing of ours does this: it is the same rule as the phone row.
 
 ### Overlays and back
 
@@ -79,7 +80,7 @@ Master and detail views, the order board and the shop's product, already put the
 - Opening a detail from another detail replaces the history entry, so one back from any detail lands on the master. `UI.navigate` has no option to replace rather than push in 25.4.0-rc3, and `History.replaceState(state, location, true)` routes only through the browser, so a browserless test would see no navigation. `base/ui/Details.java` renders the detail through `Router.navigate` with the programmatic trigger, which pushes nothing, and then replaces the URL with `History.replaceState`. Both are rows in `FEEDBACK-25.4.md`.
 - Closing a detail goes back when the previous entry is the master, and replaces otherwise, so the close button and the back button end in the same place. Every entry records the URL it was pushed from, which is how the client knows the master is under the detail. The server renders the master first, and the back that follows, a history navigation to the view the server already shows, is not rendered a second time.
 
-On a phone, `vaadin-dialog-overlay`, `vaadin-confirm-dialog`, the Crud's dialog and the master detail layout's detail fill the screen: full width, `100dvh` high, padded by the safe areas. The old application did the same under 600 pixels; Dialog has no full screen variant to ask for it, which is a row in `FEEDBACK-25.4.md`.
+On a phone, dialogs, confirmations, the Crud's dialog and the master detail layout's detail fill the screen. Through the components' own API where there is one: `base/ui/PhoneOverlays.java` sets a `Dialog`'s and a `ConfirmDialog`'s width and height to 100%, and a `MasterDetailLayout`'s overlay size to 100%, while `Viewport.phone()` holds, and gives back the size the view asked for when it stops holding. Every dialog and confirmation gets it by registering with `BackClosable`, and the four master detail layouts register themselves. The stylesheet only removes the theme's frame, through the documented `--vaadin-overlay-viewport-inset` and `--aura-master-detail-layout-detail-inset` and the documented `::part(overlay)`, and sizes the Crud's `::part(overlay)`, because Crud has no Java API for its dialog's size. The overlay host keeps clear of the notch and the home bar by itself, and keeps the theme's 8 pixel gap at the bottom, which no documented property removes. The old application did the same under 600 pixels; Dialog has no full screen variant to ask for it, which is a row in `FEEDBACK-25.4.md`.
 
 ### The order board
 
@@ -152,8 +153,9 @@ The orientation is never locked: the manifest does not set one, and no view asks
 
 | Scenario | Behaviour |
 | --- | --- |
-| A phone in landscape, 800 by 360 | It is a phone, height under 500. Overlays are full screen and the board shows cards. The bottom bar is hidden by the keyboard rule, which is right here too: the height is what is scarce, and the drawer toggle is still in the header |
-| The window is resized across 600 pixels with the board open | The board switches between cards and grid in place. The selection and the open detail survive |
+| A phone in landscape, 800 by 360 | Not a phone: under 500 pixels high, `AppLayout` keeps the bar at the top, so it is hidden, the drawer toggle is in the header and overlays keep their own size. The height is what is scarce, and a bar would take it |
+| A desktop window 360 pixels wide, with a mouse | Not a phone: the pointer is fine, `AppLayout` keeps the bar at the top, so it is hidden and the header is the desktop one |
+| The window is resized across 800 pixels with the board open, on a touch screen | The board switches between cards and grid in place. The selection and the open detail survive |
 | A detail is open on a phone and the person presses back | The detail closes and the master shows. The URL is the master's |
 | Three details opened one from another | One back lands on the master, not on the second detail |
 | A dialog is open and the person navigates from the bottom bar | The dialog closes and its history entry is replaced by the navigation, not left behind |
@@ -178,7 +180,7 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] The active destination is marked, visually and with `aria-current`
 - [x] The drawer closes after a navigation on a phone
 - [x] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
-- [x] The bottom bar hides under `max-height: 500px`
+- [x] The bottom bar is hidden under 500 pixels high, where `AppLayout` keeps it at the top
 
 ### AC2: Overlays and back
 - [x] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
@@ -242,6 +244,8 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | MOB-06 | A barista, a baker and an admin on a phone | Building the shell for each | Each bottom bar has the destinations of its row in the table, plus More | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-07 | Anyone on a phone | Building the header | Theme, dark mode and language are submenus of the user menu, and not in the header row | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-08 | A barista on the order board, on a phone | Reading the bottom bar | Orders is marked current | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-21 | A narrow window with a fine pointer, and a phone on its side | Building the shell for each | No bottom bar, and the drawer toggle is in the header | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-22 | A dialog with its own width, on a phone | Opening it, then leaving the phone breakpoint | 100% wide and high on the phone, its own width again after | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-09 | A view with a dialog | Opening the dialog, then simulating back | One entry was pushed, the dialog is closed, the route did not change | browserless | `BackClosableBrowserlessTest` |
 | MOB-10 | An open dialog | Closing it from its own button | `history.back()` is called once and no entry is left | browserless | `BackClosableBrowserlessTest` |
 | MOB-11 | A ConfirmDialog over a Dialog | Simulating back | Only the ConfirmDialog closes | browserless | `BackClosableBrowserlessTest` |
@@ -249,7 +253,7 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | MOB-13 | Every route, as every role, at 360 | Measuring every visible button, link and field | Each bounding box is at least 44 pixels in both directions | testbench | `MobileReflowIT` |
 | MOB-14 | A desktop window with `font-size: 200%` on the root | Loading every route | No horizontal scroll of the page | testbench | `MobileReflowIT` |
 | MOB-15 | The product grid at 360 | Loading it | Two or three columns show, and the desktop banner is visible | testbench | `MobileReflowIT` |
-| MOB-16 | A dialog at 360 | Opening it | Its overlay is as wide and as high as the viewport | testbench | `MobileReflowIT` |
+| MOB-16 | A dialog at 360, with a coarse pointer | Opening it | Its overlay is as wide as the viewport and as high less the theme's bottom gap | testbench | `MobileReflowIT` |
 | MOB-17 | The storefront at 360 | Reading the filter selects | Each is no wider than its widest item and its prefix | testbench | `MobileReflowIT` |
 | MOB-18 | A dialog open in a browser | `driver.navigate().back()` | The dialog is gone and the URL is unchanged | testbench | `BackClosesOverlayIT` |
 | MOB-19 | The board, with three details opened one from another | One back | The master is showing, with no detail open | testbench | `BackClosesOverlayIT` |

@@ -119,6 +119,8 @@ public class KitchenBoardView extends VerticalLayout {
         // their width. With no explicit size the overlay takes the minimum width
         // of its content, which the nowrap rows of the table pin to the table.
         layout.setForceOverlay(true);
+        // On a phone the summary covers the board edge to edge.
+        com.vaadin.bakery.base.ui.PhoneOverlays.detail(layout);
         add(layout);
 
         // One effect over the tickets and the locale: the board redraws when a

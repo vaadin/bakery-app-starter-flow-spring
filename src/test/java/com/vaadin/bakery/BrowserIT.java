@@ -3,12 +3,16 @@ package com.vaadin.bakery;
 import com.vaadin.testbench.BrowserTestBase;
 import com.vaadin.testbench.parallel.Browser;
 import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.WrapsDriver;
+import org.openqa.selenium.chromium.ChromiumDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -46,6 +50,21 @@ public abstract class BrowserIT extends BrowserTestBase {
     @BeforeEach
     void sizeTheWindow() {
         getDriver().manage().window().setSize(new Dimension(1400, 1000));
+    }
+
+    /**
+     * A touch screen, for the pages loaded from now on: the primary pointer is
+     * coarse, which is half of what makes a phone here. AppLayout moves its
+     * bottom bar on {@code (pointer: coarse)}, and so does {@code Viewport}, so a
+     * narrow headless window with a mouse is not a phone and has no bottom bar.
+     */
+    protected void touchScreen() {
+        WebDriver driver = getDriver();
+        while (driver instanceof WrapsDriver wrapper) {
+            driver = wrapper.getWrappedDriver();
+        }
+        ((ChromiumDriver) driver).executeCdpCommand("Emulation.setTouchEmulationEnabled",
+                Map.of("enabled", true, "maxTouchPoints", 5));
     }
 
     @Override

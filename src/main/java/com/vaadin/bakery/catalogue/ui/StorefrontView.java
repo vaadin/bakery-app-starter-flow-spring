@@ -105,6 +105,8 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
         setForceOverlay(true);
         setOverlaySize("38rem");
         setOverlayContainment(MasterDetailLayout.OverlayContainment.LAYOUT);
+        // On a phone the product covers the shop edge to edge.
+        com.vaadin.bakery.base.ui.PhoneOverlays.detail(this);
 
         // Escape and a click outside are the two ways everybody already knows.
         addBackdropClickListener(event -> closeProduct());

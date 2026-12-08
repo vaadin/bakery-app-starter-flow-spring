@@ -228,6 +228,8 @@ public class OrderBoardView extends MasterDetailLayout {
         // full width, and the panel reads as a sheet laid on top of it.
         setForceOverlay(true);
         setOverlayContainment(MasterDetailLayout.OverlayContainment.LAYOUT);
+        // On a phone the panel covers the board edge to edge.
+        com.vaadin.bakery.base.ui.PhoneOverlays.detail(this);
 
         // Escape and a click outside are the two ways everybody already knows.
         addBackdropClickListener(event -> closePanel());

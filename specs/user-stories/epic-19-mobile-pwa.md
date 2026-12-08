@@ -11,13 +11,13 @@
 **As a** customer on the street **I want** a header that fits and the places I use under my thumb **so that** I can move around the bakery with one hand.
 
 **Tasks:**
-- [x] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()`
+- [x] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()` and the pointer, on `AppLayout`'s own touch optimised breakpoint
 - [x] Header on a phone: brand icon, view title with ellipsis, cart badge, one user `MenuBar`
 - [x] Theme, dark mode and language as submenus of the user menu on a phone, icons with a tooltip on a desktop
 - [x] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, with More opening the drawer and the current one marked
 - [x] Drawer closes after a navigation on a phone
 - [x] Safe area padding on the navbar and the bottom bar, `viewport-fit=cover` on `@Viewport`
-- [x] Bottom bar hidden under `max-height: 500px`
+- [x] Bottom bar hidden wherever `AppLayout` keeps it at the top, under 500 pixels high among them, through `bindVisible(viewport.phone())` and no CSS on the layout
 
 **25.4 APIs:** `Page#windowSizeSignal`, `MenuConfiguration.getMenuEntriesTree`, `AppLayout#addToNavbar(boolean, ...)`.
 **Verified by:** `MobileHeaderBrowserlessTest`
@@ -33,7 +33,7 @@
 - [x] Push one entry on open with the state `{overlay: n}`, close the topmost on `popstate`, `history.back()` on a close from the screen
 - [x] A client listener that keeps our state from the router, or `BeforeLeaveObserver.postpone()` if it cannot. It is `META-INF/resources/scripts/back-closable.js`, loaded with `Page.addJavaScript` so it reaches the routes outside the shell, and it cooperates with the router rather than stopping it, which it cannot
 - [x] Detail to detail navigation replaces the entry, closing a detail goes back to the master
-- [x] Full screen overlays and details on a phone, with `100dvh` and the safe areas
+- [x] Full screen overlays and details on a phone, through `setWidth`, `setHeight` and `setOverlaySize` bound to the phone signal in `base/ui/PhoneOverlays.java`
 - [x] Rows in `FEEDBACK-25.4.md`: no history integration on overlays, no full screen variant on Dialog, no replace option on navigation
 
 **25.4 APIs:** `Page#getHistory`, `History#replaceState`, `@JsDefinition` with `Element#executeJs(Class)`. `UI.navigate` has no replace option in rc3, which is a row in `FEEDBACK-25.4.md`.

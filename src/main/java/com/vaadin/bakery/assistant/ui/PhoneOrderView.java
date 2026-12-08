@@ -309,6 +309,8 @@ public class PhoneOrderView extends MasterDetailLayout {
         setDetailSize(ASSISTANT_WIDTH);
         setExpandMaster(true);
         setOverlayContainment(OverlayContainment.LAYOUT);
+        // On a phone the panel, when it arrives over the form, covers it.
+        com.vaadin.bakery.base.ui.PhoneOverlays.detail(this);
         // The two gestures everybody already knows, for the width where the
         // panel arrives over the form rather than beside it.
         addBackdropClickListener(event -> closeAssistant());

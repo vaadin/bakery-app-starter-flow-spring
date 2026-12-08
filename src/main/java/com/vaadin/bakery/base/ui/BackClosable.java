@@ -66,8 +66,12 @@ public final class BackClosable implements Serializable {
         return back;
     }
 
-    /** A dialog: open pushes an entry, back closes it. */
+    /**
+     * A dialog: open pushes an entry, back closes it. Every dialog registers
+     * here, so this is also where it learns to fill the screen on a phone.
+     */
     public static Overlay dialog(Dialog dialog) {
+        PhoneOverlays.dialog(dialog);
         var overlay = track(dialog, dialog::close);
         dialog.addOpenedChangeListener(event -> overlay.changed(event.isOpened()));
         return overlay;
@@ -75,6 +79,7 @@ public final class BackClosable implements Serializable {
 
     /** A confirmation. Back is the same as its cancel: nothing is confirmed. */
     public static Overlay confirm(ConfirmDialog dialog) {
+        PhoneOverlays.confirm(dialog);
         var overlay = track(dialog, dialog::close);
         dialog.addOpenedChangeListener(event -> overlay.changed(event.isOpened()));
         return overlay;

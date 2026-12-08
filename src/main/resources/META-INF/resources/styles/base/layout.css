@@ -191,45 +191,16 @@ table tbody tr:nth-child(even) {
 }
 
 
-/* The shell on a phone, feature 19. The breakpoints are the ones
-   base/ui/Viewport.java uses: a phone is under 600 pixels wide or under 500
-   high. The safe areas need nothing here: AppLayout already pads its navbar
-   and its bottom navbar with --safe-area-inset-*, which are env() values, and
+/* The shell on a phone, feature 19. A phone is AppLayout's own touch
+   optimised condition, (pointer: coarse) and (max-width: 800px) and
+   (min-height: 500px): the layout moves the bottom bar under the thumb there
+   and keeps it in the top navbar everywhere else, and base/ui/Viewport.java
+   answers phone() on the same query, which is what shows or hides the bar, the
+   drawer toggle and the inline appearance controls. Every media query below
+   is that query written out, because CSS has no way to name one.
+   The safe areas need nothing here: AppLayout already pads its navbar and its
+   bottom navbar with --safe-area-inset-*, which are env() values, and
    @Viewport declaring viewport-fit=cover is what makes them non zero. */
-
-/* Where the bottom bar goes. AppLayout moves a touch optimised navbar item to
-   the bottom on its own breakpoint, a coarse pointer under 800 pixels wide and
-   over 500 high, which is neither ours nor true of a narrow desktop window.
-   Its switch is a custom property it reads from its host, so the shell states
-   its own: the bottom on a phone in portrait, the top everywhere else. */
-vaadin-app-layout {
-  --vaadin-app-layout-touch-optimized: false;
-}
-
-@media (max-width: 599.98px) and (min-height: 500.02px) {
-  vaadin-app-layout {
-    --vaadin-app-layout-touch-optimized: true;
-  }
-
-  /* More, in the bottom bar, opens the drawer, so the header needs no toggle
-     of its own. In landscape the bottom bar is gone and the toggle is back. */
-  .app-drawer-toggle {
-    display: none;
-  }
-}
-
-/* The bottom bar is only ever at the bottom. When the layout keeps it in the
-   top navbar, on a desktop, or under 500 pixels high where an open keyboard
-   or a phone on its side leaves no height to spare, it is not shown at all. */
-.bottom-nav[slot='navbar'] {
-  display: none !important;
-}
-
-@media (max-height: 500px) {
-  .bottom-nav {
-    display: none !important;
-  }
-}
 
 .bottom-nav {
   width: 100%;
@@ -271,7 +242,7 @@ vaadin-app-layout {
 
 /* The header row on a phone: the icon, the title taking whatever is left and
    eliding, the cart and the user menu at their own sizes. */
-@media (max-width: 599.98px), (max-height: 499.98px) {
+@media (pointer: coarse) and (max-width: 800px) and (min-height: 500px) {
   .view-title {
     flex: 1 1 auto;
     max-width: none;
@@ -291,63 +262,41 @@ vaadin-app-layout {
 
 /* Overlays on a phone fill the screen. A dialog floating in the middle of a
    small screen leaves a strip of the page around it that does nothing but
-   invite a tap that closes it. Dialog has no full screen variant to ask for,
-   so the shell states it once for every dialog, confirmation and Crud editor,
-   at the same breakpoint as Viewport.phone(). The overlay host already keeps
-   clear of the notch and the home bar through the safe area insets; the
-   viewport inset it adds on top of them goes. */
-@media (max-width: 599.98px), (max-height: 499.98px) {
+   invite a tap that closes it. The size itself is Java's: base/ui/PhoneOverlays
+   sets a dialog's and a confirmation's width and height, and a master detail
+   layout's overlay size, to 100% on a phone. What is left here is the theme's
+   frame around them, through documented properties and parts only.
+
+   Crud is the exception: it has no Java API for its editor dialog's size, so
+   its documented overlay part is sized here. Nothing writes an inline size on
+   it, so no !important is needed. */
+@media (pointer: coarse) and (max-width: 800px) and (min-height: 500px) {
   vaadin-dialog,
   vaadin-confirm-dialog,
   vaadin-crud {
+    /* The gap between the overlay and the screen's edge. The overlay host
+       still keeps clear of the notch and the home bar through the safe area
+       insets, and keeps the theme's bottom gap, which has no documented
+       property. */
     --vaadin-overlay-viewport-inset: 0px;
-    --vaadin-overlay-viewport-bottom: 0px;
   }
 
   vaadin-dialog::part(overlay),
   vaadin-confirm-dialog::part(overlay),
   vaadin-crud::part(overlay) {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 100%;
-    height: 100dvh !important;
-    max-height: 100% !important;
     border-radius: 0;
     border-width: 0;
     box-shadow: none;
   }
 
-  /* The content takes the height and the buttons sit at the bottom, under
-     the thumb, clear of the home bar. */
-  vaadin-dialog::part(overlay),
-  vaadin-confirm-dialog::part(overlay) {
-    display: flex;
-    flex-direction: column;
-  }
-
-  vaadin-dialog::part(content),
-  vaadin-confirm-dialog::part(content) {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-  }
-
-  vaadin-dialog::part(header),
-  vaadin-confirm-dialog::part(header) {
-    padding-top: max(env(safe-area-inset-top, 0px), var(--vaadin-dialog-padding, var(--vaadin-padding-l, 1rem)));
-  }
-
-  vaadin-dialog::part(footer),
-  vaadin-confirm-dialog::part(footer) {
-    border-radius: 0;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--vaadin-dialog-padding, var(--vaadin-padding-l, 1rem)));
-  }
-
-  /* The detail of a master detail layout covers the master edge to edge. */
-  vaadin-master-detail-layout[overlay]::part(detail) {
+  vaadin-crud::part(overlay) {
     width: 100%;
-    max-width: 100%;
-    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: 100%;
+  }
+
+  /* The detail of a master detail layout covers the master edge to edge:
+     Aura insets it from the layout's edges, which a phone has no room for. */
+  vaadin-master-detail-layout {
+    --aura-master-detail-layout-detail-inset: 0px;
   }
 }

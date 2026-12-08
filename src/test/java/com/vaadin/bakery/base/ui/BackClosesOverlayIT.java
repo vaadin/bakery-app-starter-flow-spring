@@ -94,6 +94,7 @@ class BackClosesOverlayIT extends BrowserIT {
     @BrowserTest
     void backClosesTheDrawerOnAPhoneAndTheViewStays() {
         signIn("barista@bakery.test", "barista");
+        touchScreen();
         getDriver().manage().window().setSize(new Dimension(390, 844));
         open("/orders");
         waitUntil("return !!document.querySelector('.bottom-nav vaadin-button[aria-label]')"
