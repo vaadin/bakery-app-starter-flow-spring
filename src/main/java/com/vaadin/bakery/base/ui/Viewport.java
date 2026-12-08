@@ -27,6 +27,13 @@ import java.util.Optional;
  * the layout keeps it at the top. The stylesheet uses the same query, written
  * out in {@code styles/base/layout.css}.
  *
+ * Content reflow is a different question, and {@link #narrow()} answers it:
+ * the available width alone, whatever the pointer. A desktop browser zoomed to
+ * 400% is 320 CSS pixels wide with a mouse, which is not a phone to AppLayout
+ * and still has no room for an eight column table. WCAG 1.4.10 measures reflow
+ * at that width, so the order board's cards and the admin grids' reduced
+ * columns follow the width, and the shell follows the pointer.
+ *
  * A browserless test has no window and no pointer: the page reports nothing
  * and the signals stay at their initial values. {@link #simulate(int, int)}
  * stands in for the browser there, and is what every responsive test drives.
@@ -37,6 +44,8 @@ public final class Viewport implements Serializable {
     public static final int PHONE_MAX_WIDTH = 800;
     /** At least this high, too: AppLayout keeps the bar at the top below it. */
     public static final int PHONE_MIN_HEIGHT = 500;
+    /** Under this wide is narrow, with any pointer: content reflows. */
+    public static final int NARROW_WIDTH = 600;
     /** Up to this wide, and not a phone, is a tablet. */
     public static final int TABLET_WIDTH = 1024;
 
@@ -46,6 +55,7 @@ public final class Viewport implements Serializable {
     private final Signal<WindowSize> size;
     private final Signal<Boolean> phone;
     private final Signal<Boolean> tablet;
+    private final Signal<Boolean> narrow;
 
     private Viewport(UI ui) {
         var window = ui.getPage().windowSizeSignal();
@@ -53,6 +63,7 @@ public final class Viewport implements Serializable {
         var pointer = Signal.computed(() -> simulatedCoarse.get().orElseGet(coarse::get));
         phone = Signal.computed(() -> isPhone(size.get(), pointer.get()));
         tablet = Signal.computed(() -> isTablet(size.get(), pointer.get()));
+        narrow = Signal.computed(() -> isNarrow(size.get()));
         // The window size has a signal of its own; the pointer is asked once.
         // It is the same media feature AppLayout reads, so the two agree.
         ui.getPage().executeJs(PointerJs.class).coarse().then(Boolean.class, coarse::set);
@@ -78,7 +89,16 @@ public final class Viewport implements Serializable {
         return tablet;
     }
 
-    /** The size the two signals are derived from. */
+    /**
+     * True under 600 CSS pixels wide, with any pointer. What a view's content
+     * reflows on: cards instead of a table, fewer columns. A phone in portrait,
+     * a narrow window and a desktop zoomed to 200% and more are all narrow.
+     */
+    public Signal<Boolean> narrow() {
+        return narrow;
+    }
+
+    /** The size the signals are derived from. */
     public Signal<WindowSize> size() {
         return size;
     }
@@ -116,6 +136,10 @@ public final class Viewport implements Serializable {
     static boolean isPhone(WindowSize size, boolean coarsePointer) {
         return isKnown(size) && coarsePointer
                 && size.width() <= PHONE_MAX_WIDTH && size.height() >= PHONE_MIN_HEIGHT;
+    }
+
+    static boolean isNarrow(WindowSize size) {
+        return isKnown(size) && size.width() < NARROW_WIDTH;
     }
 
     static boolean isTablet(WindowSize size, boolean coarsePointer) {

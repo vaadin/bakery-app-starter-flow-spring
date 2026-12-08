@@ -46,14 +46,16 @@
 **As a** barista at the counter with a phone **I want** the board as cards **so that** I can read an order without scrolling sideways.
 
 **Tasks:**
-- [ ] Order board: cards on a phone with slot, customer, state badge and total, a tap opening the details
-- [ ] Admin grids: two or three columns on a phone through `Column.bindVisible`, the rest in the row's details, the desktop banner
-- [ ] CSS row grids checked at 320 and fixed with `minmax(0, 1fr)`, `flex-wrap`, `min-width: 0` and `overflow-wrap: anywhere`
-- [ ] Kitchen as a snapped row of columns, tickets at least 44 pixels
-- [ ] `ResponsiveBoardBrowserlessTest` written and removed from the gap list in `SpecConsistencyTest`
+- [x] `Viewport.narrow()`, under 600 pixels wide with any pointer, for content reflow, so a zoomed desktop reflows too
+- [x] Order board: cards on a narrow screen with slot, customer, state chip and total, a tap or the card's button opening the details
+- [x] Admin grids: two or three columns on a narrow screen through `Column.bindVisible`, the rest in the row's details, the desktop notice on the product grid, in `base/ui/NarrowGrid.java`
+- [x] CSS row grids checked at 320 and fixed with `minmax(0, 1fr)`, `flex-wrap`, `min-width: 0` and `overflow-wrap: anywhere`
+- [x] Kitchen as a snapped row of columns, tickets at least 44 pixels
+- [x] `ResponsiveBoardBrowserlessTest` written and removed from the gap list in `SpecConsistencyTest`
+- [x] `MobileReflowIT` written for MOB-12 to MOB-17, with the rows of US-19.4 written and disabled
 
-**25.4 APIs:** `Column#bindVisible`, `Card`.
-**Verified by:** `ResponsiveBoardBrowserlessTest`, `MobileReflowIT`
+**25.4 APIs:** `Column#bindVisible`, `Component#bindVisible`, `Card`, `VirtualList`.
+**Verified by:** `ResponsiveBoardBrowserlessTest`, `NarrowGridBrowserlessTest`, `MobileReflowIT`
 
 ---
 

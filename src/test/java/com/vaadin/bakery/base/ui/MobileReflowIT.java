@@ -1,0 +1,259 @@
+package com.vaadin.bakery.base.ui;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.vaadin.bakery.BrowserIT;
+import com.vaadin.testbench.BrowserTest;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WrapsDriver;
+import org.openqa.selenium.chromium.ChromiumDriver;
+
+/**
+ * Nothing spills sideways, in a real browser: feature 19, MOB-12 to MOB-17.
+ *
+ * A width is the device metrics override of the DevTools protocol rather than
+ * a window size: a headless window has a minimum width above 320, and the
+ * override is what the page reads as {@code innerWidth}, which is what the
+ * application's {@code Viewport} and every media and container query answer to.
+ *
+ * The page itself never scrolls in this application: {@code AppLayout} scrolls
+ * its content inside its own area, so {@code scrollingElement.scrollWidth} is
+ * the window's width whatever the view does. That check is kept, because it is
+ * what WCAG 1.4.10 names, and a second one does the real work: no element of
+ * the page reaches past the right edge of the window, unless it sits inside a
+ * data table or inside something that scrolls sideways on purpose, the kitchen
+ * row and a shell command in diagnostics.
+ *
+ * Which rows are this story's, and which wait for a later one, is said on each
+ * test. A row that waits is written and disabled with the story it waits for,
+ * rather than left out or made to pass by asking less.
+ */
+class MobileReflowIT extends BrowserIT {
+
+    private static final Map<String, String[]> PEOPLE = new LinkedHashMap<>();
+    private static final Map<String, List<String>> ROUTES = new LinkedHashMap<>();
+
+    static {
+        PEOPLE.put("visitor", null);
+        PEOPLE.put("barista", new String[] { "barista@bakery.test", "barista" });
+        PEOPLE.put("baker", new String[] { "baker@bakery.test", "baker" });
+        PEOPLE.put("admin", new String[] { "admin@bakery.test", "admin" });
+        ROUTES.put("visitor", List.of("/", "/shop", "/hours", "/cart", "/login",
+                "/shop/product/sourdough-loaf"));
+        ROUTES.put("barista", List.of("/orders", "/orders/new", "/orders/new-counter", "/admin/dashboard",
+                "/admin/invoices"));
+        ROUTES.put("baker", List.of("/orders", "/kitchen"));
+        ROUTES.put("admin", List.of("/orders", "/admin/products", "/admin/users", "/admin/locations",
+                "/admin/closures", "/admin/dashboard", "/admin/diagnostics", "/admin/invoices"));
+    }
+
+    /**
+     * Everything of the page that ends past the window's right edge, outside a
+     * data table and outside anything that scrolls sideways itself. Light DOM
+     * only: what is inside a component is the component's business.
+     */
+    private static final String SPILLS = """
+            const width = window.innerWidth;
+            const allowed = e => e.closest('vaadin-grid, vaadin-grid-pro, vaadin-virtual-list');
+            const scrolledAway = e => {
+              for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+                const x = getComputedStyle(a).overflowX;
+                if ((x === 'auto' || x === 'scroll' || x === 'hidden' || x === 'clip')
+                    && a.getBoundingClientRect().right <= width + 1) return true;
+              }
+              return false;
+            };
+            const out = [];
+            for (const e of document.body.querySelectorAll('*')) {
+              const box = e.getBoundingClientRect();
+              if (!box.width || !box.height || box.right <= width + 1) continue;
+              if (allowed(e) || scrolledAway(e)) continue;
+              out.push(e.tagName.toLowerCase() + '.' + [...e.classList].join('.') + ' ends at ' + Math.round(box.right));
+            }
+            if (document.scrollingElement.scrollWidth > width) {
+              out.push('the page scrolls sideways: ' + document.scrollingElement.scrollWidth + ' > ' + width);
+            }
+            return out.slice(0, 5).join(', ');
+            """;
+
+    private ChromiumDriver chrome() {
+        WebDriver driver = getDriver();
+        while (driver instanceof WrapsDriver wrapper) {
+            driver = wrapper.getWrappedDriver();
+        }
+        return (ChromiumDriver) driver;
+    }
+
+    /** The page as a screen of this size, with a finger for a pointer. */
+    private void screen(int width, int height) {
+        chrome().executeCdpCommand("Emulation.setDeviceMetricsOverride", Map.of(
+                "width", width, "height", height, "deviceScaleFactor", 1, "mobile", true));
+        touchScreen();
+    }
+
+    private void as(String who) {
+        getDriver().manage().deleteAllCookies();
+        var credentials = PEOPLE.get(who);
+        if (credentials != null) {
+            signIn(credentials[0], credentials[1]);
+        }
+    }
+
+    /** Opens a route and waits until what is measured stops moving. */
+    private String spillsOn(String route) {
+        open(route);
+        return settled(() -> (String) script(SPILLS));
+    }
+
+    /** MOB-12. Every route, as every role, at 320, 360 and 800 by 360. */
+    @BrowserTest
+    void noRouteSpillsSideways() {
+        List<String> failures = new ArrayList<>();
+        for (int[] size : new int[][] { { 320, 568 }, { 360, 800 }, { 800, 360 } }) {
+            screen(size[0], size[1]);
+            for (var who : PEOPLE.keySet()) {
+                as(who);
+                for (var route : ROUTES.get(who)) {
+                    var spills = spillsOn(route);
+                    if (!spills.isEmpty()) {
+                        failures.add(who + " at " + size[0] + "x" + size[1] + " on " + route + ": " + spills);
+                    }
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    /**
+     * MOB-13, for the surfaces this story built: the board's cards and the
+     * kitchen's tickets and buttons at 360. The sweep of every button, link and
+     * field of every route is US-19.4's, below.
+     */
+    @BrowserTest
+    void theCardsAndTheTicketsAreBigEnoughForAFinger() {
+        screen(360, 800);
+        as("baker");
+        open("/orders");
+        waitUntil("return !!document.querySelector('vaadin-card.order-board__card');");
+        var small = (String) script("""
+                return [...document.querySelectorAll('.order-board__card-open')]
+                  .map(b => b.getBoundingClientRect())
+                  .filter(r => r.width < 44 || r.height < 44)
+                  .map(r => Math.round(r.width) + 'x' + Math.round(r.height)).join(', ');""");
+        assertTrue(small.isEmpty(), "every card's open button is 44 pixels at least: " + small);
+
+        open("/kitchen");
+        waitUntil("return !!document.querySelector('.kitchen-board__ticket');");
+        var tickets = (String) script("""
+                return [...document.querySelectorAll('.kitchen-board__ticket, .kitchen-board__ticket-actions vaadin-button')]
+                  .map(e => e.getBoundingClientRect())
+                  .filter(r => r.height < 44)
+                  .map(r => Math.round(r.height)).join(', ');""");
+        assertTrue(tickets.isEmpty(), "every ticket and its buttons are 44 pixels high at least: " + tickets);
+    }
+
+    /** MOB-13, the whole sweep. Waits for US-19.4, which owns the 44 pixel targets. */
+    @Disabled("US-19.4: every visible button, link and field at 44 pixels is that story's criterion")
+    @BrowserTest
+    void everyTargetIsBigEnoughForAFinger() {
+        screen(360, 800);
+        as("admin");
+        open("/admin/products");
+        var small = (String) script("""
+                return [...document.querySelectorAll('vaadin-button, a, vaadin-text-field, vaadin-combo-box, vaadin-select')]
+                  .filter(e => e.offsetParent)
+                  .map(e => e.getBoundingClientRect())
+                  .filter(r => r.width < 44 || r.height < 44)
+                  .length;""").toString();
+        Assertions.assertEquals("0", small);
+    }
+
+    /**
+     * MOB-14. A desktop window with the root font at 200%: large text on a
+     * computer reflows like a narrow screen.
+     */
+    @BrowserTest
+    void largeTextOnADesktopDoesNotSpill() {
+        chrome().executeCdpCommand("Emulation.clearDeviceMetricsOverride", Map.of());
+        List<String> failures = new ArrayList<>();
+        for (var who : List.of("visitor", "admin")) {
+            as(who);
+            for (var route : ROUTES.get(who)) {
+                open(route);
+                script("document.documentElement.style.fontSize = '200%';");
+                var spills = settled(() -> (String) script(SPILLS));
+                if (!spills.isEmpty()) {
+                    failures.add(who + " on " + route + ": " + spills);
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    /** MOB-15. The product grid at 360: two or three columns and the desktop notice. */
+    @BrowserTest
+    void theProductGridKeepsTwoOrThreeColumnsAndSaysWhy() {
+        screen(360, 800);
+        as("admin");
+        open("/admin/products");
+        waitUntil("return !!document.querySelector('vaadin-grid-pro');");
+
+        var columns = settled(() -> (Long) script("""
+                return [...document.querySelector('vaadin-grid-pro')
+                    .querySelectorAll('vaadin-grid-column, vaadin-grid-pro-edit-column')]
+                  .filter(c => !c.hidden).length;"""));
+        assertTrue(columns >= 2 && columns <= 3, "two or three columns, counted " + columns);
+        assertTrue(Boolean.TRUE.equals(script("""
+                const notice = document.querySelector('.desktop-notice');
+                return !!notice && !notice.hidden && notice.getBoundingClientRect().height > 0;""")),
+                "the notice that bulk editing is for a desktop shows, at " + whereAmI());
+    }
+
+    /**
+     * MOB-16. A dialog at 360 with a finger fills the screen: as wide as the
+     * viewport, and as high less the theme's gap at the bottom. Built in
+     * US-19.2, measured here with the rest of the reflow.
+     */
+    @BrowserTest
+    void aDialogFillsAPhoneScreen() {
+        screen(360, 800);
+        as("admin");
+        open("/admin/products");
+        waitUntil("return [...document.querySelectorAll('vaadin-button')].some(b => b.querySelector('vaadin-icon')"
+                + " && b.querySelector('vaadin-icon').icon === 'vaadin:edit');");
+        script("[...document.querySelectorAll('vaadin-button')].find(b => b.querySelector('vaadin-icon')"
+                + " && b.querySelector('vaadin-icon').icon === 'vaadin:edit').click();");
+        waitUntil("return !!document.querySelector('vaadin-dialog[opened]');");
+
+        var size = settled(() -> (String) script("""
+                const dialog = document.querySelector('vaadin-dialog[opened]');
+                const overlay = dialog.shadowRoot && dialog.shadowRoot.querySelector('[part=overlay]')
+                  || dialog.$ && dialog.$.overlay && dialog.$.overlay.shadowRoot.querySelector('[part=overlay]');
+                // The layout size, not the painted box: the theme opens a dialog
+                // with a scale animation, and a headless browser can be caught at
+                // 95% of it however long it is watched.
+                const sized = overlay || dialog;
+                return sized.offsetWidth + 'x' + sized.offsetHeight + ' in ' + innerWidth + 'x' + innerHeight;"""));
+        var parts = size.split("[x ]");
+        var width = Integer.parseInt(parts[0]);
+        var height = Integer.parseInt(parts[1]);
+        assertTrue(width >= 359, "as wide as the screen: " + size);
+        assertTrue(height >= 800 - 16 && height <= 800, "as high, less the theme's bottom gap: " + size);
+    }
+
+    /** MOB-17. Waits for US-19.4, which owns the toolbar selects. */
+    @Disabled("US-19.4: the storefront's filter selects sized to their items are that story's criterion")
+    @BrowserTest
+    void theStorefrontFiltersAreNoWiderThanTheirItems() {
+        screen(360, 800);
+        as("visitor");
+        open("/shop");
+        Assertions.fail("written with US-19.4");
+    }
+}

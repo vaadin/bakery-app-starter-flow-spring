@@ -77,6 +77,14 @@ public class ClosureAdminView extends VerticalLayout {
         // A Crud given its own grid does not add the edit column.
         Crud.addEditColumn(grid);
 
+        // On a narrow screen the date and the edit button stay.
+        com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, List.of(where, reason, kind), List.of(
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("ordering.slot.location", closure -> closure.getLocation() == null
+                        ? getTranslation("admin.closure.everywhere")
+                        : closure.getLocation().getName()),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.closure.reason", PickupClosure::getReason),
+                com.vaadin.bakery.base.ui.NarrowGrid.Field.text("admin.closure.kind", closure -> getTranslation(closure.getKind().translationKey()))));
+
         crud = new Crud<>(PickupClosure.class, grid, editor());
         crud.setSizeFull();
         Translations.onLocale(this, locale -> crud.setI18n(texts(locale)));
