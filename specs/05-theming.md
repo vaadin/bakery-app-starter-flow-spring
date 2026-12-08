@@ -87,26 +87,31 @@ Before these, five views had each defined their own panel with five slightly dif
 
 ## Mobile
 
-The bakery is used on a phone at the counter and by customers on the street.
+The bakery is used on a phone at the counter and by customers on the street. Every screen works from 320 CSS pixels wide, a phone at 200% zoom, up to a desktop, in portrait and landscape. `features/19-mobile-pwa.md` is the full behaviour and owns the breakpoints: a phone is under 600 pixels wide or under 500 high, a tablet 600 to 1024 wide, and `base/ui/Viewport.java` turns the window size into the `phone()` and `tablet()` signals every view binds to.
 
 | Surface | Behaviour on a small screen |
 | --- | --- |
-| Storefront | Single column cards, sticky filter bar, cart badge in the header |
-| Cart and checkout | Full width steps, one field per row, the primary action pinned to the bottom |
+| Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A bottom bar of up to four icon destinations per role plus More, hidden while the keyboard is open. Safe areas respected |
+| Overlays | Full screen. Back closes the topmost one, and moving between details replaces the history entry |
+| Storefront | Single column cards, sticky filter bar, filter selects sized to their items with a prefix icon instead of a long label |
+| Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom |
 | Order board | Cards instead of a grid, each card showing slot, customer, state and total |
-| Kitchen board | One column per state becomes a horizontally scrolled row of columns, touch targets at least 44 pixels |
-| Admin | Read and simple edits work, bulk editing is explicitly a desktop feature and says so |
+| Kitchen board | One column per state becomes a horizontally scrolled, snapped row of columns, touch targets at least 44 pixels |
+| Admin | Two or three columns per grid, the rest in the row's details. Read and simple edits work, bulk editing is explicitly a desktop feature and says so |
+| Toolbars | Icon buttons with a tooltip, text from tablet width up |
 
-Touch targets never go below 44 pixels. Nothing depends on hover to be discoverable.
+Touch targets never go below 44 pixels. Nothing depends on hover to be discoverable. Zoom is never limited and the orientation is never locked. The page never scrolls sideways, except inside a data table and the kitchen row.
 
 ## PWA
 
-- `@PWA(name = "Bakery", shortName = "Bakery", offlinePath = "offline.html", offlineResources = { "images/offline.webp" })` on the application shell.
-- Icons generated from one 512 pixel source, maskable variant included.
+- `@PWA(name = "Bakery", shortName = "Bakery", description = ..., display = "standalone", offlinePath = "offline.html", offlineResources = { "images/products/sourdough-loaf.webp", "icons/icon.png" })` on the application shell. `startPath` stays empty: the landing page sends each role to its own screen.
+- `@Viewport("width=device-width, initial-scale=1, viewport-fit=cover")`, so the safe area insets are real on a phone with a notch.
+- Icons generated from one 512 pixel source, with the hat inside the maskable safe area so a round launcher does not crop it.
 - The source is `META-INF/resources/icons/icon.png`: the previous starter's chef's hat, white on the accent, `#b4541f`, rather than its blue. The manifest's `background_color` and `theme_color` are that accent too, so the splash screen and the system bar of an installed app match the icon.
 - The same icon sits beside the application's name at the top of the drawer, 28 pixels square with rounded corners, from the `icons/icon-96x96.png` Vaadin generates, named relatively so it is found under a proxy prefix. It is hidden from screen readers: the name beside it says the same.
-- The offline page is self contained: inline CSS, one image, the opening hours, the phone number, and a listener that reloads when the connection returns.
-- Installability is verified by a Lighthouse pass in the demo checklist, not by an automated test.
+- The offline page is self contained: inline CSS, one image, the opening hours, the phone number, its text in English and Spanish chosen from the browser's language, and a listener that reloads when the connection returns. The hours and the number are written into the page, because a page served when the server is unreachable cannot ask it.
+- While the application is running, a lost connection covers the screen with a layer that blocks pointer and keyboard, with a translated message, and lifts by itself on reconnect. The old application's layer let clicks through.
+- `PwaInstallIT` verifies the manifest, the service worker registration in production mode, the precache and the offline page. `OfflineOverlayIT` verifies the blocking layer.
 
 ## Accessibility
 

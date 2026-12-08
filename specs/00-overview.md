@@ -91,8 +91,11 @@ Features 15 and 16 were the two polish passes. Phase 3 moves the application to 
 | --- | --- | --- |
 | 3 | 17 Upgrade to Vaadin 25.4.0-rc1, no behaviour change | M |
 | 3 | 18 What 25.4 adds, where it earns its place | L |
+| 3 | 19 Mobile first and an installable application | L |
 
 Epic 17 is not optional and comes first: epic 18 is built on it. Inside epic 18 the stories are independent, and if time runs out they are cut in this order: CSP, PDF attachments, dictation, diagnostics, the rest.
+
+Epic 19 is built on epic 18 and makes every screen usable on a phone from 320 CSS pixels wide, back close what is open, the application installable, and input blocked while the connection is lost. Its feature document, `features/19-mobile-pwa.md`, shares V15 with feature 03: feature 03 owns the storefront, feature 19 the install, the offline page and the blocking layer.
 
 ## Use cases
 
@@ -116,7 +119,7 @@ These are the acceptance tests, written in the language of the actor. Each one i
 | V12 | Enter contact details and place the order as a guest |
 | V13 | Land on a confirmation page with the order reference and a tracking link |
 | V14 | Switch the interface between English and Spanish without losing the cart |
-| V15 | Install the application and see a branded offline page when the network drops |
+| V15 | Install the application, see a branded offline page when it cannot load, and be stopped by a blocking notice while the connection is lost |
 | V16 | Read opening hours and the closure calendar |
 | V17 | Log in as staff |
 

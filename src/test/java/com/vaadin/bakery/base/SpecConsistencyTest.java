@@ -37,7 +37,9 @@ class SpecConsistencyTest {
     private static final Set<String> BROWSER_TIER = Set.of(
             "ClipboardPasteIT", "DatePickerMetadataIT", "GridProEditIT",
             "KitchenBoardPushIT", "PwaInstallIT", "UploadDropZoneIT",
-            "PdfViewerIT");
+            "PdfViewerIT",
+            // Feature 19, specified ahead of its epic.
+            "MobileReflowIT", "BackClosesOverlayIT", "OfflineOverlayIT");
 
     /**
      * Honest gaps. Each of these is a test the specifications ask for that has
@@ -47,7 +49,11 @@ class SpecConsistencyTest {
      */
     private static final Set<String> NOT_WRITTEN_YET = Set.of(
             "InvoiceLocaleBrowserlessTest",
-            "ResponsiveBoardBrowserlessTest"
+            "ResponsiveBoardBrowserlessTest",
+            // Feature 19, specified ahead of its epic.
+            "MobileHeaderBrowserlessTest",
+            "BackClosableBrowserlessTest",
+            "ConnectionTextsBrowserlessTest"
     );
 
     private Set<String> namedTestClasses() throws IOException {
