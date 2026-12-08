@@ -11,13 +11,13 @@
 **As a** customer on the street **I want** a header that fits and the places I use under my thumb **so that** I can move around the bakery with one hand.
 
 **Tasks:**
-- [ ] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()`
-- [ ] Header on a phone: brand icon, view title with ellipsis, cart badge, one user `MenuBar`
-- [ ] Theme, dark mode and language as submenus of the user menu on a phone, icons with a tooltip on a desktop
-- [ ] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, with More opening the drawer and the current one marked
-- [ ] Drawer closes after a navigation on a phone
-- [ ] Safe area padding on the navbar and the bottom bar, `viewport-fit=cover` on `@Viewport`
-- [ ] Bottom bar hidden under `max-height: 500px`
+- [x] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()`
+- [x] Header on a phone: brand icon, view title with ellipsis, cart badge, one user `MenuBar`
+- [x] Theme, dark mode and language as submenus of the user menu on a phone, icons with a tooltip on a desktop
+- [x] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, with More opening the drawer and the current one marked
+- [x] Drawer closes after a navigation on a phone
+- [x] Safe area padding on the navbar and the bottom bar, `viewport-fit=cover` on `@Viewport`
+- [x] Bottom bar hidden under `max-height: 500px`
 
 **25.4 APIs:** `Page#windowSizeSignal`, `MenuConfiguration.getMenuEntriesTree`, `AppLayout#addToNavbar(boolean, ...)`.
 **Verified by:** `MobileHeaderBrowserlessTest`

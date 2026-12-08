@@ -158,6 +158,7 @@ table tbody tr:nth-child(even) {
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 0 1 auto;
+  min-width: 0;
   max-width: 40ch;
 }
 
@@ -189,3 +190,101 @@ table tbody tr:nth-child(even) {
   gap: .6rem;
 }
 
+
+/* The shell on a phone, feature 19. The breakpoints are the ones
+   base/ui/Viewport.java uses: a phone is under 600 pixels wide or under 500
+   high. The safe areas need nothing here: AppLayout already pads its navbar
+   and its bottom navbar with --safe-area-inset-*, which are env() values, and
+   @Viewport declaring viewport-fit=cover is what makes them non zero. */
+
+/* Where the bottom bar goes. AppLayout moves a touch optimised navbar item to
+   the bottom on its own breakpoint, a coarse pointer under 800 pixels wide and
+   over 500 high, which is neither ours nor true of a narrow desktop window.
+   Its switch is a custom property it reads from its host, so the shell states
+   its own: the bottom on a phone in portrait, the top everywhere else. */
+vaadin-app-layout {
+  --vaadin-app-layout-touch-optimized: false;
+}
+
+@media (max-width: 599.98px) and (min-height: 500.02px) {
+  vaadin-app-layout {
+    --vaadin-app-layout-touch-optimized: true;
+  }
+
+  /* More, in the bottom bar, opens the drawer, so the header needs no toggle
+     of its own. In landscape the bottom bar is gone and the toggle is back. */
+  .app-drawer-toggle {
+    display: none;
+  }
+}
+
+/* The bottom bar is only ever at the bottom. When the layout keeps it in the
+   top navbar, on a desktop, or under 500 pixels high where an open keyboard
+   or a phone on its side leaves no height to spare, it is not shown at all. */
+.bottom-nav[slot='navbar'] {
+  display: none !important;
+}
+
+@media (max-height: 500px) {
+  .bottom-nav {
+    display: none !important;
+  }
+}
+
+.bottom-nav {
+  width: 100%;
+  justify-content: space-around;
+  align-items: stretch;
+}
+
+.bottom-nav__item {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  border-radius: var(--vaadin-radius-m, .5rem);
+  color: var(--vaadin-text-color-secondary, var(--lumo-secondary-text-color));
+  text-decoration: none;
+}
+
+.bottom-nav__item vaadin-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* The destination the person is on, marked by more than colour: a tinted
+   pill behind the icon, as well as the accent. */
+.bottom-nav__item[highlight] {
+  color: var(--vaadin-accent-color, var(--lumo-primary-text-color));
+  background: color-mix(in srgb, var(--vaadin-accent-color, var(--lumo-primary-color)) 14%, transparent);
+}
+
+/* The navbar has no inline padding of its own under Lumo, so the icon keeps
+   its distance from the screen's edge and from the title itself. */
+.app-header__brand {
+  flex: none;
+  margin-inline: var(--vaadin-gap-m, .75rem) var(--vaadin-gap-s, .5rem);
+}
+
+/* The header row on a phone: the icon, the title taking whatever is left and
+   eliding, the cart and the user menu at their own sizes. */
+@media (max-width: 599.98px), (max-height: 499.98px) {
+  .view-title {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .app-header {
+    flex: 0 0 auto;
+    padding-inline-end: var(--vaadin-gap-s, .5rem);
+  }
+}
+
+.user-menu__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
