@@ -125,6 +125,8 @@ public class PhoneOrderView extends MasterDetailLayout {
     private Upload camera;
     /** What is waiting to ride with the next prompt, said in words. */
     private final Div stagedPhoto = new Div();
+    /** The panel's history entry, pushed when it opens over the form. */
+    private final com.vaadin.bakery.base.ui.BackClosable.Overlay assistantEntry;
     /** The assistant's side of the layout, or null while it is closed. */
     private Div detail;
     /** Whether there is a model behind the panel at all. */
@@ -316,6 +318,9 @@ public class PhoneOrderView extends MasterDetailLayout {
         // panel arrives over the form rather than beside it.
         addBackdropClickListener(event -> closeAssistant());
         addDetailEscapePressListener(event -> closeAssistant());
+        // Back closes the panel too, where it covers the form. Beside the form
+        // it is part of the page, and back leaves the page as it always has.
+        assistantEntry = com.vaadin.bakery.base.ui.BackClosable.track(this, this::closeAssistant);
 
         // Open on arrival when there is a model: taking an order by talking to
         // the assistant is what this screen is for, and a barista who wants the
@@ -332,11 +337,25 @@ public class PhoneOrderView extends MasterDetailLayout {
     void openAssistant() {
         if (detail != null) {
             setDetail(detail);
+            var ui = UI.getCurrent();
+            if (ui != null && coversTheForm(ui)) {
+                assistantEntry.changed(true);
+            }
         }
     }
 
     void closeAssistant() {
         setDetail(null);
+        assistantEntry.changed(false);
+    }
+
+    /**
+     * Whether the panel arrives over the form: on a phone, and under 600 pixels
+     * with any pointer, where 32rem beside the form cannot fit.
+     */
+    private static boolean coversTheForm(UI ui) {
+        var viewport = com.vaadin.bakery.base.ui.Viewport.of(ui);
+        return Boolean.TRUE.equals(viewport.phone().peek()) || Boolean.TRUE.equals(viewport.narrow().peek());
     }
 
     /** Whether there is a model behind the panel, which decides the shape. */

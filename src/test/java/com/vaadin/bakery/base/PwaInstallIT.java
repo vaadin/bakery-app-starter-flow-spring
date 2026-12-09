@@ -77,6 +77,11 @@ class PwaInstallIT extends BrowserIT {
                 .map(icon -> icon.get("sizes")).toList();
         assertTrue(sizes.contains("192x192"), "a 192 pixel icon, among " + sizes);
         assertTrue(sizes.contains("512x512"), "a 512 pixel icon, among " + sizes);
+        // AC7: nothing locks the orientation, and the viewport leaves zoom to the reader.
+        Assertions.assertNull(manifest.get("orientation"), "the manifest locks no orientation");
+        var viewport = (String) script("return document.querySelector('meta[name=viewport]').content;");
+        assertTrue(!viewport.contains("maximum-scale") && !viewport.contains("user-scalable"),
+                "the viewport does not limit zoom: " + viewport);
     }
 
     /** PWA-02. */

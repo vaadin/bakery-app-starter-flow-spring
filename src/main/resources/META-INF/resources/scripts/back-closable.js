@@ -24,7 +24,11 @@
  *    behind by a navigation, a reload or a forward. Straight back over it.
  *
  * An overlay closed from the screen goes back over its own entry, unless a
- * navigation is under way, in which case the entry is left to rule 2.
+ * navigation is under way, in which case the entry is left to rule 2. A link
+ * followed with an overlay's entry on top waits until history is back below
+ * the overlays, so the link's entry takes their place. A navigation the server
+ * starts, from a button in a dialog for instance, cannot be held like that and
+ * still leaves the entry to rule 2.
  *
  * Details. Every entry remembers the URL it was pushed from. Closing a detail
  * goes back when that URL is the master's, and replaces the entry otherwise.
@@ -198,10 +202,52 @@
       startNavigating();
     }
   });
-  window.addEventListener('click', (event) => {
+  function routedAnchor(event) {
     const anchor = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.href);
-    if (anchor && anchor.href.startsWith(document.baseURI) && !anchor.hasAttribute('router-ignore')
-        && (!anchor.target || anchor.target === '_self')) {
+    return anchor && anchor.href.startsWith(document.baseURI) && !anchor.hasAttribute('router-ignore')
+        && (!anchor.target || anchor.target === '_self') ? anchor : null;
+  }
+
+  /** A link followed again, once the overlays' entries are gone. */
+  let following = null;
+
+  // A link followed while an overlay's entry is on top, a link in the drawer
+  // for instance: back over the overlays' entries first, which closes them on
+  // the server as a back would, then follow the link from the entry under
+  // them. The link's entry replaces theirs rather than sitting on top of
+  // entries that only a skip would ever pass again. Capture on the window,
+  // so this runs before the router sees the click.
+  window.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey
+        || event.altKey) {
+      return;
+    }
+    const anchor = routedAnchor(event);
+    if (!anchor || anchor === following) {
+      return;
+    }
+    const here = markOf(history.state);
+    if (here === 0 || overlays.length === 0 || busy || navigating) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    traverse(-here);
+    later(() => {
+      if (!anchor.isConnected) {
+        return;
+      }
+      following = anchor;
+      try {
+        anchor.click();
+      } finally {
+        following = null;
+      }
+    });
+  }, true);
+
+  window.addEventListener('click', (event) => {
+    if (routedAnchor(event)) {
       startNavigating();
     }
   });

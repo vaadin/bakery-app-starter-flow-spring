@@ -656,11 +656,18 @@ public class OrderBoardView extends MasterDetailLayout {
         // The cards read the same query, page by page, in the board's order.
         cards.setDataProvider(DataProvider.fromCallbacks(query -> {
             counter.countQuery();
+            // The page that covers the range asked for, which starts at or
+            // before its offset and can be longer than its limit when the
+            // offset is not a multiple of it: a virtual list scrolled or
+            // resized asks for such ranges. Returning the whole page failed
+            // with "exceeds the limit specified by the query".
             var page = VaadinSpringDataHelpers.toSpringPageRequest(query);
             var sorted = org.springframework.data.domain.PageRequest.of(
                     page.getPageNumber(), page.getPageSize(), boardOrder());
             return (specification == null ? orders.findAll(sorted) : orders.findAll(specification, sorted))
-                    .getContent().stream();
+                    .getContent().stream()
+                    .skip(query.getOffset() - sorted.getOffset())
+                    .limit(query.getLimit());
         }, query -> Math.toIntExact(specification == null ? orders.count() : orders.count(specification))));
     }
 

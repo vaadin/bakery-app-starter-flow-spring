@@ -77,6 +77,8 @@ public class KitchenBoardView extends VerticalLayout {
     private final MasterDetailLayout layout = new MasterDetailLayout();
     private final Badge staleMarker = new Badge();
     private boolean summaryOpen;
+    /** The summary's history entry: back over it closes the summary. */
+    private final com.vaadin.bakery.base.ui.BackClosable.Overlay summaryEntry;
 
     /**
      * What each ticket looked like the last time this screen drew it, so the
@@ -121,6 +123,12 @@ public class KitchenBoardView extends VerticalLayout {
         layout.setForceOverlay(true);
         // On a phone the summary covers the board edge to edge.
         com.vaadin.bakery.base.ui.PhoneOverlays.detail(layout);
+        // It is an overlay at every width, so back closes it at every width.
+        summaryEntry = com.vaadin.bakery.base.ui.BackClosable.track(layout, () -> {
+            if (summaryOpen) {
+                toggleSummary();
+            }
+        });
         add(layout);
 
         // One effect over the tickets and the locale: the board redraws when a
@@ -198,6 +206,7 @@ public class KitchenBoardView extends VerticalLayout {
     private void toggleSummary() {
         summaryOpen = !summaryOpen;
         layout.setDetail(summaryOpen ? summary : null);
+        summaryEntry.changed(summaryOpen);
     }
 
     /**

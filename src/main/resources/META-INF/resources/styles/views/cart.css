@@ -6,6 +6,13 @@
  * centres, because a six column row stretched across a wide monitor is mostly
  * gaps.
  */
+.cart-view {
+  /* The row below answers to the basket's own width in rem, so large text
+     reflows it as a narrow screen does: at 200% text a desktop basket ran its
+     price and its bin 400 pixels past the window. */
+  container: cart / inline-size;
+}
+
 .cart-view > * {
   width: 100%;
   max-width: 60rem;
@@ -14,7 +21,7 @@
 
 .cart-view__row {
   display: grid;
-  grid-template-columns: 4rem 2fr 2fr 7rem 6rem 3rem;
+  grid-template-columns: 4rem minmax(0, 2fr) minmax(0, 2fr) 7rem 6rem 3rem;
   gap: var(--vaadin-gap-m, 1rem);
   align-items: center;
   padding-block: var(--vaadin-gap-s, .5rem);
@@ -31,6 +38,12 @@
 .cart-view__name {
   font-weight: 600;
   color: inherit;
+  /* A link on its own, not in a sentence, so a finger's height. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cart-view__price {
@@ -134,7 +147,7 @@ vaadin-date-picker-overlay::part(closed) {
 }
 
 /*
- * On a phone the six column row becomes three lines, named rather than implied,
+ * On a phone, or with large text, the six column row becomes three lines, named rather than implied,
  * because the two controls in it have a width of their own and squeezing them
  * into a column is what went wrong before: a 3rem column held a 4rem photo,
  * which then ran under the product name, and a 3rem column held a quantity
@@ -145,7 +158,7 @@ vaadin-date-picker-overlay::part(closed) {
  * remove it. The stepper spans two columns so that it has room without the
  * bin moving away from the edge.
  */
-@media (max-width: 700px) {
+@container cart (max-width: 44rem) {
   .cart-view__row {
     grid-template-columns: 4rem 1fr auto;
     grid-template-areas:

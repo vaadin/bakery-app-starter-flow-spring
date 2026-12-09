@@ -35,17 +35,49 @@ import java.util.stream.Stream;
  * the field as wide as the label, never wider. A toolbar dropdown has no
  * visible label at all: an icon in its prefix says what it is, and the words
  * are its accessible name and its tooltip.
+ *
+ * <p>
+ * The counts follow the theme the person chose. Aura sets its fields in a
+ * smaller and wider face than Lumo, Instrument Sans at 14 pixels, and pads them
+ * more: measured at 360 pixels, a Lumo select with an icon spends 60 pixels
+ * beside its text and Aura 78, and a word of capitals runs to 0.68 of an em a
+ * letter in Aura against 0.58 in Lumo. Counted at Lumo's rates, Aura cut the
+ * storefront's sort select by 27 pixels.
  */
 public final class Toolbars {
 
-    /** The width one character of an item is counted at. */
+    /** The width one character of an item is counted at, under Lumo. */
     static final String CHARACTER = "0.62em";
-    /** The field's own chrome beside its text: padding, the toggle, and the gap. */
-    private static final String CHROME = "2.5em";
-    /** The same with an icon in the prefix. */
-    private static final String CHROME_WITH_PREFIX = "4em";
-    /** An overlay item's chrome: its padding and the check mark of a selected item. */
-    private static final String ITEM_CHROME = "3.5em";
+
+    /**
+     * What a field is counted at: one character, the field's own chrome beside
+     * its text (padding, the toggle and the gap), the same with an icon in the
+     * prefix, and an overlay item's chrome (its padding and the check mark).
+     */
+    record Metrics(String character, String chrome, String chromeWithPrefix, String itemChrome) {
+    }
+
+    static final Metrics LUMO = new Metrics(CHARACTER, "2.5em", "4em", "3.5em");
+    static final Metrics AURA = new Metrics("0.68em", "4.5em", "6em", "4.5em");
+
+    /**
+     * The rates of the theme this session shows, read inside an effect so a
+     * field is counted again when the person switches theme. A field built
+     * outside a Spring session, which only a test does, is counted as Lumo.
+     */
+    static Metrics metrics() {
+        var service = com.vaadin.flow.server.VaadinService.getCurrent();
+        if (service == null) {
+            return LUMO;
+        }
+        try {
+            var appearance = service.getInstantiator().getOrCreate(AppearanceSettings.class);
+            return appearance.theme().get().stylesheet().equals(
+                    com.vaadin.flow.theme.aura.Aura.STYLESHEET) ? AURA : LUMO;
+        } catch (RuntimeException noSession) {
+            return LUMO;
+        }
+    }
 
     private Toolbars() {
     }
@@ -107,10 +139,13 @@ public final class Toolbars {
             com.vaadin.flow.function.SerializableSupplier<String> label) {
         field.setMaxWidth("100%");
         field.whenAttached(ui -> Signal.effect(field, () -> {
+            var rates = metrics();
             var chars = longest(texts.apply(ui.localeSignal().get()));
-            var width = "calc(" + chars + " * " + CHARACTER + " + " + (prefix ? CHROME_WITH_PREFIX : CHROME) + ")";
+            var width = "calc(" + chars + " * " + rates.character() + " + "
+                    + (prefix ? rates.chromeWithPrefix() : rates.chrome()) + ")";
             var labelChars = length(label.get());
-            field.setWidth(labelChars > 0 ? "max(" + width + ", " + labelChars + " * " + CHARACTER + ")" : width);
+            field.setWidth(labelChars > 0 ? "max(" + width + ", " + labelChars + " * " + rates.character() + ")"
+                    : width);
         }));
         return field;
     }
@@ -124,9 +159,12 @@ public final class Toolbars {
             SerializableFunction<Locale, Stream<String>> items) {
         field.setMaxWidth("100%");
         field.whenAttached(ui -> Signal.effect(field, () -> {
+            var rates = metrics();
             var locale = ui.localeSignal().get();
-            field.setOverlayWidth("calc(" + longest(items.apply(locale)) + " * " + CHARACTER + " + " + ITEM_CHROME + ")");
-            field.setWidth("calc(" + length(field.getPlaceholder()) + " * " + CHARACTER + " + " + CHROME + ")");
+            field.setOverlayWidth("calc(" + longest(items.apply(locale)) + " * " + rates.character() + " + "
+                    + rates.itemChrome() + ")");
+            field.setWidth("calc(" + length(field.getPlaceholder()) + " * " + rates.character() + " + "
+                    + rates.chrome() + ")");
         }));
         return field;
     }

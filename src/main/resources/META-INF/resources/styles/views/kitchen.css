@@ -224,6 +224,20 @@
 }
 
 /*
+ * A phone on its side, or any screen under 500 pixels high: two rows of
+ * columns left each one under a hundred pixels, one ticket cut in half. One
+ * row of three keeps every column the full height there is. Under 40rem wide
+ * the swipe row above already gives each column the full height.
+ */
+@media (max-height: 31.25rem) {
+  @container kitchen (min-width: 40rem) {
+    .kitchen-board__columns {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+/*
  * A ticket somebody else moved. The animation is the whole timer: the class is
  * put on a freshly built card and the next redraw builds it without one, so
  * nothing has to be scheduled to take the highlight away again.
