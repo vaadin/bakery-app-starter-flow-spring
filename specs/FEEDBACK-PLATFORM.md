@@ -23,6 +23,7 @@ Same rule as the other feedback file: one row per finding, and a row is a suspic
 | Finding | Detail | Suggestion |
 | --- | --- | --- |
 | `spring.jpa.defer-datasource-initialization=true` and `ddl-auto=validate` are silently incompatible | With deferral on, Hibernate validates before `schema.sql` runs, so the application fails to boot with "missing table". The Boot documentation recommends deferral for `data.sql`, and the Vaadin starters inherit that advice | A line in the Vaadin persistence documentation saying that an explicit schema plus `validate` means deferral must be off would prevent it |
+| A failed login redirects to the host root behind a proxy that strips a path prefix | `VaadinSecurityConfigurer` leaves Spring's default failure URL, `/login?error`, which is absolute, and the proxy on v-herd does not rewrite it: a wrong password at `https://v-herd.eu/bakery-pwa/` lands on `https://v-herd.eu/login?error`, a page of another application. The success URL is already relative and works. We set a failure handler that answers with the relative `login?error`, in `base/security/SecurityConfiguration.java` | Default the failure redirect to a URL relative to the login view, as the logout handler should be |
 
 ## Spring Boot 4 migration friction
 

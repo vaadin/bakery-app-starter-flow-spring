@@ -5,6 +5,7 @@ import com.vaadin.bakery.people.Role;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.spring.security.VaadinSecurityConfigurer;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -104,6 +105,13 @@ public class SecurityConfiguration {
                                 response.sendRedirect(request.getContextPath() + "/");
                             }
                         }))
+                // The default failure URL is "/login?error", which behind the
+                // same proxy lands on the host's own login page. A relative
+                // Location resolves against the posted login form instead.
+                .formLogin(form -> form.failureHandler((request, response, exception) -> {
+                    response.setStatus(HttpServletResponse.SC_FOUND);
+                    response.setHeader("Location", "login?error");
+                }))
                 .build();
     }
 }
