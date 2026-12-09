@@ -95,13 +95,13 @@ The bakery is used on a phone at the counter and by customers on the street. Eve
 | Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A bottom bar of up to four icon destinations per role plus More, gone when the height drops under 500 pixels, an open keyboard or a phone on its side, because `AppLayout` keeps it at the top there. Safe areas respected |
 | Overlays | Full screen, through `Dialog.setWidth` and `setHeight` and `MasterDetailLayout.setOverlaySize` bound to the phone signal. Back closes the topmost one, and moving between details replaces the history entry |
 | Storefront | Single column cards, sticky filter bar, filter selects sized to their items with a prefix icon instead of a long label |
-| Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom |
+| Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom. A basket line becomes three lines under 44rem of basket, a container query, so large text reflows it as a narrow screen does |
 | Order board | Cards instead of a grid on a narrow screen, each card showing slot, customer, state and total |
-| Kitchen board | One column per state becomes a horizontally scrolled, snapped row of columns, touch targets at least 44 pixels |
+| Kitchen board | One column per state becomes a horizontally scrolled, snapped row of columns, touch targets at least 44 pixels. Under 500 pixels high, a phone on its side, the three columns share one row at the full height there is |
 | Admin | Two or three columns per grid on a narrow screen, the rest in the row's details. Read and simple edits work, and the product grid, the one edited in place, says that editing many rows is a desktop feature |
 | Toolbars | Icon buttons with a tooltip, text from tablet width up |
 
-Touch targets never go below 44 pixels. Nothing depends on hover to be discoverable. Zoom is never limited and the orientation is never locked. The page never scrolls sideways, except inside a data table and the kitchen row.
+Touch targets never go below 44 pixels, in Lumo and in Aura. Nothing depends on hover to be discoverable. Large text, the root at 200% with the WCAG 1.4.12 text spacing on top, pushes nothing past the window. Zoom is never limited and the orientation is never locked. The page never scrolls sideways, except inside a data table and the kitchen row.
 
 ## PWA
 
