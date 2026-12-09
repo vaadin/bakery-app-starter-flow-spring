@@ -13,7 +13,8 @@ import org.openqa.selenium.WrapsDriver;
 import org.openqa.selenium.chromium.ChromiumDriver;
 
 /**
- * Nothing spills sideways, in a real browser: feature 19, MOB-12 to MOB-17.
+ * Nothing spills sideways, in a real browser: feature 19, MOB-12 to MOB-17,
+ * MOB-29 and MOB-30.
  *
  * A width is the device metrics override of the DevTools protocol rather than
  * a window size: a headless window has a minimum width above 320, and the
@@ -42,8 +43,10 @@ class MobileReflowIT extends BrowserIT {
         PEOPLE.put("barista", new String[] { "barista@bakery.test", "barista" });
         PEOPLE.put("baker", new String[] { "baker@bakery.test", "baker" });
         PEOPLE.put("admin", new String[] { "admin@bakery.test", "admin" });
+        // The tracking page needs an order's token: a seeded order that no
+        // test touches, still new, so it shows the customer's three buttons.
         ROUTES.put("visitor", List.of("/", "/shop", "/hours", "/cart", "/login",
-                "/shop/product/sourdough-loaf"));
+                "/shop/product/sourdough-loaf", "/track/ORD-2026-001400?t=tk001400602916"));
         ROUTES.put("barista", List.of("/orders", "/orders/new", "/orders/new-counter", "/admin/dashboard",
                 "/admin/invoices"));
         ROUTES.put("baker", List.of("/orders", "/kitchen"));
@@ -109,11 +112,14 @@ class MobileReflowIT extends BrowserIT {
         return settled(() -> (String) script(SPILLS));
     }
 
-    /** MOB-12. Every route, as every role, at 320, 360 and 800 by 360. */
+    /**
+     * MOB-12. Every route, as every role, at 320, 360 and 800 by 360, and at
+     * the other two sizes of the sweep, 390 by 844 and 768 by 1024.
+     */
     @BrowserTest
     void noRouteSpillsSideways() {
         List<String> failures = new ArrayList<>();
-        for (int[] size : new int[][] { { 320, 568 }, { 360, 800 }, { 800, 360 } }) {
+        for (int[] size : new int[][] { { 320, 568 }, { 360, 800 }, { 800, 360 }, { 390, 844 }, { 768, 1024 } }) {
             screen(size[0], size[1]);
             for (var who : PEOPLE.keySet()) {
                 as(who);
@@ -181,33 +187,80 @@ class MobileReflowIT extends BrowserIT {
     @BrowserTest
     void everyTargetIsBigEnoughForAFinger() {
         screen(360, 800);
+        var failures = smallTargets(false);
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    /**
+     * MOB-30. The same sweep under Aura, which pads, sizes and sets its fields
+     * in a face of its own. The theme a visitor chose is read from the
+     * browser's storage on the login page, before signing in, and the session
+     * keeps it through the sign in.
+     */
+    @BrowserTest
+    void everyTargetIsBigEnoughForAFingerUnderAura() {
+        screen(360, 800);
+        var failures = smallTargets(true);
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
+    }
+
+    private List<String> smallTargets(boolean aura) {
+        List<String> failures = new ArrayList<>();
+        for (var who : PEOPLE.keySet()) {
+            getDriver().manage().deleteAllCookies();
+            if (aura) {
+                open("/login");
+                script("localStorage.setItem('bakery.theme', 'BAKERY_AURA');");
+            }
+            as(who);
+            if (aura) {
+                open(ROUTES.get(who).getFirst());
+                waitUntil("return [...document.querySelectorAll('link[rel=stylesheet]')]"
+                        + ".some(l => l.href.includes('aura'));");
+            }
+            for (var route : ROUTES.get(who)) {
+                open(route);
+                var small = settled(() -> (String) script(SMALL_TARGETS));
+                if (!small.isEmpty()) {
+                    failures.add((aura ? "Aura, " : "") + who + " on " + route + ": " + small);
+                }
+            }
+        }
+        if (aura) {
+            script("localStorage.removeItem('bakery.theme');");
+        }
+        return failures;
+    }
+
+    /**
+     * The text spacing WCAG 1.4.12 asks content to survive, the values of its
+     * bookmarklet: line height 1.5, letters .12em apart, words .16em, and 2em
+     * after a paragraph. Important on purpose, as the bookmarklet is, so it
+     * wins over the themes; it is the test's stylesheet, not the application's.
+     */
+    private static final String TEXT_SPACING = """
+            const style = document.createElement('style');
+            style.textContent = '* { line-height: 1.5 !important; letter-spacing: .12em !important;'
+              + ' word-spacing: .16em !important; } p { margin-bottom: 2em !important; }';
+            document.head.appendChild(style);
+            document.documentElement.style.fontSize = '200%';
+            """;
+
+    /**
+     * MOB-14. A desktop window, 1400 by 900, with the root font at 200% and
+     * the text spacing of WCAG 1.4.12 on top: large text on a computer does
+     * not push anything past the window, for any role.
+     */
+    @BrowserTest
+    void largeTextOnADesktopDoesNotSpill() {
+        chrome().executeCdpCommand("Emulation.clearDeviceMetricsOverride", Map.of());
+        getDriver().manage().window().setSize(new org.openqa.selenium.Dimension(1400, 900));
         List<String> failures = new ArrayList<>();
         for (var who : PEOPLE.keySet()) {
             as(who);
             for (var route : ROUTES.get(who)) {
                 open(route);
-                var small = settled(() -> (String) script(SMALL_TARGETS));
-                if (!small.isEmpty()) {
-                    failures.add(who + " on " + route + ": " + small);
-                }
-            }
-        }
-        assertTrue(failures.isEmpty(), String.join("\n", failures));
-    }
-
-    /**
-     * MOB-14. A desktop window with the root font at 200%: large text on a
-     * computer reflows like a narrow screen.
-     */
-    @BrowserTest
-    void largeTextOnADesktopDoesNotSpill() {
-        chrome().executeCdpCommand("Emulation.clearDeviceMetricsOverride", Map.of());
-        List<String> failures = new ArrayList<>();
-        for (var who : List.of("visitor", "admin")) {
-            as(who);
-            for (var route : ROUTES.get(who)) {
-                open(route);
-                script("document.documentElement.style.fontSize = '200%';");
+                script(TEXT_SPACING);
                 var spills = settled(() -> (String) script(SPILLS));
                 if (!spills.isEmpty()) {
                     failures.add(who + " on " + route + ": " + spills);
@@ -297,5 +350,28 @@ class MobileReflowIT extends BrowserIT {
                     + Math.round(s.getBoundingClientRect().width) + ' for an item of ' + Math.round(widest);
                 }).join(', ');"""));
         assertTrue(!report.isEmpty() && !report.contains("too wide"), report);
+    }
+
+    /**
+     * MOB-29. The kitchen on a phone on its side, 800 by 360: the three
+     * columns in one row, each at least half the screen high, rather than two
+     * rows of columns a ticket high.
+     */
+    @BrowserTest
+    void theKitchenKeepsItsColumnsTallOnAPhoneOnItsSide() {
+        screen(800, 360);
+        as("baker");
+        open("/kitchen");
+        waitUntil("return document.querySelectorAll('.kitchen-board__column').length === 3;");
+        var report = settled(() -> (String) script("""
+                const columns = [...document.querySelectorAll('.kitchen-board__column')]
+                  .map(c => c.getBoundingClientRect());
+                const rows = new Set(columns.map(r => Math.round(r.top))).size;
+                const lowest = Math.round(Math.min(...columns.map(r => r.height)));
+                return rows + ' ' + lowest + ' ' + innerHeight;"""));
+        var parts = report.split(" ");
+        assertTrue(parts[0].equals("1"), "one row of columns, counted " + parts[0] + " at " + whereAmI());
+        assertTrue(Integer.parseInt(parts[1]) * 2 >= Integer.parseInt(parts[2]),
+                "each column half the screen high at least: " + parts[1] + " of " + parts[2]);
     }
 }

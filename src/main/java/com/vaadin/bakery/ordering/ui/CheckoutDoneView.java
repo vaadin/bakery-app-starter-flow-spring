@@ -129,6 +129,7 @@ public class CheckoutDoneView extends VerticalLayout implements BeforeEnterObser
         add(link(order.getReference(), token));
 
         var shop = Translations.bindText(new Anchor("shop", ""), "catalogue.backToShop");
+        shop.addClassName("checkout-done__action");
         add(shop);
     }
 
@@ -167,6 +168,7 @@ public class CheckoutDoneView extends VerticalLayout implements BeforeEnterObser
                 error -> Notification.show(getTranslation("checkout.done.copyFailed")));
 
         var open = Translations.bindText(new Anchor(address.getValue(), ""), "checkout.done.open");
+        open.addClassName("checkout-done__action");
 
         var block = new Div(Translations.bindText(new Paragraph(), "checkout.done.keepIt"),
                 new Div(address, copy), open);
