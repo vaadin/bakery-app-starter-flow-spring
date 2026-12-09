@@ -49,7 +49,9 @@ public final class OrderLineTool implements LlmProvider.ToolSpec {
     public String getDescription() {
         return "Add one line to the order under edit. The product must be one the bakery sells, "
                 + "named as the catalogue spells it, and the quantity must be between " + MIN + " and " + MAX
-                + ". Call it once per line. It refuses anything it cannot serve, and says why.";
+                + ". Call it once per product: calling it again for a product already on the order sets "
+                + "that line's quantity instead of adding a second line. It refuses anything it cannot "
+                + "serve, and says why.";
     }
 
     @Override
@@ -85,8 +87,18 @@ public final class OrderLineTool implements LlmProvider.ToolSpec {
         }
 
         // The editor is a component, so the write belongs on the UI thread.
+        // A product already on the order is set rather than added again. A
+        // model that retries part of a turn sends the same line a second time,
+        // and the order held the same focaccia twice.
         return UiWork.on(ui, () -> {
             var lines = new ArrayList<>(editor.getLines());
+            for (int index = 0; index < lines.size(); index++) {
+                if (product.getId().equals(lines.get(index).productId())) {
+                    lines.set(index, lines.get(index).withQuantity(quantity));
+                    editor.setLines(List.copyOf(lines));
+                    return product.getName() + " was already on the order, now " + quantity + ".";
+                }
+            }
             lines.add(new CartLine(product.getId(), quantity, null));
             editor.setLines(List.copyOf(lines));
             return "Added " + quantity + " x " + product.getName() + ".";

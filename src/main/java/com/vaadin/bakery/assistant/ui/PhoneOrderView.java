@@ -150,9 +150,16 @@ public class PhoneOrderView extends MasterDetailLayout {
         // A telephone keypad rather than a full keyboard: the field takes digits
         // and spaces, and on a phone at the counter that is the whole difference.
         phone.setInputMode(InputMode.TEL);
+        // The controller names each field by its component id, and a field with
+        // none gets a random UUID. A model reading a note writes "email" for
+        // the email field, the UUID rejects it as an unknown id, and the model
+        // retries until the turn runs out: every field it may fill carries an
+        // id that is also the word a model would choose. See FEEDBACK-25.4.md.
         firstName.setId("firstName");
         lastName.setId("lastName");
+        email.setId("email");
         phone.setId("phone");
+        knownCustomer.setId("knownCustomer");
 
         Translations.bind(knownCustomer, knownCustomer::setLabel, "assistant.knownCustomer");
         knownCustomer.setItemLabelGenerator(customer -> customer.getFullName() + " <" + customer.getEmail() + ">");

@@ -221,6 +221,58 @@ class FormFillingGuardrailsBrowserlessTest extends SpringBrowserlessTest {
         assertEquals(3, view.editor().getLines().getFirst().quantity());
     }
 
+    /**
+     * Every field the model is shown has an id a model would write by itself.
+     *
+     * A field with no id of its own is named by the controller with a random
+     * UUID. Reading a photograph, the model wrote "email" instead, the
+     * controller rejected it as an unknown id and told it to refresh and retry,
+     * and it did, thirty eight times, adding the order line again on the way
+     * and never reaching the pickup slot.
+     */
+    @Test
+    void everyFieldTheModelIsShownHasAReadableId() {
+        var view = open();
+
+        var ids = new java.util.ArrayList<String>();
+        for (var field : JSON.readTree(formState(view)).path("fields")) {
+            ids.add(field.path("id").asString(""));
+        }
+
+        assertEquals(List.of("knownCustomer", "firstName", "lastName", "email", "phone"), ids);
+    }
+
+    /** The id the model guesses for the email field is the one it has. */
+    @Test
+    void anEmailWrittenAsEmailIsAccepted() {
+        var view = open();
+
+        var answer = tool(view, "fill_form").execute(JSON.createObjectNode()
+                .set("values", JSON.createObjectNode().put("email", "marta@example.com")));
+
+        assertFalse(answer.contains("\"rejected\":[{"), answer);
+        assertEquals("marta@example.com", find(com.vaadin.flow.component.textfield.EmailField.class).single()
+                .getValue());
+    }
+
+    /**
+     * A second call for the same product is a correction, not a second line.
+     * A model that retries a turn calls the tool again with the same line, and
+     * the order ended up with the same focaccia twice.
+     */
+    @Test
+    void addingTheSameProductAgainSetsItsQuantity() {
+        var view = open();
+        var add = tool(view, "add_order_line");
+
+        add.execute(JSON.createObjectNode().put("product", "Focaccia").put("quantity", 2));
+        add.execute(JSON.createObjectNode().put("product", "Focaccia").put("quantity", 2));
+        add.execute(JSON.createObjectNode().put("product", "focaccia").put("quantity", 3));
+
+        assertEquals(1, view.editor().getLines().size(), "one line for one product");
+        assertEquals(3, view.editor().getLines().getFirst().quantity(), "with the last quantity asked for");
+    }
+
     private String customerFieldId(PhoneOrderView view) {
         var state = formState(view);
         // The controller decides the ids, so read one back rather than assuming.
