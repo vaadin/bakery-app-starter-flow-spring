@@ -160,6 +160,19 @@ Every route is swept at these sizes, as visitor, barista, baker and admin, and w
 
 The orientation is never locked: the manifest does not set one, and no view asks for one.
 
+Large text is the root font at 200% with the text spacing of WCAG 1.4.12 on top, the values of its bookmarklet: line height 1.5, letters .12em apart, words .16em and 2em after a paragraph. The 44 pixel sweep runs again under Aura at 360, because Aura pads, sizes and sets its fields in a face of its own. The tracking page and the checkout's done page are part of the sweep: the tracking page through a seeded order and its token, the done page by placing an order through the checkout.
+
+What the sweep found, and how each was fixed:
+
+| Where | What broke | Fix |
+| --- | --- | --- |
+| Tracking page | The three customer buttons ran 300 pixels past a phone and past a desktop at 200% text; the history rows did not wrap | The actions and the history rows wrap, the time column is `min(9rem, 100%)`, and a line's comment goes on a line of its own |
+| Checkout done page | The copy button ran past 320 pixels, and the two links were 18 and 26 pixels high | The address and its button wrap, the field at `flex: 1 1 12rem`, and both links are 44 pixels high |
+| Basket | At 200% text a line's quantity, price and bin ran 400 pixels past a 1400 pixel window, and the product link was 26 pixels high on a phone | The line answers to the basket's width in rem, a container query at 44rem in place of a 700 pixel media query, and the link is 44 pixels high |
+| Kitchen | On a phone on its side the columns came in two rows, each under a hundred pixels, a ticket cut in half | Under 500 pixels high the three columns share one row at the full height |
+| Storefront, invoices | Under Aura the sort, category and status selects cut their value by up to 27 pixels | The width estimate follows the session's theme, with Aura's rates |
+| Order board, cards | A virtual list asking for a range at an odd offset got a whole page back and failed with "exceeds the limit specified by the query" | The page is trimmed to the range asked for |
+
 ## Edge cases
 
 | Scenario | Behaviour |
@@ -228,24 +241,25 @@ The orientation is never locked: the manifest does not set one, and no view asks
 - [x] The layer goes away by itself when the connection returns
 
 ### AC7: Zoom, orientation and text size
-- [ ] Every route has been looked at in the six sizes of the sweep, as every role, and what broke is fixed
-- [ ] Nothing locks the orientation, and the viewport never limits zoom
+- [x] Every route has been looked at in the six sizes of the sweep, as every role, and what broke is fixed
+- [x] Nothing locks the orientation, and the viewport never limits zoom
 
 ### AC8: Records
-- [ ] Every workaround of this feature is a row in `FEEDBACK-25.4.md`
-- [ ] Any preview API this feature brings in is a row in `CHANGELOG-RISK.md`
-- [ ] `05-theming.md` agrees with this document
-- [ ] Both bundles have the same keys and no new literal reaches the user
+- [x] Every workaround of this feature is a row in `FEEDBACK-25.4.md`
+- [x] Any preview API this feature brings in is a row in `CHANGELOG-RISK.md`. It brings in none: `vaadin-featureflags.properties` did not change in this feature, and nothing it uses needs a flag to start
+- [x] `05-theming.md` agrees with this document
+- [x] Both bundles have the same keys and no new literal reaches the user
 
 ### Still open
 
-- The kitchen's production summary and the counter order screen's assistant are master detail details that are not routes, and back does not close them yet. `BackClosable.track` is the way to add them, reporting the detail's opening and closing on a phone.
+- Done in US-19.7: the kitchen's production summary and the counter order screen's assistant, master detail details that are not routes, are tracked through `BackClosable.track`. The summary at every width, because it is an overlay at every width; the assistant only where it covers the form, on a phone or under 600 pixels, since beside the form it is part of the page. The assistant opens on arrival when there is a model, so on a phone the first back closes it and the second leaves the screen.
 - Crud's own delete confirmation lives inside the web component and is not tracked: back over it closes the editor under it as well.
-- A navigation started while an overlay is open, a link in the drawer for instance, leaves the overlay's entry behind instead of replacing it. It is skipped in the direction of travel, so one back still lands on the page the overlay was on, but `history.length` keeps it.
+- Done in US-19.7 for links: a link followed while an overlay's entry is on top, a link in the drawer for instance, waits until history is back below the overlays, and its entry replaces theirs, MOB-28. A navigation the server starts while an overlay is open, from a button inside a dialog, cannot be held like that and still leaves the entry behind, skipped in the direction of travel.
 - There is no modal Popover in the application, so `BackClosable.popover` has no caller and no test.
-- The tracking page and the checkout's done page were not part of the reflow sweep: both need an order's token, which neither the sweep nor `MobileReflowIT` has. Both are a heading, a badge and a list, the same rows as the checkout review, which is inside the width.
-- MOB-14 passes as written, at a desktop width, before the sweep of US-19.7.
-- The 44 pixel sweep, MOB-13, runs in the default theme. Aura reads the same documented properties and the same root element minimums, and was looked at by hand, not swept.
+- The tracking page is in `MobileReflowIT`, through a seeded order and its token. The checkout's done page was swept by hand, at 320, at 800 by 360 and on a desktop at 200% text, by placing an order through the checkout; it is not in the test, which would have to place an order on every run.
+- At 200% text on a desktop the admin grids keep every column and cut each with an ellipsis, inside the grid, which the spill check allows. `AppLayout` keeps its drawer beside the content at twice the width, and `Viewport.narrow()` counts pixels, so neither moves with the root font. Browser zoom does reflow both. A row in `FEEDBACK-25.4.md`.
+- With the WCAG 1.4.12 letter spacing, a toolbar select's value can be cut with an ellipsis: its width is counted from characters and cannot know the spacing. The full text is in the overlay and in the field's accessible name. Part of the select width row in `FEEDBACK-25.4.md`.
+- An extra small avatar's initials are clipped by the same letter spacing. Its name is its tooltip and its accessible name.
 - A dropdown's width is an estimate from its characters: a value of wide capitals could be cut with an ellipsis in the field, never in the overlay. No item of the application is.
 - The allergen filter has no icon: `MultiSelectComboBox` has no prefix.
 - The product grid's category filter lives in its column's header, so it goes with the column on a narrow screen. The name search stays.
@@ -271,12 +285,15 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | MOB-09 | A view with a dialog | Opening the dialog, then simulating back | One entry was pushed, the dialog is closed, the route did not change | browserless | `BackClosableBrowserlessTest` |
 | MOB-10 | An open dialog | Closing it from its own button | `history.back()` is called once and no entry is left | browserless | `BackClosableBrowserlessTest` |
 | MOB-11 | A ConfirmDialog over a Dialog | Simulating back | Only the ConfirmDialog closes | browserless | `BackClosableBrowserlessTest` |
-| MOB-12 | Every route, as every role | Loading it at 320, 360 and 800 by 360 | `document.scrollingElement.scrollWidth` is not larger than `innerWidth` | testbench | `MobileReflowIT` |
+| MOB-27 | The kitchen with its production summary open | Simulating back, then opening and closing it from the screen | Back closes it and the route stays; closed from the screen, it goes back over its own entry once | browserless | `BackClosableBrowserlessTest` |
+| MOB-12 | Every route, as every role, the tracking page among them | Loading it at 320, 360, 800 by 360, 390 by 844 and 768 by 1024 | `document.scrollingElement.scrollWidth` is not larger than `innerWidth` | testbench | `MobileReflowIT` |
 | MOB-13 | Every route, as every role, at 360 | Measuring every visible button, link and field | Each bounding box is at least 44 pixels in both directions | testbench | `MobileReflowIT` |
-| MOB-14 | A desktop window with `font-size: 200%` on the root | Loading every route | No horizontal scroll of the page | testbench | `MobileReflowIT` |
+| MOB-14 | A desktop window, 1400 by 900, with `font-size: 200%` on the root and the WCAG 1.4.12 text spacing | Loading every route, as every role | No horizontal scroll of the page | testbench | `MobileReflowIT` |
 | MOB-15 | The product grid at 360 | Loading it | Two or three columns show, and the desktop banner is visible | testbench | `MobileReflowIT` |
 | MOB-16 | A dialog at 360, with a coarse pointer | Opening it | Its overlay is as wide as the viewport and as high less the theme's bottom gap | testbench | `MobileReflowIT` |
 | MOB-17 | The storefront at 360 | Reading the filter selects | Each is no wider than its widest item and its prefix | testbench | `MobileReflowIT` |
+| MOB-29 | The kitchen at 800 by 360, with a finger | Loading it | The three columns are in one row, each at least half the screen high | testbench | `MobileReflowIT` |
+| MOB-30 | Every route, as every role, at 360, under Aura | Measuring every visible button, link and field | Each bounding box is at least 44 pixels in both directions | testbench | `MobileReflowIT` |
 | MOB-23 | A form without steps, wide then narrow | Building it, then crossing 600 pixels | Auto responsive with a 16rem column, labels aside when wide and above when narrow | browserless | `CompactControlsBrowserlessTest` |
 | MOB-24 | A toolbar button, wide then narrow | Crossing 600 pixels | Its text shows when wide; when narrow it is an icon with the text as tooltip and `aria-label` | browserless | `CompactControlsBrowserlessTest` |
 | MOB-25 | A toolbar select | Building it | No label, an icon in its prefix, the label as `aria-label`, and a width counted from its longest item | browserless | `CompactControlsBrowserlessTest` |
@@ -284,6 +301,7 @@ The orientation is never locked: the manifest does not set one, and no view asks
 | MOB-18 | A dialog open in a browser | `driver.navigate().back()` | The dialog is gone and the URL is unchanged | testbench | `BackClosesOverlayIT` |
 | MOB-19 | The board, with three details opened one from another | One back | The master is showing, with no detail open | testbench | `BackClosesOverlayIT` |
 | MOB-20 | The drawer open on a phone | One back | The drawer is closed and the view did not change | testbench | `BackClosesOverlayIT` |
+| MOB-28 | The drawer open on a phone | Following a link in it, then one back | The history is as long as it was with the drawer open, and back lands on the page the drawer was opened over | testbench | `BackClosesOverlayIT` |
 | PWA-01 | The application in a browser | Reading the page head and the manifest | The manifest is linked and has the name, a description, icons of 192 and 512 and `standalone` display | testbench | `PwaInstallIT` |
 | PWA-02 | A production build | Loading the application | A service worker is registered and its cache holds `offline.html`, its image and the icon | testbench | `PwaInstallIT` |
 | PWA-03 | A production build, loaded once, with the network then turned off | Navigating | The offline page renders, in the browser's language | testbench | `PwaInstallIT` |

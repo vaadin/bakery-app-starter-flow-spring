@@ -112,21 +112,22 @@
 **As a** person who reads with large text **I want** every screen to work at 200% **so that** I do not have to choose between reading and using it.
 
 **Tasks:**
-- [ ] Sweep every route as every role at 320 by 568, 360 by 800, 390 by 844, 800 by 360, 768 by 1024, and a desktop at `font-size: 200%`
-- [ ] Fix what breaks
-- [ ] `MobileReflowIT` asserting no horizontal scroll and 44 pixel targets
+- [x] Sweep every route as every role at 320 by 568, 360 by 800, 390 by 844, 800 by 360, 768 by 1024, and a desktop at `font-size: 200%`, with the WCAG 1.4.12 text spacing, under Aura at 360 for the 44 pixel sweep, and the tracking and checkout done pages among them
+- [x] Fix what breaks: the tracking page's actions and history, the done page's link block and links, the basket's lines at large text, the kitchen on a phone on its side, the select widths under Aura, and the board's cards asking for an odd range
+- [x] `MobileReflowIT` asserting no horizontal scroll and 44 pixel targets, at all five phone and tablet sizes, at large text for every role, under Aura (MOB-30) and for the kitchen on its side (MOB-29)
+- [x] Loose ends of US-19.2: back closes the kitchen's summary and the counter screen's assistant, and a link followed from an open overlay replaces its entry (MOB-27, MOB-28)
 
-**Verified by:** `MobileReflowIT`
+**Verified by:** `MobileReflowIT`, `BackClosesOverlayIT`, `BackClosableBrowserlessTest`
 
 ---
 
 ### US-19.8: Records
 
 **Tasks:**
-- [ ] Every workaround of the epic is a row in `FEEDBACK-25.4.md`
-- [ ] `CHANGELOG-RISK.md` if a preview API comes in
-- [ ] `05-theming.md` agrees with the feature document
-- [ ] `NEXT.md` says where the work stopped
+- [x] Every workaround of the epic is a row in `FEEDBACK-25.4.md`
+- [x] `CHANGELOG-RISK.md` if a preview API comes in. None came in: no feature flag changed in the epic
+- [x] `05-theming.md` agrees with the feature document
+- [x] `NEXT.md` says where the work stopped
 
 **Verified by:** `SpecConsistencyTest`, `TranslationCompletenessTest`, `NoHardcodedStringsTest`
 
@@ -138,8 +139,8 @@ Nothing yet. See **Still open** in the feature document.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion in `features/19-mobile-pwa.md` is checked
-- [ ] Every test case in its table exists, in the tier the table names
-- [ ] `./mvnw verify` is green on the default profile, and `./mvnw verify -Pit` with the four new ITs
-- [ ] Every route checked with Playwright at 320, 390 and 800 by 360 and on a desktop, as every role
-- [ ] Every new user visible string is in both bundles
+- [x] Every acceptance criterion in `features/19-mobile-pwa.md` is checked
+- [x] Every test case in its table exists, in the tier the table names
+- [x] `./mvnw verify` is green on the default profile, and `./mvnw verify -Pit` with the four new ITs
+- [x] Every route checked with Playwright at 320, 390 and 800 by 360 and on a desktop, as every role
+- [x] Every new user visible string is in both bundles
