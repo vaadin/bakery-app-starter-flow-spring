@@ -305,15 +305,17 @@ The application moved to 25.4.0-rc1 in phase 3. The same rule as for 25.3: every
 | Browserless `roundTrip()`, `reload()`, upload testers, TestBench test ids | 18 |
 | PDF Viewer | 18 |
 | Content Security Policy, `warn` mode | 18 |
+| `Page#windowSizeSignal`, the window size as a signal, behind the phone, narrow and tablet signals | 19 |
+| Declared JavaScript: `@JsDefinition`, `@JsExpression`, `Element#executeJs(Class)`, for the back button, the pointer query and the connection layer | 19 |
+| `Column#bindVisible` and `Component#bindVisible`, the admin grids' columns and the board's cards bound to the narrow signal | 19 |
 
 ### 25.4 arrivals no epic claims
 
 | Arrival | Decision |
 | --- | --- |
 | Content Security Policy, `strict` mode | Out for now. It is preview, and it refuses string JavaScript on the server, which the dictation add on uses. Epic 18 runs `warn` and lists what `strict` would refuse, which is what a decision needs |
-| Declared JavaScript: `@JsDefinition`, `@JsExpression`, `JavaScriptResult` | Not needed. The application calls no JavaScript of its own. It is the answer for an add on that wants to survive `strict`, which is a suggestion for the dictation add on rather than work here |
 | `DomEventData`, `DomEventFilter`, `addEventDataPath` | Not needed. No component of ours listens to DOM events directly |
-| `Element#addJsInitializer`, `Page#addDynamicImport`, `@JavaScript(type = MODULE)`, `@StyleSheet(layer)` | Not needed. One stylesheet, no scripts of ours |
+| `Element#addJsInitializer`, `Page#addDynamicImport`, `@JavaScript(type = MODULE)`, `@StyleSheet(layer)` | Not needed. One stylesheet, and the two scripts of feature 19 load through `Page.addJavaScript`, which reaches the routes outside the shell too |
 | `ExtendedClientDetails#getZoneId` | Not needed. Pickup times are the shop's local time, which is the time the customer has to be at the shop, whatever their browser says |
 | `RouteConfiguration#getUrl` with query parameters, `RouterLink` target and new tab | Not needed by any screen. The absolute tracking URL workaround is about the host, which this does not answer |
 | `NativeForm`, `Video`, `Audio`, `Source`, `Input#setAutocomplete` | Out. The login is Vaadin's own form and there is no media in a bakery |
