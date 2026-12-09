@@ -407,6 +407,18 @@
                             <includes>
                                 <include>**/*IT.java</include>
                             </includes>
+                            <!-- TestBench runs browser tests concurrently, one Chrome
+                                 each. Unbounded, the 48 tests of the tier started about
+                                 fifty headless browsers at once, the load average passed
+                                 170 on 14 cores and first page loads ran past the 30
+                                 second patience. Four at a time keeps every load honest. -->
+                            <properties>
+                                <configurationParameters>
+                                    junit.jupiter.execution.parallel.config.strategy=fixed
+                                    junit.jupiter.execution.parallel.config.fixed.parallelism=4
+                                    junit.jupiter.execution.parallel.config.fixed.max-pool-size=4
+                                </configurationParameters>
+                            </properties>
                             <systemPropertyVariables>
                                 <it.port>${it.port}</it.port>
                                 <it.headless>${it.headless}</it.headless>

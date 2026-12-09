@@ -40,10 +40,23 @@
 .checkout-view__summary-row,
 .tracking-view__item {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--vaadin-gap-m, 1rem);
   padding-block: .25rem;
   border-bottom: 1px solid var(--vaadin-border-color-secondary, rgba(0, 0, 0, .1));
+}
+
+.checkout-view__summary-row > *,
+.tracking-view__item > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An order line's comment, on a line of its own under the line it is about. */
+.tracking-view__item > :nth-child(3) {
+  flex-basis: 100%;
+  opacity: .7;
 }
 
 .checkout-view__total {
@@ -56,12 +69,13 @@
 
 .tracking-view__timeline > div {
   display: flex;
-  gap: var(--vaadin-gap-m, 1rem);
+  flex-wrap: wrap;
+  column-gap: var(--vaadin-gap-m, 1rem);
   padding-block: .2rem;
 }
 
 .tracking-view__timeline span:first-child {
-  min-width: 9rem;
+  min-width: min(9rem, 100%);
   opacity: .7;
   font-variant-numeric: tabular-nums;
 }
@@ -73,6 +87,7 @@
 
 .tracking-view__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--vaadin-gap-m, 1rem);
   margin-block-start: var(--vaadin-gap-l, 1.5rem);
 }
@@ -93,10 +108,21 @@
    and the field takes whatever the button leaves. */
 .checkout-done__link > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--vaadin-gap-s, .5rem);
 }
 
+/* The copy button goes under the address when both do not fit, at 320
+   pixels or with large text, rather than past the right edge. */
 .checkout-done__link > div > vaadin-text-field {
-  flex: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* Links on their own line, not in a sentence: a finger's height. */
+.checkout-done__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

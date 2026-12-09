@@ -9,7 +9,7 @@ import org.openqa.selenium.Dimension;
 
 /**
  * Back closes the topmost overlay, in a real browser: feature 19, MOB-18 to
- * MOB-20.
+ * MOB-20, and MOB-28.
  *
  * The browserless tier proves what the server does with a back. This proves
  * what only a browser can: that the entry an overlay pushed is really there,
@@ -110,6 +110,44 @@ class BackClosesOverlayIT extends BrowserIT {
         waitUntil("return !document.querySelector('vaadin-app-layout').drawerOpened"
                 + " && window.Vaadin.bakeryBack.depth() === 0;");
         Assertions.assertEquals("/orders", path(), "the view did not change");
+        assertNotReloaded();
+    }
+
+    /**
+     * MOB-28. A link followed from the open drawer takes the drawer's entry
+     * rather than adding one on top of it: the history is as long as it was
+     * with the drawer open, and one back lands on the page the drawer was
+     * opened over.
+     */
+    @BrowserTest
+    void aLinkInTheDrawerReplacesTheDrawersEntry() {
+        signIn("barista@bakery.test", "barista");
+        touchScreen();
+        getDriver().manage().window().setSize(new Dimension(390, 844));
+        open("/orders");
+        waitUntil("return !!document.querySelector('.bottom-nav vaadin-button[aria-label]')"
+                + " && !!window.Vaadin.bakeryBack;");
+        markTheWindow();
+
+        script("document.querySelector('.bottom-nav vaadin-button:last-child').click();");
+        waitUntil("return document.querySelector('vaadin-app-layout').drawerOpened"
+                + " && window.Vaadin.bakeryBack.depth() === 1;");
+        var length = (Long) script("return history.length;");
+
+        // The link inside the side navigation item, as a finger would press it.
+        script("[...document.querySelectorAll('vaadin-side-nav-item')]"
+                + ".find(i => i.getAttribute('path') === 'admin/dashboard' || i.path === 'admin/dashboard')"
+                + ".shadowRoot.querySelector('a').click();");
+        waitUntil("return location.pathname === '/admin/dashboard'"
+                + " && !document.querySelector('vaadin-app-layout').drawerOpened"
+                + " && window.Vaadin.bakeryBack.depth() === 0;");
+        Assertions.assertEquals(length, script("return history.length;"),
+                "the dashboard's entry took the drawer's place, at " + whereAmI());
+        assertNotReloaded();
+
+        back();
+
+        waitUntil("return location.pathname === '/orders';");
         assertNotReloaded();
     }
 

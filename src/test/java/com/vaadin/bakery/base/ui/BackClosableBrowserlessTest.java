@@ -186,4 +186,35 @@ class BackClosableBrowserlessTest extends SpringBrowserlessTest {
                 NavigationTrigger.HISTORY));
         assertEquals(1, renders.get(), "while any other history navigation still is one");
     }
+
+    /**
+     * The kitchen's production summary is a detail that is not a route: its
+     * button pushes an entry, back closes it, and its own close button goes
+     * back over the entry once.
+     */
+    @Test
+    void backClosesTheKitchenSummary() {
+        TestLogin.asBaker();
+        navigate(com.vaadin.bakery.ordering.ui.KitchenBoardView.class);
+        var layout = $(com.vaadin.flow.component.masterdetaillayout.MasterDetailLayout.class).single();
+        var toggle = $(com.vaadin.flow.component.button.Button.class).all().stream()
+                .filter(button -> button.getIcon() instanceof com.vaadin.flow.component.icon.Icon icon
+                        && "vaadin:clipboard-text".equals(icon.getElement().getAttribute("icon")))
+                .findFirst().orElseThrow();
+        var before = back().sent().size();
+
+        test(toggle).click();
+        assertTrue(layout.getDetail() != null, "the summary is open");
+        assertEquals(List.of("push(1)"), sentSince(before), "opening it pushed one entry");
+
+        pressBack(layout, 0);
+        assertEquals(null, layout.getDetail(), "back closed it");
+        assertEquals(0, back().depth());
+        assertEquals("kitchen", route(), "and the route did not change");
+
+        test(toggle).click();
+        test(toggle).click();
+        assertEquals(List.of("push(1)", "push(1)", "closed(1)"), sentSince(before),
+                "closed from the screen, it went back over its own entry once");
+    }
 }
