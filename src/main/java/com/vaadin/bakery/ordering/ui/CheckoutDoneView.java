@@ -27,6 +27,7 @@ import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import java.net.URI;
+import java.net.URL;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 
@@ -167,24 +168,48 @@ public class CheckoutDoneView extends VerticalLayout implements BeforeEnterObser
         var block = new Div(Translations.bindText(new Paragraph(), "checkout.done.keepIt"),
                 new Div(address, copy), open);
         block.addClassName("checkout-done__link");
+        // Behind a proxy that strips a path prefix, as on v-herd, the request
+        // the server sees has no prefix, so the link it builds lands on the
+        // host's root. The browser's own URL has it: once attached, the link
+        // is rebuilt from that.
+        block.whenAttached(ui -> {
+            var route = ui.getInternals().getActiveViewLocation().getPath();
+            ui.getPage().fetchCurrentURL(current -> {
+                var link = trackingLink(applicationRoot(current, route), reference, token);
+                address.setValue(link);
+                open.setHref(link);
+            });
+            return () -> {
+            };
+        });
         return block;
     }
 
     /**
      * Absolute, because this one exists to be pasted somewhere that is not this
-     * browser. Flow has no server side way to build a route's absolute URL:
-     * {@code Page.fetchCurrentURL} is a round trip to the browser, so this
-     * reads the request the call arrived on and falls back to the relative
-     * path when there is not one.
+     * browser. Until the browser has said where it is, this reads the request
+     * the call arrived on, which is right unless a proxy strips a prefix, and
+     * falls back to the relative path when there is no request.
      */
     private String trackingLink(String reference, String token) {
-        var path = "track/" + reference + "?t=" + token;
         if (VaadinRequest.getCurrent() instanceof VaadinServletRequest servlet) {
             var url = URI.create(servlet.getRequestURL().toString());
             var context = servlet.getContextPath();
-            return url.getScheme() + "://" + url.getAuthority()
-                    + (context == null || context.isBlank() ? "" : context) + "/" + path;
+            return trackingLink(url.getScheme() + "://" + url.getAuthority()
+                    + (context == null || context.isBlank() ? "" : context) + "/", reference, token);
         }
-        return path;
+        return trackingLink("", reference, token);
+    }
+
+    private static String trackingLink(String root, String reference, String token) {
+        return root + "track/" + reference + "?t=" + token;
+    }
+
+    /** The browser's URL up to where the route starts, so whatever prefix is in front survives. */
+    static String applicationRoot(URL current, String route) {
+        var path = current.getPath();
+        var at = route.isEmpty() ? -1 : path.lastIndexOf(route);
+        var rootPath = at < 0 ? path.substring(0, path.lastIndexOf('/') + 1) : path.substring(0, at);
+        return current.getProtocol() + "://" + current.getAuthority() + rootPath;
     }
 }
