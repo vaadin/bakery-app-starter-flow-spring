@@ -142,6 +142,32 @@ public class OrderLineEditor extends Composite<Div> implements HasEnabled {
         return live.size();
     }
 
+    /**
+     * Puts a product on the order the way a person would: a product already
+     * on it gets the new quantity in its own row, anything else goes into the
+     * empty row at the end, which opens a new one behind it. The rows already
+     * there are left alone, rather than rebuilt as {@link #setLines} does, so
+     * a field nobody touched is not a field that changed.
+     *
+     * @return the product and quantity fields of the row it wrote
+     */
+    public List<com.vaadin.flow.component.HasValue<?, ?>> putLine(Long productId, int quantity) {
+        var product = productsById.get(productId);
+        if (product == null) {
+            throw new IllegalArgumentException("Product " + productId + " is not offered here");
+        }
+        var row = live.stream()
+                .filter(candidate -> candidate.product.getValue() != null
+                        && productId.equals(candidate.product.getValue().getId()))
+                .findFirst()
+                .orElseGet(live::getLast);
+        if (row.product.getValue() == null) {
+            row.product.setValue(product);
+        }
+        row.quantity.setValue(quantity);
+        return List.of(row.product, row.quantity);
+    }
+
     /** Test seam: set a row's quantity the way a user would. */
     public void setQuantity(int index, int quantity) {
         live.get(index).quantity.setValue(quantity);
@@ -261,7 +287,10 @@ public class OrderLineEditor extends Composite<Div> implements HasEnabled {
             quantity.setMin(0);
             quantity.setMax(99);
             quantity.setStepButtonsVisible(true);
-            quantity.setValue(1);
+            // Empty until there is a product to count. The empty row is the
+            // one left to type into, and a 1 in it was a value nobody chose:
+            // the assistant's marker took it for one the assistant had
+            // written. Choosing a product puts the 1 there.
 
             Translations.bind(comment, comment::setPlaceholder, "board.editor.comment");
             Translations.bind(comment, comment::setAriaLabel, "board.editor.comment");
@@ -287,6 +316,9 @@ public class OrderLineEditor extends Composite<Div> implements HasEnabled {
             price.setClassName("order-editor__price--pending", true);
             product.addValueChangeListener(event -> {
                 setEnabled(event.getValue() != null);
+                if (event.getValue() != null && quantity.isEmpty()) {
+                    quantity.setValue(1);
+                }
                 // The trailing row's zero is a placeholder holding its column
                 // open, not a price, so it reads as one.
                 price.setClassName("order-editor__price--pending", event.getValue() == null);

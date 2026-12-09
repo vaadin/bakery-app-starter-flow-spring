@@ -160,6 +160,11 @@ public class SlotPicker extends Composite<Div> {
         return time;
     }
 
+    /** The shops the order can be collected from, as the location field offers them. */
+    public List<PickupLocation> locations() {
+        return location.getListDataView().getItems().toList();
+    }
+
     public Select<PickupLocation> locationSelect() {
         return location;
     }

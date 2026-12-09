@@ -2,12 +2,9 @@ package com.vaadin.bakery.assistant;
 
 import com.vaadin.bakery.catalogue.CatalogueService;
 import com.vaadin.bakery.catalogue.Product;
-import com.vaadin.bakery.ordering.CartLine;
 import com.vaadin.bakery.ordering.ui.OrderLineEditor;
 import com.vaadin.flow.component.ai.provider.LlmProvider;
 import com.vaadin.flow.component.ai.provider.ToolException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import tools.jackson.databind.JsonNode;
 
@@ -26,6 +23,8 @@ import tools.jackson.databind.JsonNode;
  * cannot act on just produces the same call again.
  */
 public final class OrderLineTool implements LlmProvider.ToolSpec {
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(OrderLineTool.class);
 
     private static final int MIN = 1;
     private static final int MAX = 99;
@@ -61,11 +60,12 @@ public final class OrderLineTool implements LlmProvider.ToolSpec {
                   "type": "object",
                   "properties": {
                     "product": { "type": "string", "description": "Product name as the catalogue spells it." },
-                    "quantity": { "type": "integer", "description": "How many, between 1 and 99." }
+                    "quantity": { "type": "integer", "description": "How many, between 1 and 99." },
+                    %s
                   },
                   "required": ["product", "quantity"]
                 }
-                """;
+                """.formatted(ToolSources.SCHEMA);
     }
 
     @Override
@@ -89,19 +89,17 @@ public final class OrderLineTool implements LlmProvider.ToolSpec {
         // The editor is a component, so the write belongs on the UI thread.
         // A product already on the order is set rather than added again. A
         // model that retries part of a turn sends the same line a second time,
-        // and the order held the same focaccia twice.
+        // and the order held the same focaccia twice. The line is written in
+        // place rather than by rebuilding every row, so the turn's marker lands
+        // on this line's fields and on no other.
         return UiWork.on(ui, () -> {
-            var lines = new ArrayList<>(editor.getLines());
-            for (int index = 0; index < lines.size(); index++) {
-                if (product.getId().equals(lines.get(index).productId())) {
-                    lines.set(index, lines.get(index).withQuantity(quantity));
-                    editor.setLines(List.copyOf(lines));
-                    return product.getName() + " was already on the order, now " + quantity + ".";
-                }
-            }
-            lines.add(new CartLine(product.getId(), quantity, null));
-            editor.setLines(List.copyOf(lines));
-            return "Added " + quantity + " x " + product.getName() + ".";
+            var already = editor.getLines().stream()
+                    .anyMatch(line -> product.getId().equals(line.productId()));
+            ToolSources.record(arguments, editor.putLine(product.getId(), quantity));
+            LOG.info("add_order_line: {} x {}", quantity, product.getName());
+            return already
+                    ? product.getName() + " was already on the order, now " + quantity + "."
+                    : "Added " + quantity + " x " + product.getName() + ".";
         });
     }
 

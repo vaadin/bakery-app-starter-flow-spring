@@ -37,9 +37,9 @@ import org.springframework.test.context.ActiveProfiles;
  * Assertions are about shape rather than wording, because the model chooses the
  * words and only the shape is a contract.
  *
- * <p>AI-02 and AI-03, the source snippet and the marker that clears, are not
- * here. Source tracking is on and no model tried has ever reported a source, so
- * there is nothing to assert: see the row in specs/FEEDBACK-25.3.md.
+ * <p>AI-02 is {@code everyFilledFieldIsMarked}: on 25.4 the model reports
+ * sources, through {@code fill_form} and through our own tools, though not for
+ * every value on every run. AI-03, the marker that clears, is not here.
  */
 @SpringBootTest(classes = Application.class)
 @ActiveProfiles("live-ai")
@@ -139,6 +139,42 @@ class FormFillingBrowserlessTest extends SpringBrowserlessTest {
     }
 
 
+
+
+    /**
+     * AC1, second criterion, end to end: the lines and the pickup, which our
+     * tools write, are marked like the name and the phone, and sources reach
+     * the popover. The marking happens when the turn ends, after the last tool
+     * call, so this waits for the marker and not only for the slot.
+     */
+    @Test
+    void everyFilledFieldIsMarked() {
+        var view = filled();
+        // The shimmer is the same element as the marker, so the turn is over
+        // when the slot's marker has left its working state.
+        settle(() -> ToolFilledMarkersBrowserlessTest.marked(view.picker().datePicker()));
+
+        var fields = new java.util.ArrayList<com.vaadin.flow.component.HasValue<?, ?>>();
+        fields.add(view.phoneField());
+        var lineFields = new java.util.ArrayList<com.vaadin.flow.component.HasValue<?, ?>>();
+        view.editor().forEachLineField(lineFields::add);
+        fields.add(lineFields.get(0));
+        fields.add(lineFields.get(1));
+        fields.add(view.picker().datePicker());
+        fields.add(view.picker().timeSelect());
+
+        for (var field : fields) {
+            assertTrue(ToolFilledMarkersBrowserlessTest.marked(field), "marked: " + field.getClass().getSimpleName());
+            System.out.println("live source " + field.getClass().getSimpleName() + ": " + view.sourceOf(field));
+        }
+        // Whether the model reports a source for a given value varies from
+        // run to run, so the contract is that sources arrive at all, through
+        // fill_form and through our tools alike, and not that every one does.
+        assertTrue(fields.stream().anyMatch(field -> view.sourceOf(field).isPresent()),
+                "the model reported where at least one value came from");
+        System.out.println("live turn tokens: " + view.meter().tokens() + " in " + view.meter().turns()
+                + " turn(s)");
+    }
 
     /** The source tracking is on, or the two tests above would pass on nothing. */
     @Test

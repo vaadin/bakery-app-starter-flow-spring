@@ -746,6 +746,13 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   gap: var(--vaadin-gap-m, 1rem);
 }
 
+/* The lines and the pickup, boxed only so a second controller can mark what
+   the assistant's tools write there. The box itself takes no part in the
+   layout: its children stay rows of the grid above. */
+.phone-order__tool-fields {
+  display: contents;
+}
+
 /* The title and how the order arrived, on one line, the field the size of its
    longest word rather than the size of the page. */
 .phone-order__header {

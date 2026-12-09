@@ -22,10 +22,28 @@ import java.util.stream.Stream;
  * Delegating is the whole of the workaround, and it is small enough to keep.
  * Recorded in {@code specs/FEEDBACK-25.3.md}.
  */
-public record Controllers(AiController delegate, List<LlmProvider.ToolSpec> extra) implements AiController {
+public record Controllers(AiController delegate, List<AiController> watchers, List<LlmProvider.ToolSpec> extra)
+        implements AiController {
 
     public static Controllers of(AiController delegate, LlmProvider.ToolSpec... extra) {
-        return new Controllers(delegate, List.of(extra));
+        return new Controllers(delegate, List.of(), List.of(extra));
+    }
+
+    /**
+     * The same, plus controllers that take part in every turn without handing
+     * the model a single tool.
+     *
+     * A {@code FormAiController} marks the fields a turn changed and shimmers
+     * them while it runs, and it does that from the request and response
+     * events alone, whoever wrote the field. One over the fields only our tools
+     * write gives them the same marker as the rest of the form, and leaving
+     * its tools out is what keeps {@code fill_form} away from them. A null
+     * watcher is skipped, for the same reason a null delegate is.
+     */
+    public Controllers watching(AiController... more) {
+        var all = new java.util.ArrayList<>(watchers);
+        Stream.of(more).filter(java.util.Objects::nonNull).forEach(all::add);
+        return new Controllers(delegate, List.copyOf(all), extra);
     }
 
     /**
@@ -44,6 +62,7 @@ public record Controllers(AiController delegate, List<LlmProvider.ToolSpec> extr
         if (delegate != null) {
             delegate.onRequest(event);
         }
+        watchers.forEach(watcher -> watcher.onRequest(event));
     }
 
     @Override
@@ -51,5 +70,6 @@ public record Controllers(AiController delegate, List<LlmProvider.ToolSpec> extr
         if (delegate != null) {
             delegate.onResponse(event);
         }
+        watchers.forEach(watcher -> watcher.onResponse(event));
     }
 }

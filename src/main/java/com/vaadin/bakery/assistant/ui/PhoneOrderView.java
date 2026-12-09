@@ -8,6 +8,7 @@ import com.vaadin.bakery.assistant.AssistantPolicy;
 import com.vaadin.bakery.assistant.Controllers;
 import com.vaadin.bakery.assistant.OrderLineTool;
 import com.vaadin.bakery.assistant.PickupSlotTool;
+import com.vaadin.bakery.assistant.ToolSources;
 import com.vaadin.bakery.assistant.Prompts;
 import com.vaadin.bakery.assistant.UiWork;
 import com.vaadin.bakery.base.error.DomainException;
@@ -117,6 +118,8 @@ public class PhoneOrderView extends MasterDetailLayout {
     private final SlotPicker picker;
     private final TurnMeter meter = new TurnMeter();
     private final Div aiForm = new Div();
+    /** The part of the form only our tools write: the lines and the pickup. */
+    private final Div toolFields = new Div();
     /** The two ways in: a file from this machine, and the camera on the phone. */
     private Upload photo;
     private Upload camera;
@@ -135,6 +138,10 @@ public class PhoneOrderView extends MasterDetailLayout {
     private final CustomerService customerSearch;
     private final SlotService slotService;
     private FormAiController controller;
+    /** Marks what our tools write. Its own tools are never handed to the model. */
+    private FormAiController toolMarker;
+    /** What the orchestrator is given: the form's controller, ours, and the marker. */
+    private com.vaadin.flow.component.ai.orchestrator.AiController assistantController;
 
     public PhoneOrderView(CatalogueService catalogue, AssistantStatus assistant, AssistantPolicy policy,
             OrderService orders, PickupLocationRepository locations, SlotService slots, CurrentUser currentUser,
@@ -248,7 +255,14 @@ public class PhoneOrderView extends MasterDetailLayout {
         // the controller walks to discover the fields. What the barista pastes
         // stays outside it: it is the input, not part of the form.
         aiForm.addClassName("phone-order__ai-form");
-        aiForm.add(form, editor, picker, internalNote);
+        //
+        // The lines and the pickup sit in a box of their own inside it, which
+        // a second controller walks only to mark what our tools wrote there.
+        // The box takes no space of its own: the form's grid lays its
+        // children out as before.
+        toolFields.addClassName("phone-order__tool-fields");
+        toolFields.add(editor, picker);
+        aiForm.add(form, toolFields, internalNote);
 
         var header = new Div(Translations.bindText(new H2(), "assistant.counterOrder"), channel);
         header.addClassName("phone-order__header");
@@ -359,6 +373,8 @@ public class PhoneOrderView extends MasterDetailLayout {
         // works without it minus the form filling. That is in
         // specs/FEEDBACK-25.3.md and it is why CommercialLicence exists.
         controller = CommercialLicence.isPresent() ? formController() : null;
+        toolMarker = CommercialLicence.isPresent() ? toolMarker() : null;
+        assistantController = Controllers.of(controller, tools(UI.getCurrent())).watching(toolMarker);
 
         if (!assistant.isAvailable()) {
             // And nothing to paste into either: an input that cannot reach a
@@ -391,7 +407,7 @@ public class PhoneOrderView extends MasterDetailLayout {
                     // the screen. The map is empty because attachments are not
                     // kept: see AssistantHistory.
                     .withHistory(history.of(PANEL), java.util.Map.of())
-                    .withController(Controllers.of(controller, tools(UI.getCurrent())))
+                    .withController(assistantController)
                     .withRequestInterceptor(policy.interceptor())
                     .withResponseListener(event -> {
                         event.getMetadata().ifPresent(metadata -> meter.record(
@@ -659,6 +675,10 @@ public class PhoneOrderView extends MasterDetailLayout {
         // marker: an ignored field is not marked when our tool writes it, and
         // nothing keeps a field from fill_form while still marking it.
         // https://github.com/vaadin/flow-components/issues/10916
+        //
+        // The marker is not the price any more: toolMarker() puts it back on
+        // these fields with a controller of their own, whose fill_form the
+        // model never sees.
         built.ignoreField(picker.locationSelect());
         built.ignoreField(picker.datePicker());
         built.ignoreField(picker.timeSelect());
@@ -700,10 +720,34 @@ public class PhoneOrderView extends MasterDetailLayout {
         // Every value comes back with the words it was read from and how sure
         // the model was, which is what the marker popover below shows.
         built.setSourceTrackingEnabled(true);
+        markLikeTheForm(built);
+        return built;
+    }
+
+    /**
+     * The marker for the lines and the pickup, which our tools write.
+     *
+     * A {@code FormAiController} marks every field that changed during a turn,
+     * whoever changed it, and shimmers every field it could write while the
+     * turn runs. Both come from the request and response events alone. So a
+     * controller over the box that holds the lines and the slot picker, taking
+     * part in each turn but with none of its tools handed to the model, gives
+     * those fields the same animation and marker as the customer fields while
+     * {@code add_order_line} and {@code propose_pickup_slot} stay the only way
+     * to write them. The controller has no public way to mark a field or to
+     * give it a source from outside {@code fill_form}, which is what this
+     * stands in for: see FEEDBACK-25.4.md.
+     */
+    private FormAiController toolMarker() {
+        var built = new FormAiController(toolFields);
+        markLikeTheForm(built);
+        return built;
+    }
+
+    private void markLikeTheForm(FormAiController built) {
         built.setFieldMarkerEnabled(true);
         Translations.onLocale(this, locale -> built.setFieldMarkerI18n(markerTexts(locale)));
         built.setFieldMarkerPopoverContentProvider(this::whereItCameFrom);
-        return built;
     }
 
     /**
@@ -715,14 +759,17 @@ public class PhoneOrderView extends MasterDetailLayout {
         var content = new Div();
         content.addClassName("phone-order__source");
 
-        var source = event.getFieldSource().orElse(null);
+        // What fill_form recorded, or else what our own tool was told.
+        var source = event.getFieldSource().or(() -> ToolSources.of(event.getField())).orElse(null);
         if (source == null) {
             return Translations.bindText(new Span(), "assistant.source.none");
         }
 
-        var confidence = Translations.bindText(new Badge(), confidenceKey(source.confidence()));
-        confidence.addThemeVariants(BadgeVariant.SMALL, confidenceVariant(source.confidence()));
-        content.add(confidence);
+        if (source.confidence() != null) {
+            var confidence = Translations.bindText(new Badge(), confidenceKey(source.confidence()));
+            confidence.addThemeVariants(BadgeVariant.SMALL, confidenceVariant(source.confidence()));
+            content.add(confidence);
+        }
 
         source.extracts().stream().map(SourceExtract::text)
                 .filter(text -> text != null && !text.isBlank())
@@ -794,9 +841,21 @@ public class PhoneOrderView extends MasterDetailLayout {
                 new PickupSlotTool(slotService, picker, ui) };
     }
 
+    /** What the orchestrator is handed, for the tests that bracket a turn by hand. */
+    com.vaadin.flow.component.ai.orchestrator.AiController assistantController() {
+        return assistantController;
+    }
+
+    /** Where a field's value came from, for the tests that assert on the popover. */
+    java.util.Optional<com.vaadin.flow.component.ai.common.ValueSource> sourceOf(
+            com.vaadin.flow.component.HasValue<?, ?> field) {
+        return (controller == null ? java.util.Optional.<com.vaadin.flow.component.ai.common.ValueSource>empty()
+                : controller.getFieldSource(field)).or(() -> ToolSources.of(field));
+    }
+
     /** Exactly what the model is handed, for the tests that assert on it. */
     java.util.List<com.vaadin.flow.component.ai.provider.LlmProvider.ToolSpec> allTools() {
-        return Controllers.of(controller, tools(UI.getCurrent())).getTools();
+        return assistantController.getTools();
     }
 
     SlotPicker picker() {

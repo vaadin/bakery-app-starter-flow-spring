@@ -78,11 +78,13 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
                   "type": "object",
                   "properties": {
                     "date": { "type": "string", "description": "Pickup day as YYYY-MM-DD. Omit it, or send 'soonest', and the bakery picks the earliest day it can serve." },
-                    "time": { "type": "string", "description": "Pickup time as HH:mm on the hour or the half hour. Omit it, or send 'soonest', and the bakery picks." }
+                    "time": { "type": "string", "description": "Pickup time as HH:mm on the hour or the half hour. Omit it, or send 'soonest', and the bakery picks." },
+                    "location": { "type": "string", "description": "The shop the customer collects from, only if they named one. Omit it to keep the one selected." },
+                    %s
                   },
                   "required": []
                 }
-                """;
+                """.formatted(ToolSources.SCHEMA);
     }
 
     @Override
@@ -113,7 +115,53 @@ public final class PickupSlotTool implements LlmProvider.ToolSpec {
         return translated.isBlank() || translated.contains(closedReason) ? closedReason : translated;
     }
 
+    /**
+     * The shop first, because the days and times are the shop's. A proposal
+     * the bakery refuses leaves the shop where it was: a refusal writes
+     * nothing, whichever part of it was wrong.
+     */
     private String propose(JsonNode arguments) {
+        var before = picker.getLocation();
+        var wantedShop = arguments.path("location").asString("").trim();
+        var shop = wantedShop.isEmpty() ? before : shop(wantedShop);
+        if (shop != null && !shop.equals(before)) {
+            picker.locationSelect().setValue(shop);
+        }
+        try {
+            var answer = proposeAt(arguments);
+            var written = new java.util.ArrayList<com.vaadin.flow.component.HasValue<?, ?>>(
+                    java.util.List.of(picker.datePicker(), picker.timeSelect()));
+            if (!java.util.Objects.equals(before, picker.getLocation())) {
+                written.addFirst(picker.locationSelect());
+            }
+            ToolSources.record(arguments, written);
+            return answer;
+        } catch (RuntimeException refused) {
+            if (!java.util.Objects.equals(before, picker.getLocation())) {
+                picker.locationSelect().setValue(before);
+            }
+            throw refused;
+        }
+    }
+
+    /** An active shop by the name the customer used, or a refusal naming the ones there are. */
+    private com.vaadin.bakery.ordering.PickupLocation shop(String wanted) {
+        var shops = picker.locations();
+        var normalised = wanted.toLowerCase(java.util.Locale.ROOT);
+        return shops.stream()
+                .filter(shop -> shop.getName().equalsIgnoreCase(wanted))
+                .findFirst()
+                .or(() -> shops.stream()
+                        .filter(shop -> shop.getName().toLowerCase(java.util.Locale.ROOT).contains(normalised)
+                                || normalised.contains(shop.getName().toLowerCase(java.util.Locale.ROOT)))
+                        .findFirst())
+                .orElseThrow(() -> new ToolException("The bakery has no shop called \"" + wanted
+                        + "\". Orders are collected at: " + shops.stream()
+                                .map(com.vaadin.bakery.ordering.PickupLocation::getName)
+                                .reduce((a, b) -> a + ", " + b).orElse("nowhere") + "."));
+    }
+
+    private String proposeAt(JsonNode arguments) {
         var location = picker.getLocation();
         if (location == null) {
             throw new ToolException("No pickup location is selected yet, so no slot can be checked. "
