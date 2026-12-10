@@ -18,7 +18,11 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.page.PendingJavaScriptResult;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -27,7 +31,6 @@ import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import java.net.URI;
-import java.net.URL;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 
@@ -170,12 +173,13 @@ public class CheckoutDoneView extends VerticalLayout implements BeforeEnterObser
         block.addClassName("checkout-done__link");
         // Behind a proxy that strips a path prefix, as on v-herd, the request
         // the server sees has no prefix, so the link it builds lands on the
-        // host's root. The browser's own URL has it: once attached, the link
-        // is rebuilt from that.
+        // host's root. The browser knows the application's root: Flow pins it
+        // in <base href> when the page loads, so document.baseURI has the
+        // prefix and, unlike the address bar, does not depend on whether the
+        // router has pushed this view's URL yet.
         block.whenAttached(ui -> {
-            var route = ui.getInternals().getActiveViewLocation().getPath();
-            ui.getPage().fetchCurrentURL(current -> {
-                var link = trackingLink(applicationRoot(current, route), reference, token);
+            ui.getPage().executeJs(BaseJs.class).getBaseUri().then(String.class, base -> {
+                var link = trackingLink(applicationRoot(base), reference, token);
                 address.setValue(link);
                 open.setHref(link);
             });
@@ -205,11 +209,22 @@ public class CheckoutDoneView extends VerticalLayout implements BeforeEnterObser
         return root + "track/" + reference + "?t=" + token;
     }
 
-    /** The browser's URL up to where the route starts, so whatever prefix is in front survives. */
-    static String applicationRoot(URL current, String route) {
-        var path = current.getPath();
-        var at = route.isEmpty() ? -1 : path.lastIndexOf(route);
-        var rootPath = at < 0 ? path.substring(0, path.lastIndexOf('/') + 1) : path.substring(0, at);
-        return current.getProtocol() + "://" + current.getAuthority() + rootPath;
+    /** The document's base URL, up to and including its last slash. */
+    static String applicationRoot(String baseUri) {
+        var noQuery = baseUri.replaceAll("[?#].*$", "");
+        return noQuery.substring(0, noQuery.lastIndexOf('/') + 1);
+    }
+
+    /**
+     * Read through a JavaScript definition rather than an expression string, so
+     * it is in the bundle and runs under the strict content security policy,
+     * which refuses the eval an expression string needs.
+     */
+    @JsDefinition
+    public interface BaseJs extends JsInvokers {
+
+        /** The document's base URL, which Flow sets to the application's root. */
+        @JsExpression("return document.baseURI")
+        PendingJavaScriptResult getBaseUri();
     }
 }
