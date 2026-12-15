@@ -11,6 +11,7 @@ import com.vaadin.bakery.ordering.DashboardService.RevenuePoint;
 import com.vaadin.bakery.ordering.DashboardService.StateCount;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.ai.chart.ChartAiController;
@@ -91,6 +92,7 @@ public class DashboardView extends VerticalLayout {
         addClassName("dashboard");
 
         var selector = new Select<Range>();
+        BackClosable.dropdown(selector);
         selector.setItems(Range.values());
         Translations.onLocale(selector, locale ->
                 selector.setItemLabelGenerator(value -> getTranslation(locale, value.translationKey())));

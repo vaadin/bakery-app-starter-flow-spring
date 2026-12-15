@@ -7,6 +7,7 @@ import com.vaadin.bakery.catalogue.Product;
 import com.vaadin.bakery.catalogue.ProductRepository;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Switch;
@@ -135,6 +136,7 @@ public class ProductAdminView extends VerticalLayout {
                 .setComponent(search);
 
         var byCategory = new Select<Category>();
+        BackClosable.dropdown(byCategory);
         Translations.bind(byCategory, byCategory::setPlaceholder, "catalogue.category.all");
         byCategory.setItems(catalogue.categories());
         // No value is every category: the empty choice is null, and the label

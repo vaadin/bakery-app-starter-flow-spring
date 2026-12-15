@@ -20,6 +20,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.bakery.base.SafeHtml;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.icon.Icon;
@@ -95,6 +96,7 @@ public class ProductEditor extends Dialog {
         Translations.bind(leadTime, leadTime::setLabel, "admin.product.leadTime");
 
         var category = new ComboBox<Category>();
+        BackClosable.dropdown(category);
         Translations.bind(category, category::setLabel, "admin.product.category");
         category.setItems(categories);
         category.setItemLabelGenerator(Category::getName);
@@ -102,6 +104,7 @@ public class ProductEditor extends Dialog {
         category.setPartialMatchMode(PartialMatchMode.FIRST_MATCH);
 
         var vat = new Select<VatRate>();
+        BackClosable.dropdown(vat);
         Translations.bind(vat, vat::setLabel, "admin.product.vat");
         vat.setItems(VatRate.values());
         // The kind and what it is worth today, so the choice is not a guess.

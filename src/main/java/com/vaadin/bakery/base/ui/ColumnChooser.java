@@ -57,6 +57,7 @@ public final class ColumnChooser {
         }, labelKey);
 
         var menu = new ContextMenu(button);
+        BackClosable.menu(menu);
         menu.setOpenOnClick(true);
         for (Entry<T> entry : entries) {
             var toggle = new Checkbox();
