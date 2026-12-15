@@ -143,6 +143,8 @@ public class ProductAdminView extends VerticalLayout {
                 ? getTranslation(locale, "catalogue.category.all")
                 : choice.getName()));
         byCategory.setEmptySelectionAllowed(true);
+        // The list draws the empty choice from its caption, not the generator.
+        Translations.bind(byCategory, byCategory::setEmptySelectionCaption, "catalogue.category.all");
         byCategory.setWidthFull();
         byCategory.addValueChangeListener(event -> refresh());
         this.categoryFilter = byCategory;

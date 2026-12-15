@@ -109,6 +109,8 @@ public class ClosureAdminView extends VerticalLayout {
                 ? getTranslation(locale, "admin.closure.everywhere")
                 : place.getName()));
         location.setEmptySelectionAllowed(true);
+        // The list draws the empty choice from its caption, not the generator.
+        Translations.bind(location, location::setEmptySelectionCaption, "admin.closure.everywhere");
         Translations.bind(location, location::setPlaceholder, "admin.closure.everywhere");
 
         var reason = new TextField();
