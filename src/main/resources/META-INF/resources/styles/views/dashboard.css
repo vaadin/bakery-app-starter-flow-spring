@@ -154,3 +154,34 @@
 .dashboard__banner .dashboard__counter span:first-child {
   font-size: 2.4rem;
 }
+
+/*
+ * On a phone a row of 2.4rem figures is two tiles wide and the banner takes the
+ * whole first screen. Smaller figures and narrower tiles fit three or four to a
+ * row, still well above the body text. Same breakpoint as the rest of the
+ * phone layout.
+ */
+@media (max-width: 599px), (max-height: 499px) {
+  .dashboard__counters,
+  .dashboard__banner {
+    gap: var(--vaadin-gap-s, .5rem);
+  }
+
+  .dashboard__counter {
+    min-width: 5rem;
+    padding: var(--vaadin-gap-xs, .25rem) var(--vaadin-gap-s, .5rem);
+  }
+
+  .dashboard__counter span:first-child,
+  .dashboard__banner .dashboard__counter span:first-child {
+    font-size: 1.4rem;
+  }
+
+  .dashboard__counter span:last-child {
+    font-size: .75em;
+  }
+
+  .dashboard__banner-headline h3 {
+    font-size: 1.1rem;
+  }
+}
