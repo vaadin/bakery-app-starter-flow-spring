@@ -8,7 +8,6 @@ import com.vaadin.bakery.ordering.PickupClosureRepository;
 import com.vaadin.bakery.ordering.PickupLocation;
 import com.vaadin.bakery.ordering.PickupLocationRepository;
 import com.vaadin.bakery.people.Role;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.crud.BinderCrudEditor;
 import com.vaadin.flow.component.crud.Crud;
@@ -18,6 +17,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.router.Menu;
@@ -99,18 +99,22 @@ public class ClosureAdminView extends VerticalLayout {
         Translations.bind(date, date::setLabel, "admin.closure.date");
         date.setMin(LocalDate.now(clock));
 
-        var location = new ComboBox<PickupLocation>();
+        var location = new Select<PickupLocation>();
         Translations.bind(location, location::setLabel, "ordering.slot.location");
         location.setItems(locations.findAll());
-        location.setItemLabelGenerator(PickupLocation::getName);
-        // Empty means everywhere, which is why it clears rather than requires.
+        // Empty means everywhere, which is why it is a choice of its own
+        // rather than a required field. The empty choice is null, and the
+        // label generator is asked for it like any other.
+        Translations.onLocale(location, locale -> location.setItemLabelGenerator(place -> place == null
+                ? getTranslation(locale, "admin.closure.everywhere")
+                : place.getName()));
+        location.setEmptySelectionAllowed(true);
         Translations.bind(location, location::setPlaceholder, "admin.closure.everywhere");
-        location.setClearButtonVisible(true);
 
         var reason = new TextField();
         Translations.bind(reason, reason::setLabel, "admin.closure.reason");
 
-        var kind = new ComboBox<PickupClosure.ClosureKind>();
+        var kind = new Select<PickupClosure.ClosureKind>();
         Translations.bind(kind, kind::setLabel, "admin.closure.kind");
         kind.setItems(PickupClosure.ClosureKind.values());
         Translations.onLocale(kind, locale ->

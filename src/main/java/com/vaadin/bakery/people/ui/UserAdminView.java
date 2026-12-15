@@ -10,7 +10,6 @@ import com.vaadin.bakery.people.UserRepository;
 import com.vaadin.bakery.people.UserService;
 import com.vaadin.flow.component.checkbox.Switch;
 import com.vaadin.flow.component.checkbox.SwitchVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.crud.BinderCrudEditor;
 import com.vaadin.flow.component.crud.Crud;
 import com.vaadin.flow.component.crud.CrudI18n;
@@ -19,6 +18,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
@@ -98,7 +98,7 @@ public class UserAdminView extends VerticalLayout {
         Translations.bind(firstName, firstName::setLabel, "checkout.firstName");
         var lastName = new TextField();
         Translations.bind(lastName, lastName::setLabel, "checkout.lastName");
-        var role = new ComboBox<Role>();
+        var role = new Select<Role>();
         Translations.bind(role, role::setLabel, "admin.user.role");
         role.setItems(Role.values());
         Translations.onLocale(role, locale ->

@@ -14,11 +14,11 @@ import com.vaadin.flow.component.checkbox.SwitchVariant;
 import com.vaadin.flow.component.gridpro.GridPro;
 import com.vaadin.bakery.base.ui.RowActions;
 import com.vaadin.bakery.catalogue.Category;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
@@ -47,7 +47,7 @@ public class ProductAdminView extends VerticalLayout {
     private List<Product> rows = new java.util.ArrayList<>();
     private final ProductEditor editor;
     private TextField nameFilter;
-    private ComboBox<Category> categoryFilter;
+    private Select<Category> categoryFilter;
 
     public ProductAdminView(CatalogueService catalogue, ProductRepository products) {
         this.catalogue = catalogue;
@@ -134,11 +134,15 @@ public class ProductAdminView extends VerticalLayout {
         filters.join(filters.getCell(name), filters.getCell(price), filters.getCell(stock))
                 .setComponent(search);
 
-        var byCategory = new ComboBox<Category>();
+        var byCategory = new Select<Category>();
         Translations.bind(byCategory, byCategory::setPlaceholder, "catalogue.category.all");
         byCategory.setItems(catalogue.categories());
-        byCategory.setItemLabelGenerator(Category::getName);
-        byCategory.setClearButtonVisible(true);
+        // No value is every category: the empty choice is null, and the label
+        // generator is asked for it like any other.
+        Translations.onLocale(byCategory, locale -> byCategory.setItemLabelGenerator(choice -> choice == null
+                ? getTranslation(locale, "catalogue.category.all")
+                : choice.getName()));
+        byCategory.setEmptySelectionAllowed(true);
         byCategory.setWidthFull();
         byCategory.addValueChangeListener(event -> refresh());
         this.categoryFilter = byCategory;
@@ -326,7 +330,7 @@ public class ProductAdminView extends VerticalLayout {
         return nameFilter;
     }
 
-    ComboBox<Category> categoryFilter() {
+    Select<Category> categoryFilter() {
         return categoryFilter;
     }
 

@@ -16,7 +16,6 @@ import com.vaadin.bakery.base.i18n.Translations;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.breadcrumbs.Breadcrumbs;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -27,6 +26,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -240,7 +240,7 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
         return chip;
     }
 
-    private void save(Order order, OrderLineEditor editor, ComboBox<OrderState> stateField,
+    private void save(Order order, OrderLineEditor editor, Select<OrderState> stateField,
             TextArea internalNote, User actor, boolean mayEditLines) {
         try {
             if (mayEditLines) {
@@ -288,15 +288,14 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
      * value stays in the list until Save, so changing your mind is just
      * choosing it again.
      */
-    private ComboBox<OrderState> stateSelector(Order order, User actor, boolean invoiced) {
-        var combo = new ComboBox<OrderState>();
-        combo.addClassName("order-detail__state");
-        combo.getElement().setAttribute("data-state", order.getState().name());
-        combo.setAllowCustomValue(false);
+    private Select<OrderState> stateSelector(Order order, User actor, boolean invoiced) {
+        var select = new Select<OrderState>();
+        select.addClassName("order-detail__state");
+        select.getElement().setAttribute("data-state", order.getState().name());
         // Small, and narrow enough to sit beside the reference rather than
         // under it: it is a status, not a form field somebody fills in.
-        combo.addThemeVariants(com.vaadin.flow.component.combobox.ComboBoxVariant.LUMO_SMALL);
-        combo.setWidth("9.5rem");
+        select.addThemeVariants(com.vaadin.flow.component.select.SelectVariant.LUMO_SMALL);
+        select.setWidth("9.5rem");
 
         var options = new java.util.LinkedHashSet<OrderState>();
         options.add(order.getState());
@@ -310,43 +309,38 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
             }
             options.add(target);
         }
-        combo.setItems(options);
+        select.setItems(options);
         // Set now, not when the locale effect first runs: that happens on
-        // attach, which is after setValue, and a combo box with no label
+        // attach, which is after setValue, and a select with no label
         // generator renders the enum's own name. "IN_PREPARATION" in the field
         // was exactly that.
-        combo.setItemLabelGenerator(state -> getTranslation(state.translationKey()));
-        Translations.onLocale(combo, locale -> {
-            combo.setItemLabelGenerator(state -> getTranslation(locale, state.translationKey()));
+        select.setItemLabelGenerator(state -> getTranslation(state.translationKey()));
+        Translations.onLocale(select, locale -> {
+            select.setItemLabelGenerator(state -> getTranslation(locale, state.translationKey()));
             // Re-setting the generator does not redraw the value that is
             // already in the field.
-            var held = combo.getValue();
-            combo.setValue(null);
-            combo.setValue(held);
+            var held = select.getValue();
+            select.setValue(null);
+            select.setValue(held);
         });
-        combo.setValue(order.getState());
+        select.setValue(order.getState());
         // Read only for one reason only: the order has an invoice. Never
         // because it has run out of transitions.
-        combo.setReadOnly(invoiced);
+        select.setReadOnly(invoiced);
 
-        combo.addValueChangeListener(event -> {
+        select.addValueChangeListener(event -> {
             if (!event.isFromClient()) {
                 return;
             }
-            var chosen = event.getValue() == null ? order.getState() : event.getValue();
-            if (event.getValue() == null) {
-                // A cleared field is not a state. Put the order's own back.
-                combo.setValue(order.getState());
-                return;
-            }
+            var chosen = event.getValue();
             // The colour follows the selection rather than what is saved, so
             // the field shows what Save is about to do.
-            combo.getElement().setAttribute("data-state", chosen.name());
+            select.getElement().setAttribute("data-state", chosen.name());
             if (chosen != order.getState()) {
                 unsaved.touched();
             }
         });
-        return combo;
+        return select;
     }
 
     /**

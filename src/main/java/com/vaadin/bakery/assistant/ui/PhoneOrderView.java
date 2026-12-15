@@ -64,6 +64,7 @@ import com.vaadin.flow.component.ai.common.ConfidenceLevel;
 import com.vaadin.flow.component.ai.form.FormAiController;
 import com.vaadin.flow.component.ai.form.ValueOptions;
 import com.vaadin.flow.component.ai.orchestrator.AiOrchestrator;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -113,7 +114,7 @@ public class PhoneOrderView extends MasterDetailLayout {
     private final TextArea whatTheySaid = new TextArea();
     private final TextArea internalNote = new TextArea();
     private final ComboBox<Customer> knownCustomer = new ComboBox<>();
-    private final ComboBox<Channel> channel = new ComboBox<>();
+    private final Select<Channel> channel = new Select<>();
     private final OrderLineEditor editor;
     private final SlotPicker picker;
     private final TurnMeter meter = new TurnMeter();

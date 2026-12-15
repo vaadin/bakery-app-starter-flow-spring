@@ -456,9 +456,9 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   background: var(--state-fill);
 }
 
-/* The value sits in an input slotted from the light DOM, so the ink goes on the
-   input itself: a descendant of a ::part() cannot reach a slotted child. */
-.order-detail__state input,
+/* The value sits in a button slotted from the light DOM, so the ink goes on the
+   button itself: a descendant of a ::part() cannot reach a slotted child. */
+.order-detail__state vaadin-select-value-button,
 .order-detail__state::part(input-field) {
   color: var(--state-ink);
   font-weight: 600;

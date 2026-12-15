@@ -23,6 +23,7 @@ import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
@@ -97,7 +98,7 @@ public class ProductEditor extends Dialog {
         // Any fragment, not just the beginning: "cake" should find "Celebration cake".
         category.setPartialMatchMode(PartialMatchMode.FIRST_MATCH);
 
-        var vat = new ComboBox<VatRate>();
+        var vat = new Select<VatRate>();
         Translations.bind(vat, vat::setLabel, "admin.product.vat");
         vat.setItems(VatRate.values());
         // The kind and what it is worth today, so the choice is not a guess.

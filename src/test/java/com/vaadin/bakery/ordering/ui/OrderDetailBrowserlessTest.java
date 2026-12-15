@@ -61,15 +61,15 @@ class OrderDetailBrowserlessTest extends SpringBrowserlessTest {
      * The state is a field now, not a row of buttons.
      *
      * It used to be one button per legal transition, which is what these tests
-     * asserted. The panel offers a combo box of the states this order may move
+     * asserted. The panel offers a select of the states this order may move
      * to, and Save is what commits the choice: a barista who picked the wrong
      * one can pick again, which a button that acted on click never allowed.
      */
     @SuppressWarnings("unchecked")
-    private com.vaadin.flow.component.combobox.ComboBox<OrderState> stateField() {
-        return find(com.vaadin.flow.component.combobox.ComboBox.class).all().stream()
-                .filter(combo -> combo.getClassNames().contains("order-detail__state"))
-                .map(combo -> (com.vaadin.flow.component.combobox.ComboBox<OrderState>) combo)
+    private com.vaadin.flow.component.select.Select<OrderState> stateField() {
+        return find(com.vaadin.flow.component.select.Select.class).all().stream()
+                .filter(select -> select.getClassNames().contains("order-detail__state"))
+                .map(select -> (com.vaadin.flow.component.select.Select<OrderState>) select)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("the panel has a state field"));
     }
