@@ -325,6 +325,9 @@ public class OrderBoardView extends MasterDetailLayout {
 
         var take = iconAction(VaadinIcon.PLUS, "board.new",
                 () -> getUI().ifPresent(ui -> ui.navigate(ROUTE + "/" + NewOrderView.SEGMENT)));
+        // The screen's one creating action floats over the board on a phone.
+        take.addClassName("bakery-fab");
+        take.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.PRIMARY);
         // NewOrderView is closed to a baker, so the board does not offer them
         // a button whose only outcome is being refused.
         take.setVisible(currentUser.get().map(user -> user.getRole() != Role.BAKER).orElse(false));

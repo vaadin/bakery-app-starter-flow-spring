@@ -62,3 +62,35 @@
     justify-content: center;
   }
 }
+
+/*
+ * A floating action button on a phone: the screen's one creating action, round,
+ * the icon alone, over the bottom right corner where the thumb is. Above the
+ * bottom bar where AppLayout shows one, that query written out, and above the
+ * home indicator either way. Set by Toolbars.fab.
+ */
+@media (max-width: 599px) {
+  .bakery-fab {
+    position: fixed;
+    inset-inline-end: calc(1rem + env(safe-area-inset-right, 0px));
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    width: 3.5rem;
+    height: 3.5rem;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  }
+
+  .bakery-fab vaadin-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+@media (max-width: 599px) and (pointer: coarse) and (min-height: 500px) {
+  .bakery-fab {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}

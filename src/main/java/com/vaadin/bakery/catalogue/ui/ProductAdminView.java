@@ -152,7 +152,7 @@ public class ProductAdminView extends VerticalLayout {
         this.categoryFilter = byCategory;
         filters.getCell(category).setComponent(byCategory);
 
-        var create = com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(
+        var create = com.vaadin.bakery.base.ui.Toolbars.fab(new Button(
                 new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.PLUS),
                 event -> editor.newProduct()), "admin.product.new");
         create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
