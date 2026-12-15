@@ -120,6 +120,13 @@
   --vaadin-dashboard-widget-border-width: 0;
 }
 
+/* Its title is inside the banner, beside the date, so the widget's own header
+   is an empty band 44 pixels high above it. The dashboard is not editable, so
+   the header has no buttons to keep either. */
+.dashboard__banner-widget::part(header) {
+  display: none;
+}
+
 .dashboard__banner {
   display: flex;
   flex-wrap: wrap;
