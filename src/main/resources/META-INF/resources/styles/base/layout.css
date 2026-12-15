@@ -300,3 +300,12 @@ table tbody tr:nth-child(even) {
     --aura-master-detail-layout-detail-inset: 0px;
   }
 }
+
+/*
+ * Between a back gesture the browser animated itself and the router rendering
+ * the view it went back to, the view being left is hidden, so it does not
+ * flash back. Set and cleared by scripts/back-closable.js.
+ */
+html[bakery-ua-back] vaadin-app-layout > :not([slot]) {
+  visibility: hidden;
+}
