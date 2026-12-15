@@ -30,6 +30,27 @@
  * starts, from a button in a dialog for instance, cannot be held like that and
  * still leaves the entry to rule 2.
  *
+ * Close watchers. On Android the system back button and gesture are a close
+ * request before they are a navigation: a CloseWatcher takes them, and the
+ * browser does not slide the page away as it does over a history entry, then
+ * slide it back and close the overlay, which reads as the overlay coming back.
+ * So on Android, where the browser has CloseWatcher, an overlay gets a watcher
+ * instead of an entry. Everywhere else the browser's back button is a
+ * navigation and never a close request, so the entries stay.
+ *
+ * Back between views. A back gesture the browser animates itself, Chrome on
+ * Android, slides a picture of the previous view in, then shows the live page
+ * again, which still has the view being left until the server has rendered
+ * the previous one: that view flashes back for the length of a round trip.
+ * When the browser says it animated the traversal, the view is hidden from
+ * then until the router has rendered the new one, so it is not seen again.
+ *
+ * Scroll. A view scrolls inside its own container, not the document, and a
+ * view the server renders again starts at the top, while the browser's picture
+ * of it, and the person's memory, is where they left it. So every container
+ * that scrolls is remembered against the history entry it scrolled in, and
+ * put back when a traversal returns to that entry, before the view is shown.
+ *
  * Details. Every entry remembers the URL it was pushed from. Closing a detail
  * goes back when that URL is the master's, and replaces the entry otherwise.
  *
@@ -53,6 +74,11 @@
 
   /** The live overlays, bottom first: the element the server listens on. */
   let overlays = [];
+  /** On Android, one close watcher per overlay instead of a history entry. */
+  const WATCH = 'CloseWatcher' in window
+      && ((navigator.userAgentData && navigator.userAgentData.platform === 'Android')
+          || /Android/i.test(navigator.userAgent));
+  let watchers = [];
   /** A traversal of ours is in flight. */
   let busy = false;
   /** Work that waits until the history is still. */
@@ -147,6 +173,13 @@
     });
     event[OURS] = true;
     window.dispatchEvent(event);
+  }
+
+  /** Drops the watchers from this level up, so none outlives its overlay. */
+  function unwatch(level) {
+    const gone = watchers.slice(level);
+    watchers = watchers.slice(0, level);
+    gone.forEach((watcher) => watcher && watcher.destroy());
   }
 
   /** Tells the server which level is left, on the topmost overlay's element. */
@@ -254,9 +287,32 @@
   window.addEventListener('vaadin-navigated', () => {
     // After the router's own effects have run.
     setTimeout(stopNavigating, 0);
+    // A navigation took overlays with it, and the server forgot them without
+    // a close: their watchers would swallow the next back for nothing.
+    if (WATCH) {
+      const first = overlays.findIndex((element) => !element.isConnected);
+      if (first >= 0) {
+        overlays = overlays.slice(0, first);
+        unwatch(first);
+      }
+    }
   });
 
   function push(element, level) {
+    if (WATCH) {
+      overlays = overlays.slice(0, level - 1);
+      overlays.push(element);
+      unwatch(level - 1);
+      const watcher = new CloseWatcher();
+      watcher.onclose = () => {
+        if (watchers[level - 1] === watcher) {
+          watchers = watchers.slice(0, level - 1);
+          notify(level - 1);
+        }
+      };
+      watchers[level - 1] = watcher;
+      return;
+    }
     later(() => {
       overlays = overlays.slice(0, level - 1);
       overlays.push(element);
@@ -270,6 +326,11 @@
   }
 
   function closed(level) {
+    if (WATCH) {
+      overlays = overlays.slice(0, level - 1);
+      unwatch(level - 1);
+      return;
+    }
     // Closed from the screen, so already gone on the server. Checked after
     // the rest of the response has run: a navigation in it wins.
     setTimeout(() => later(() => {
@@ -296,11 +357,85 @@
     }), 0);
   }
 
+  const HIDDEN = 'bakery-ua-back';
+  let hiddenTimer = null;
+  function reveal() {
+    clearTimeout(hiddenTimer);
+    document.documentElement.removeAttribute(HIDDEN);
+  }
+
+  /** Scroll positions by history entry key: [{ sel, idx, top }]. */
+  const scrolls = new Map();
+  /** The entry a traversal is returning to, until its view is rendered. */
+  let returningTo = null;
+
+  // Recorded as it happens rather than when leaving: the server renders the
+  // next view before the router changes the URL, so by the time a navigation
+  // is announced the view being left is already gone.
+  document.addEventListener('scroll', (event) => {
+    const element = event.target;
+    const entry = window.navigation && window.navigation.currentEntry;
+    if (!entry || returningTo !== null || !(element instanceof Element) || element.classList.length === 0) {
+      return;
+    }
+    const sel = element.localName + '.' + [...element.classList].map((name) => CSS.escape(name)).join('.');
+    const idx = [...document.querySelectorAll(sel)].indexOf(element);
+    const places = scrolls.get(entry.key) || [];
+    const others = places.filter((place) => place.sel !== sel || place.idx !== idx);
+    scrolls.set(entry.key, element.scrollTop > 0 ? [...others, { sel, idx, top: element.scrollTop }] : others);
+  }, { capture: true, passive: true });
+
+  /** Puts the positions back once the content is tall enough, a few frames at most. */
+  function restore(saved, done, frames = 20) {
+    const left = saved.filter((place) => {
+      const element = document.querySelectorAll(place.sel)[place.idx];
+      if (element && element.scrollHeight - element.clientHeight >= place.top) {
+        element.scrollTop = place.top;
+        return false;
+      }
+      return true;
+    });
+    if (left.length > 0 && frames > 0) {
+      requestAnimationFrame(() => restore(left, done, frames - 1));
+    } else {
+      done();
+    }
+  }
+
+  if (window.navigation) {
+    window.navigation.addEventListener('navigate', (event) => {
+      if (pathOf(event.destination.url) === pathOf(location.href)) {
+        return;
+      }
+      if (event.navigationType !== 'traverse') {
+        returningTo = null;
+        return;
+      }
+      returningTo = event.destination.key;
+      if (event.hasUAVisualTransition) {
+        document.documentElement.setAttribute(HIDDEN, '');
+        // Shown again whatever happens: a navigation the server refuses
+        // renders nothing new and fires no vaadin-navigated.
+        clearTimeout(hiddenTimer);
+        hiddenTimer = setTimeout(reveal, 2000);
+      }
+    });
+  }
+  window.addEventListener('vaadin-navigated', () => {
+    const saved = returningTo && scrolls.get(returningTo);
+    returningTo = null;
+    requestAnimationFrame(() => (saved && saved.length > 0 ? restore(saved, reveal) : reveal()));
+  });
+
   window.Vaadin.bakeryBack = {
     push,
     closed,
     closeDetail,
     /** For the tests: how many overlays are open. */
-    depth: () => overlays.length
+    depth: () => overlays.length,
+    /** For the tests: how many close watchers stand in for entries. */
+    watching: () => watchers.length,
+    /** For the tests: the scroll positions remembered, by history entry. */
+    scrolls: () => Object.fromEntries(scrolls)
   };
 })();

@@ -44,6 +44,16 @@
   background: var(--bakery-page, var(--vaadin-background-color, #fff));
 }
 
+/* On a phone the bar is four rows, almost half the screen, so it scrolls away
+   with the list instead of sticking: the person going down the list is not
+   filtering it, and the filters are one swipe back up. Same breakpoint as the
+   rest of the phone layout. */
+@media (max-width: 599px), (max-height: 499px) {
+  .storefront-view__filters {
+    position: static;
+  }
+}
+
 /* The narrow bar: the fields in a row that wraps, each as wide as its items,
    the search on a line of its own. */
 .storefront-view__filters-compact {
