@@ -94,3 +94,13 @@
     bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* A view with a floating button ends above it, so the button never covers the
+   last row or its edit button: a full height grid or list shrinks by the
+   button and its margin. */
+@media (max-width: 599px) {
+  vaadin-app-layout > :not([slot]):has(.bakery-fab) {
+    padding-bottom: calc(3.5rem + 1.5rem);
+    box-sizing: border-box;
+  }
+}

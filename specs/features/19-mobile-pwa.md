@@ -212,7 +212,8 @@ What the sweep found, and how each was fixed:
 - [x] On Android, back closes an overlay without the browser sliding the page away first: a `CloseWatcher` per overlay instead of a history entry. Elsewhere the entries stay, because the browser's back button is never a close request
 - [x] Back to another view, with a back gesture the browser animates, does not flash the view being left, and the view comes back scrolled where it was
 - [x] The storefront's filter bar scrolls away with the list on a phone
-- [x] On a phone, a screen's one creating action, new order on the board and new product, user, location or closure in the admin, is a floating action button over the bottom right corner, above the bottom bar, with its words as accessible name and tooltip
+- [x] On a phone, a screen's one creating action, new order on the board and new product, user, location or closure in the admin, is a floating action button over the bottom right corner, above the bottom bar, with its words as accessible name and tooltip. The view ends above the button, so it never covers the last row or its edit button
+- [x] The product grid on a phone has its two filters in a bar above it, no header, and rows as tall as their buttons
 - [x] Back closes an open dropdown too: the list of a Select, ComboBox or MultiSelectComboBox, the calendar of a DatePicker, the times of a TimePicker, and a ContextMenu. Choosing an item goes back over its entry, so none is left behind
 - [x] Closing an overlay from the screen leaves no history entry behind
 - [x] One back from any detail lands on the master, however many details were opened in a row
