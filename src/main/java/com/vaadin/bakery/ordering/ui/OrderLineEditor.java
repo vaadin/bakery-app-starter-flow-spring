@@ -2,6 +2,7 @@ package com.vaadin.bakery.ordering.ui;
 
 import com.vaadin.bakery.base.Money;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.bakery.catalogue.CatalogueService;
 import com.vaadin.bakery.catalogue.Product;
 import com.vaadin.bakery.ordering.CartLine;
@@ -279,6 +280,7 @@ public class OrderLineEditor extends Composite<Div> implements HasEnabled {
             Translations.bind(product, product::setPlaceholder, "board.editor.product");
             Translations.bind(product, product::setAriaLabel, "board.editor.product");
             product.setItems(products);
+            BackClosable.dropdown(product);
             // A product name is a product name in every language, so this one
             // is set once rather than dressed up as a locale binding.
             product.setItemLabelGenerator(Product::getName);

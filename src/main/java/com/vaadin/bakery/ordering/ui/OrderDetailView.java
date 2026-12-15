@@ -13,6 +13,7 @@ import com.vaadin.bakery.ordering.OrderState;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.people.User;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.breadcrumbs.Breadcrumbs;
 import com.vaadin.flow.component.button.Button;
@@ -290,6 +291,7 @@ public class OrderDetailView extends VerticalLayout implements BeforeEnterObserv
      */
     private Select<OrderState> stateSelector(Order order, User actor, boolean invoiced) {
         var select = new Select<OrderState>();
+        BackClosable.dropdown(select);
         select.addClassName("order-detail__state");
         select.getElement().setAttribute("data-state", order.getState().name());
         // Small, and narrow enough to sit beside the reference rather than

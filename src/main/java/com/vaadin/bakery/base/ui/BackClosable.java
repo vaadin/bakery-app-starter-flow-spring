@@ -5,6 +5,7 @@ import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.contextmenu.ContextMenuBase;
 import com.vaadin.flow.component.crud.Crud;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.popover.Popover;
@@ -34,8 +35,8 @@ import java.util.List;
  * else would be dropped by the server.
  *
  * Every overlay in the application registers through one of the static
- * methods: {@link #dialog}, {@link #confirm}, {@link #popover}, {@link #crud}
- * and {@link #drawer}. Anything else that behaves like an overlay, a master
+ * methods: {@link #dialog}, {@link #confirm}, {@link #popover}, {@link #crud},
+ * {@link #drawer}, {@link #dropdown} and {@link #menu}. Anything else that behaves like an overlay, a master
  * detail layout's detail that is not a route for instance, uses
  * {@link #track} and reports its own opening and closing.
  */
@@ -89,6 +90,33 @@ public final class BackClosable implements Serializable {
     public static Overlay popover(Popover popover) {
         var overlay = track(popover, popover::close);
         popover.addOpenedChangeListener(event -> overlay.changed(event.isOpened()));
+        return overlay;
+    }
+
+    /**
+     * A field's dropdown: the list of a Select, a ComboBox or a
+     * MultiSelectComboBox, the calendar of a DatePicker, the times of a
+     * TimePicker. On a phone the Select and the calendar dock to the bottom
+     * like a native sheet, and back is how an Android user closes one.
+     *
+     * Through the element's {@code opened} property rather than each
+     * component's own API, because there is no common one: Select keeps
+     * {@code setOpened} and its listener protected, TimePicker has neither, and
+     * ComboBox has a setter with no listener. Every one of the web components
+     * has the property and fires {@code opened-changed}.
+     */
+    public static Overlay dropdown(Component field) {
+        var element = field.getElement();
+        var overlay = track(field, () -> element.setProperty("opened", false));
+        element.addPropertyChangeListener("opened", "opened-changed",
+                event -> overlay.changed(element.getProperty("opened", false)));
+        return overlay;
+    }
+
+    /** A context menu, while it is open. */
+    public static Overlay menu(ContextMenuBase<?, ?, ?> menu) {
+        var overlay = track(menu, menu::close);
+        menu.addOpenedChangeListener(event -> overlay.changed(event.isOpened()));
         return overlay;
     }
 

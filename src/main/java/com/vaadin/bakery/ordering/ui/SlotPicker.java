@@ -9,6 +9,7 @@ import com.vaadin.bakery.ordering.DaySlotLoad;
 import com.vaadin.bakery.ordering.PickupLocation;
 import com.vaadin.bakery.ordering.SlotService;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.datepicker.DateMetadata;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -63,6 +64,9 @@ public class SlotPicker extends Composite<Div> {
 
         Translations.bind(location, location::setLabel, "ordering.slot.location");
         location.setItems(locations);
+        BackClosable.dropdown(location);
+        BackClosable.dropdown(date);
+        BackClosable.dropdown(time);
         location.setItemLabelGenerator(PickupLocation::getName);
         location.addValueChangeListener(event -> {
             selectedLocation.set(event.getValue());

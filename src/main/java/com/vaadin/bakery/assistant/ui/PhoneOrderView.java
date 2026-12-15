@@ -26,6 +26,7 @@ import com.vaadin.bakery.people.Customer;
 import com.vaadin.bakery.people.CustomerService;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.InputMode;
 import com.vaadin.flow.component.UI;
@@ -170,6 +171,7 @@ public class PhoneOrderView extends MasterDetailLayout {
         email.setId("email");
         phone.setId("phone");
         knownCustomer.setId("knownCustomer");
+        BackClosable.dropdown(knownCustomer);
 
         Translations.bind(knownCustomer, knownCustomer::setLabel, "assistant.knownCustomer");
         knownCustomer.setItemLabelGenerator(customer -> customer.getFullName() + " <" + customer.getEmail() + ">");
@@ -213,6 +215,7 @@ public class PhoneOrderView extends MasterDetailLayout {
         channel.setItemLabelGenerator(value -> getTranslation(value.translationKey()));
         channel.setItems(Channel.PHONE, Channel.EMAIL, Channel.COUNTER);
         channel.setValue(Channel.PHONE);
+        BackClosable.dropdown(channel);
         channel.addClassName("phone-order__channel");
 
         Translations.bind(whatTheySaid, whatTheySaid::setLabel, "assistant.whatTheySaid");

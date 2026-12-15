@@ -14,6 +14,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap;
@@ -133,6 +134,31 @@ class BackClosableBrowserlessTest extends SpringBrowserlessTest {
 
         pressBack(dialog, 0);
         assertFalse(dialog.isOpened(), "a second back closes the dialog too");
+    }
+
+    /**
+     * MOB-31. A Select's list is an overlay on a phone, docked to the bottom
+     * like a native sheet. What the browser does is the {@code opened}
+     * property changing, which the server hears as a property change.
+     */
+    @Test
+    void backClosesASelectsListAndAChoiceLeavesNoEntry() {
+        navigate(StorefrontView.class);
+        var select = $(Select.class).first();
+        var before = back().sent().size();
+
+        select.getElement().setProperty("opened", true);
+        assertEquals(List.of("push(1)"), sentSince(before), "opening it pushed one entry");
+
+        pressBack(select, 0);
+        assertFalse(select.getElement().getProperty("opened", false), "back closed it");
+        assertEquals(0, back().depth());
+        assertEquals(StorefrontView.ROUTE, route(), "and the route did not change");
+
+        select.getElement().setProperty("opened", true);
+        select.getElement().setProperty("opened", false);
+        assertEquals(List.of("push(1)", "push(1)", "closed(1)"), sentSince(before),
+                "closed by a choice, it went back over its own entry once");
     }
 
     /** An overlay removed with the page it was on has nothing to go back over. */

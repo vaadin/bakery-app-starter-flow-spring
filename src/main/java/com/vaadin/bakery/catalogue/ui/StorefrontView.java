@@ -6,6 +6,7 @@ import com.vaadin.bakery.catalogue.ProductCard;
 import com.vaadin.bakery.catalogue.ProductImageRepository;
 import com.vaadin.bakery.ordering.CartSignals;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.InputMode;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -146,6 +147,7 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
         search.bindValue(filters.search(), filters.search()::set);
 
         var category = new Select<String>();
+        BackClosable.dropdown(category);
         var categories = catalogue.categories().stream().map(item -> item.getName()).toList();
         category.setItems(categories);
         category.setEmptySelectionAllowed(true);
@@ -160,6 +162,7 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
         // The 25.3 change event semantics matter here: the value arrives once
         // per user action, so the catalogue refilters once and not once per chip.
         var allergens = new MultiSelectComboBox<Allergen>();
+        BackClosable.dropdown(allergens);
         // On a touch screen the first tap opens the list instead of the
         // keyboard: nobody types to find one of fourteen allergens. Styles in
         // styles/base/components.css.
@@ -195,6 +198,7 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
                         value.stream().map(Allergen::translationKey).collect(Collectors.toSet())));
 
         var sort = new Select<CatalogueFilters.Sort>();
+        BackClosable.dropdown(sort);
         sort.setItems(CatalogueFilters.Sort.values());
         Translations.onLocale(sort, locale ->
                 sort.setItemLabelGenerator(value -> getTranslation(locale, value.translationKey())));

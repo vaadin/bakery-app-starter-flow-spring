@@ -21,6 +21,7 @@ import com.vaadin.flow.component.shared.DisableOnClickMode;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.bakery.base.ui.RowActions;
 import com.vaadin.bakery.base.security.CurrentUser;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.flow.component.download.Download;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AttachmentType;
@@ -135,6 +136,7 @@ public class InvoiceListView extends VerticalLayout {
         searchField.addValueChangeListener(event -> search.set(event.getValue()));
 
         var statusFilter = new Select<InvoiceStatus>();
+        BackClosable.dropdown(statusFilter);
         statusFilter.setItems(InvoiceStatus.values());
         // The empty selection is passed to the label generator too, so it has to
         // survive a null.

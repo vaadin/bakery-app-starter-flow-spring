@@ -209,6 +209,7 @@ What the sweep found, and how each was fixed:
 
 ### AC2: Overlays and back
 - [x] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
+- [x] Back closes an open dropdown too: the list of a Select, ComboBox or MultiSelectComboBox, the calendar of a DatePicker, the times of a TimePicker, and a ContextMenu. Choosing an item goes back over its entry, so none is left behind
 - [x] Closing an overlay from the screen leaves no history entry behind
 - [x] One back from any detail lands on the master, however many details were opened in a row
 - [x] Overlays and details fill the screen on a phone
@@ -285,6 +286,7 @@ What the sweep found, and how each was fixed:
 | MOB-09 | A view with a dialog | Opening the dialog, then simulating back | One entry was pushed, the dialog is closed, the route did not change | browserless | `BackClosableBrowserlessTest` |
 | MOB-10 | An open dialog | Closing it from its own button | `history.back()` is called once and no entry is left | browserless | `BackClosableBrowserlessTest` |
 | MOB-11 | A ConfirmDialog over a Dialog | Simulating back | Only the ConfirmDialog closes | browserless | `BackClosableBrowserlessTest` |
+| MOB-31 | The storefront's category Select | Opening it, simulating back, then opening it and choosing from it | One entry was pushed and back closed it with the route unchanged; closed by a choice, it went back over its own entry once | browserless | `BackClosableBrowserlessTest` |
 | MOB-27 | The kitchen with its production summary open | Simulating back, then opening and closing it from the screen | Back closes it and the route stays; closed from the screen, it goes back over its own entry once | browserless | `BackClosableBrowserlessTest` |
 | MOB-12 | Every route, as every role, the tracking page among them | Loading it at 320, 360, 800 by 360, 390 by 844 and 768 by 1024 | `document.scrollingElement.scrollWidth` is not larger than `innerWidth` | testbench | `MobileReflowIT` |
 | MOB-13 | Every route, as every role, at 360 | Measuring every visible button, link and field | Each bounding box is at least 44 pixels in both directions | testbench | `MobileReflowIT` |

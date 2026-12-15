@@ -2,6 +2,7 @@ package com.vaadin.bakery.ordering.ui;
 
 import com.vaadin.bakery.base.error.DomainException;
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.bakery.ordering.LocationService;
 import com.vaadin.bakery.ordering.PickupLocation;
 import com.vaadin.bakery.people.Role;
@@ -179,6 +180,7 @@ public class LocationAdminView extends VerticalLayout {
      */
     private Select<LocalTime> timeSelect(String labelKey, boolean optional) {
         var select = new Select<LocalTime>();
+        BackClosable.dropdown(select);
         Translations.bind(select, select::setLabel, labelKey);
         select.setItems(Stream.iterate(LocalTime.MIDNIGHT, time -> time.plus(QUARTER))
                 .limit(Duration.ofDays(1).dividedBy(QUARTER)).toList());

@@ -3,6 +3,7 @@ package com.vaadin.bakery.people.ui;
 import com.vaadin.bakery.base.error.DomainException;
 import com.vaadin.bakery.base.i18n.Translations;
 import com.vaadin.bakery.base.security.CurrentUser;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.bakery.base.ui.Fields;
 import com.vaadin.bakery.people.Role;
 import com.vaadin.bakery.people.User;
@@ -114,6 +115,7 @@ public class UserAdminView extends VerticalLayout {
         var lastName = new TextField();
         Translations.bind(lastName, lastName::setLabel, "checkout.lastName");
         var role = new Select<Role>();
+        BackClosable.dropdown(role);
         Translations.bind(role, role::setLabel, "admin.user.role");
         role.setItems(Role.values());
         Translations.onLocale(role, locale ->

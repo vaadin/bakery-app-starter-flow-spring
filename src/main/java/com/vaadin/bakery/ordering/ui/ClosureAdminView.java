@@ -1,6 +1,7 @@
 package com.vaadin.bakery.ordering.ui;
 
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.ui.BackClosable;
 import com.vaadin.bakery.ordering.OrderRepository;
 import com.vaadin.bakery.ordering.OrderState;
 import com.vaadin.bakery.ordering.PickupClosure;
@@ -112,10 +113,12 @@ public class ClosureAdminView extends VerticalLayout {
         var binder = new BeanValidationBinder<>(PickupClosure.class);
 
         var date = new DatePicker();
+        BackClosable.dropdown(date);
         Translations.bind(date, date::setLabel, "admin.closure.date");
         date.setMin(LocalDate.now(clock));
 
         var location = new Select<PickupLocation>();
+        BackClosable.dropdown(location);
         Translations.bind(location, location::setLabel, "ordering.slot.location");
         location.setItems(locations.findAll());
         // Empty means everywhere, which is why it is a choice of its own
@@ -133,6 +136,7 @@ public class ClosureAdminView extends VerticalLayout {
         Translations.bind(reason, reason::setLabel, "admin.closure.reason");
 
         var kind = new Select<PickupClosure.ClosureKind>();
+        BackClosable.dropdown(kind);
         Translations.bind(kind, kind::setLabel, "admin.closure.kind");
         kind.setItems(PickupClosure.ClosureKind.values());
         Translations.onLocale(kind, locale ->
