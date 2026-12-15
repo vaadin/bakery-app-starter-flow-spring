@@ -80,6 +80,7 @@ public class ProductAdminView extends VerticalLayout {
         // grid column is a flex item that does not shrink, so its width is its
         // minimum and flex grow is what it does with anything spare.
         name.setWidth("14rem").setFlexGrow(2);
+        var narrow = com.vaadin.bakery.base.ui.Viewport.of(com.vaadin.flow.component.UI.getCurrent()).narrow();
         Translations.bind(grid, name::setHeader, "admin.product.name");
 
         // Two editable cells, validated before they are written. Money on the
@@ -132,8 +133,7 @@ public class ProductAdminView extends VerticalLayout {
         // Over the name, and over the two number columns beside it: neither has
         // a filter of its own and a search field the width of one column is a
         // search field nobody can read what they typed into.
-        filters.join(filters.getCell(name), filters.getCell(price), filters.getCell(stock))
-                .setComponent(search);
+        var searchCell = filters.join(filters.getCell(name), filters.getCell(price), filters.getCell(stock));
 
         var byCategory = new Select<Category>();
         BackClosable.dropdown(byCategory);
@@ -150,7 +150,7 @@ public class ProductAdminView extends VerticalLayout {
         byCategory.setWidthFull();
         byCategory.addValueChangeListener(event -> refresh());
         this.categoryFilter = byCategory;
-        filters.getCell(category).setComponent(byCategory);
+        var categoryCell = filters.getCell(category);
 
         var create = com.vaadin.bakery.base.ui.Toolbars.fab(new Button(
                 new com.vaadin.flow.component.icon.Icon(com.vaadin.flow.component.icon.VaadinIcon.PLUS),
@@ -185,10 +185,34 @@ public class ProductAdminView extends VerticalLayout {
         // The name's floor is for a desktop row of seven columns. Alone with
         // the actions on a 320 pixel screen it would push the table sideways,
         // so there it starts smaller and grows into whatever is left.
-        var narrow = com.vaadin.bakery.base.ui.Viewport.of(com.vaadin.flow.component.UI.getCurrent()).narrow();
-        com.vaadin.flow.signals.Signal.effect(grid, () -> name.setWidth(narrow.get() ? "8rem" : "14rem"));
+        //
+        // On a phone the two filters leave the grid for a bar above it, and the
+        // header goes: it was a row of filters over a column of icons, then the
+        // column titles under them, two bands before the first product. The
+        // rows go compact too, since each one is two 44 pixel buttons tall
+        // already and the theme's padding doubled that.
+        var phoneFilters = new Div();
+        phoneFilters.addClassName("product-admin__filters");
+        com.vaadin.flow.signals.Signal.effect(grid, () -> {
+            var compact = narrow.get();
+            name.setWidth(compact ? "8rem" : "14rem");
+            grid.getThemeNames().set("compact", compact);
+            // No header at all: the filters are above the grid and the one
+            // column left needs no title. Styles in views/admin.css.
+            grid.getThemeNames().set("bakery-no-header", compact);
+            if (compact) {
+                searchCell.setText("");
+                categoryCell.setText("");
+                phoneFilters.add(search, byCategory);
+            } else {
+                phoneFilters.removeAll();
+                searchCell.setComponent(search);
+                categoryCell.setComponent(byCategory);
+            }
+            phoneFilters.setVisible(compact);
+        });
 
-        add(com.vaadin.bakery.base.ui.NarrowGrid.desktopNotice(), grid, toolbar);
+        add(com.vaadin.bakery.base.ui.NarrowGrid.desktopNotice(), phoneFilters, grid, toolbar);
         // A cell rendered as money has to be redrawn when the language changes:
         // the value provider formats it, and only a reload asks again.
         Translations.onLocale(this, locale -> refresh());

@@ -128,3 +128,44 @@
      row is as wide as the button and there is no end to push it to. */
   align-self: stretch;
 }
+
+/* The two filters on a phone, out of the grid: the search taking the row, the
+   category as wide as its items beside it, wrapping under it when there is no
+   room. */
+.product-admin__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vaadin-gap-s, .5rem);
+  align-self: stretch;
+}
+
+.product-admin__filters vaadin-text-field {
+  flex: 1 1 12rem;
+}
+
+.product-admin__filters vaadin-select {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+/* With its button floating, the row under the table is empty on a phone. Not
+   display: none, which would hide the floating button with it. */
+@media (max-width: 599px) {
+  .product-admin__toolbar {
+    height: 0;
+    margin: 0;
+  }
+}
+
+/* A grid with nothing to say in its header, the product grid on a phone. The
+   cells are the grid's own styling part; with all of them gone the header has
+   no height. */
+[theme~="bakery-no-header"]::part(header-cell) {
+  display: none;
+}
+
+/* Its rows hold two 44 pixel buttons already, so the theme's cell padding
+   above and below them only makes each row taller. */
+[theme~="bakery-no-header"] {
+  --vaadin-grid-cell-padding: 0 var(--vaadin-padding-s, .5rem);
+}
