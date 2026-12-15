@@ -15,7 +15,7 @@ Covers A1 to A8, B4, B5, K6.
 - Grid with inline editing through GridPro on two columns: price and today's stock. Everything else is edited in a dialog.
 - `Switch` in the grid for available and featured, applied immediately with an undo toast.
 - The editor dialog uses `BeanValidationBinder` with the `Default` group, and a category `ComboBox` in partial match mode, so typing "cake" finds "Celebration cake" and not just names starting with cake.
-- Allergens are a `MultiSelectComboBox`.
+- Allergens are a `CheckboxGroup` across the whole width of the form: fourteen of them need no search, and on a phone a list of checkboxes needs no overlay.
 - The markdown description has a live preview beside the field, the same Markdown component the public page uses, bound to the same signal.
 - The image area is the modular Upload set: `UploadDropZone` around the preview, `UploadButton` for the file dialog, `UploadFileList` for progress and errors, all coordinated by one `UploadManager`. A photo can also be pasted from the clipboard directly onto the drop zone.
 - Constraints on upload: PNG, JPEG or WebP, at most 2 MB, checked by content type and magic bytes. Rejections appear in the file list with a readable reason, never as a stack trace.

@@ -10,9 +10,10 @@ import com.vaadin.bakery.catalogue.VatRate;
 import com.vaadin.bakery.base.i18n.Translations;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.checkbox.CheckboxGroupVariant;
 import com.vaadin.flow.component.checkbox.Switch;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.combobox.PartialMatchMode;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -106,9 +107,15 @@ public class ProductEditor extends Dialog {
                 "catalogue.vat.withPercent", getTranslation(locale, rate.translationKey()),
                 catalogue.vatPercent(rate))));
 
-        var allergenPicker = new MultiSelectComboBox<Allergen>();
+        // Every allergen at once, ticked or not, rather than a dropdown: there
+        // are fourteen, nobody needs to search them, and on a phone a list of
+        // checkboxes needs no overlay at all.
+        var allergenPicker = new CheckboxGroup<Allergen>();
         Translations.bind(allergenPicker, allergenPicker::setLabel, "admin.product.allergens");
         allergenPicker.setItems(allergens);
+        allergenPicker.addClassName("product-editor__allergens");
+        // Lumo lays them out in a row already, Aura needs asking.
+        allergenPicker.addThemeVariants(CheckboxGroupVariant.AURA_HORIZONTAL);
         Translations.onLocale(allergenPicker, locale -> allergenPicker.setItemLabelGenerator(
                 allergen -> getTranslation(locale, allergen.translationKey())));
 
@@ -153,7 +160,8 @@ public class ProductEditor extends Dialog {
         // is, then what it costs, then the four small facts about a day's
         // baking. A price and its VAT rate on separate lines read as two
         // unrelated numbers.
-        var form = new FormLayout(name, category, price, vat, stock, leadTime, available, featured);
+        var form = new FormLayout(name, category, price, vat, stock, leadTime, available, featured,
+                allergenPicker);
         form.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1),
                 new FormLayout.ResponsiveStep("22rem", 2),
                 new FormLayout.ResponsiveStep("32rem", 4));
@@ -161,6 +169,7 @@ public class ProductEditor extends Dialog {
         form.setColspan(category, 2);
         form.setColspan(price, 2);
         form.setColspan(vat, 2);
+        form.setColspan(allergenPicker, 4);
 
         var editorSide = new Div(form);
         editorSide.addClassName("product-editor__form");

@@ -102,6 +102,26 @@ class CatalogueCrudBrowserlessTest extends SpringBrowserlessTest {
         assertTrue(view.editor().isOpened(), "the editor opens on a blank product");
     }
 
+    /**
+     * The editor shows a product's allergens, ticked. The field was bound from
+     * the start and never added to the form, so nobody could change them.
+     */
+    @Test
+    void theEditorShowsTheProductsAllergens() {
+        var view = navigate(ProductAdminView.class);
+        var withAllergens = products.findAll().stream()
+                .filter(product -> !product.getAllergens().isEmpty())
+                .findFirst().orElseThrow();
+
+        view.editor().editProduct(withAllergens);
+
+        @SuppressWarnings("unchecked")
+        var picker = (com.vaadin.flow.component.checkbox.CheckboxGroup<com.vaadin.bakery.catalogue.Allergen>)
+                find(com.vaadin.flow.component.checkbox.CheckboxGroup.class, view.editor()).single();
+        assertTrue(picker.isAttached(), "the allergens are in the form");
+        assertEquals(withAllergens.getAllergens(), picker.getValue(), "ticked as the product has them");
+    }
+
     /** Nobody is asked to invent a URL, so the catalogue derives one. */
     @Test
     void savingANewProductDerivesItsSlug() {

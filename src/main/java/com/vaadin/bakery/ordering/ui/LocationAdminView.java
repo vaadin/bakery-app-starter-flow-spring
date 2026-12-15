@@ -17,8 +17,8 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.timepicker.TimePicker;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
@@ -26,8 +26,12 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Where customers pick their orders up. The opening hours, one period or two
@@ -43,6 +47,8 @@ import java.util.Locale;
 @Menu(order = 21.5, title = "Locations", icon = "vaadin:map-marker")
 @RolesAllowed(Role.ADMIN_NAME)
 public class LocationAdminView extends VerticalLayout {
+
+    private static final Duration QUARTER = Duration.ofMinutes(15);
 
     private final LocationService locations;
     private final Grid<PickupLocation> grid = new Grid<>(PickupLocation.class, false);
@@ -94,23 +100,13 @@ public class LocationAdminView extends VerticalLayout {
         var city = new TextField();
         Translations.bind(city, city::setLabel, "admin.location.city");
 
-        var opensAt = new TimePicker();
-        Translations.bind(opensAt, opensAt::setLabel, "admin.location.opensAt");
-        opensAt.setStep(Duration.ofMinutes(15));
-        var closesAt = new TimePicker();
-        Translations.bind(closesAt, closesAt::setLabel, "admin.location.closesAt");
-        closesAt.setStep(Duration.ofMinutes(15));
+        var opensAt = timeSelect("admin.location.opensAt", false);
+        var closesAt = timeSelect("admin.location.closesAt", false);
 
         // The afternoon, for a shop that closes at midday. Empty for one period.
-        var secondOpensAt = new TimePicker();
-        Translations.bind(secondOpensAt, secondOpensAt::setLabel, "admin.location.secondOpensAt");
+        var secondOpensAt = timeSelect("admin.location.secondOpensAt", true);
         Translations.bind(secondOpensAt, secondOpensAt::setHelperText, "admin.location.secondHelper");
-        secondOpensAt.setStep(Duration.ofMinutes(15));
-        secondOpensAt.setClearButtonVisible(true);
-        var secondClosesAt = new TimePicker();
-        Translations.bind(secondClosesAt, secondClosesAt::setLabel, "admin.location.secondClosesAt");
-        secondClosesAt.setStep(Duration.ofMinutes(15));
-        secondClosesAt.setClearButtonVisible(true);
+        var secondClosesAt = timeSelect("admin.location.secondClosesAt", true);
 
         var closedWeekdays = new CheckboxGroup<DayOfWeek>();
         Translations.bind(closedWeekdays, closedWeekdays::setLabel, "admin.location.closedWeekdays");
@@ -164,6 +160,30 @@ public class LocationAdminView extends VerticalLayout {
         form.setColspan(street, 2);
         form.setColspan(closedWeekdays, 2);
         return new BinderCrudEditor<>(binder, form);
+    }
+
+    /**
+     * A time of day on the quarter hour, as a Select rather than a TimePicker:
+     * on a phone a Select docks to the bottom like the slot picker's times,
+     * and a TimePicker opens as a dropdown with the keyboard over it. Typing a
+     * time is what is lost, and nobody types one on a phone. An optional one
+     * has an empty choice, which is null, and the label generator is asked
+     * for it like any other.
+     */
+    private Select<LocalTime> timeSelect(String labelKey, boolean optional) {
+        var select = new Select<LocalTime>();
+        Translations.bind(select, select::setLabel, labelKey);
+        select.setItems(Stream.iterate(LocalTime.MIDNIGHT, time -> time.plus(QUARTER))
+                .limit(Duration.ofDays(1).dividedBy(QUARTER)).toList());
+        Translations.onLocale(select, locale -> select.setItemLabelGenerator(time -> time == null
+                ? getTranslation(locale, "admin.location.secondNone")
+                : time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))));
+        if (optional) {
+            select.setEmptySelectionAllowed(true);
+            // The list draws the empty choice from its caption, not the generator.
+            Translations.bind(select, select::setEmptySelectionCaption, "admin.location.secondNone");
+        }
+        return select;
     }
 
     private CrudI18n texts(Locale locale) {
