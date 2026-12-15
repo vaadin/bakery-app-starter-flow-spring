@@ -83,6 +83,19 @@ public final class Toolbars {
     }
 
     /**
+     * The one action of a screen that creates something, as a floating action
+     * button on a phone: round, the icon alone, over the bottom right corner
+     * above the bottom bar, where the thumb is. Where it sits in the layout is
+     * kept, and from 600 pixels up it is that button again, with its words.
+     * The placement is CSS, in {@code styles/base/touch.css}, on the class.
+     */
+    public static Button fab(Button button, String key) {
+        labelledIcon(button, key);
+        button.addClassName("bakery-fab");
+        return button;
+    }
+
+    /**
      * An icon button whose words are always its accessible name, its tooltip
      * on a narrow screen, and its visible text from 600 pixels up.
      */
