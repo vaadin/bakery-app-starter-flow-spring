@@ -84,17 +84,17 @@ class LogoutBrowserlessTest extends SpringBrowserlessTest {
 
     private static MenuItem logoutItem(MainLayout shell) {
         return menuItems(shell).stream()
-                .filter(item -> "Log out".equals(item.getText()))
+                .filter(item -> "Log out".equals(item.getElement().getTextRecursively()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no Log out in the shell, only "
-                        + menuItems(shell).stream().map(MenuItem::getText).toList()));
+                        + menuItems(shell).stream().map(item -> item.getElement().getTextRecursively()).toList()));
     }
 
     @Test
     void theUserMenuOffersLoggingOut() {
         var shell = shell();
 
-        assertEquals(1, menuItems(shell).stream().filter(item -> "Log out".equals(item.getText())).count(),
+        assertEquals(1, menuItems(shell).stream().filter(item -> "Log out".equals(item.getElement().getTextRecursively())).count(),
                 "one way out, and it is named");
     }
 
