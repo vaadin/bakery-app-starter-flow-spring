@@ -211,6 +211,7 @@ What the sweep found, and how each was fixed:
 - [x] Back closes the topmost Dialog, Popover, ConfirmDialog, Crud editor or drawer, and the URL does not change
 - [x] On Android, back closes an overlay without the browser sliding the page away first: a `CloseWatcher` per overlay instead of a history entry. Elsewhere the entries stay, because the browser's back button is never a close request
 - [x] Back to another view, with a back gesture the browser animates, does not flash the view being left, and the view comes back scrolled where it was
+- [x] On Android, back between views does not slide the page either: while there is an entry to go back to, a close watcher turns the gesture into `history.back()`, which the browser does not animate. On the first entry of the installed application back asks first, with a notice, and a second back within three seconds leaves
 - [x] The storefront's filter bar scrolls away with the list on a phone
 - [x] On a phone, a screen's one creating action, new order on the board and new product, user, location or closure in the admin, is a floating action button over the bottom right corner, above the bottom bar, with its words as accessible name and tooltip. The view ends above the button, so it never covers the last row or its edit button
 - [x] The product grid on a phone has its two filters in a bar above it, no header, and rows as tall as their buttons
