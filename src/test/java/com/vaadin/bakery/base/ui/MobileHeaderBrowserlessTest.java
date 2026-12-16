@@ -101,7 +101,7 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.asAdmin();
         signedInOn(OrderBoardView.class);
 
-        assertEquals(List.of("orders", "admin/products", "admin/dashboard"), destinations());
+        assertEquals(List.of("orders", "orders/new", "kitchen", "admin/products", "admin/dashboard"), destinations());
     }
 
     /** The header's toggle opens the drawer on a phone too, which holds everything the bar does not. */

@@ -63,7 +63,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()`, `na
   | Visitor | Shop, Hours, Cart |
   | Barista | Orders, Counter order, Dashboard |
   | Baker | Orders, Kitchen |
-  | Admin | Orders, Products, Dashboard |
+  | Admin | Orders, Counter order, Kitchen, Products, Dashboard |
 
   A person with two roles gets the first row that matches, in the order admin, barista, baker, as the landing page does in feature 18. The drawer is opened from the toggle at the start of the header, on a phone as everywhere: an Android user looks for it there, and the bar holds destinations only. The destination the person is on is marked, visually and with `aria-current="page"`.
 - **The drawer on a phone** closes after a navigation, and back closes it, like any other overlay.
@@ -202,6 +202,7 @@ What the sweep found, and how each was fixed:
 - [x] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
 - [x] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
 - [x] The bottom bar shows the destinations of the role, from the menu tree, and the drawer toggle stays at the start of the header
+- [x] On a phone the counter order screen opens with the form, and Ask the assistant opens the panel over it; beside the form, on a wider screen, the panel arrives open
 - [x] Where the bottom bar has the cart, the header does not show it as well, and the bottom bar's cart shows the number of items over its icon, from the same signal as the header's
 - [x] The active destination is marked, visually and with `aria-current`
 - [x] The drawer closes after a navigation on a phone

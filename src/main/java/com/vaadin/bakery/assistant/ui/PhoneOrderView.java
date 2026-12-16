@@ -326,10 +326,13 @@ public class PhoneOrderView extends MasterDetailLayout {
         // it is part of the page, and back leaves the page as it always has.
         assistantEntry = com.vaadin.bakery.base.ui.BackClosable.track(this, this::closeAssistant);
 
-        // Open on arrival when there is a model: taking an order by talking to
-        // the assistant is what this screen is for, and a barista who wants the
-        // form on its own closes it and it stays closed for that order.
-        if (assistantReady) {
+        // Open on arrival when there is a model and room for it beside the
+        // form: taking an order by talking to the assistant is what this screen
+        // is for, and a barista who wants the form on its own closes it and it
+        // stays closed for that order. Where it would cover the form, on a
+        // phone, the form comes first and Ask the assistant opens it.
+        var arriving = UI.getCurrent();
+        if (assistantReady && arriving != null && !coversTheForm(arriving)) {
             openAssistant();
         }
     }

@@ -523,7 +523,7 @@ public class MainLayout extends AppLayout {
     /** The paths of the bottom bar, by role, in the order of the table in feature 19. */
     private List<String> destinations() {
         return currentUser.get().map(user -> switch (user.getRole()) {
-            case ADMIN -> List.of("orders", "admin/products", "admin/dashboard");
+            case ADMIN -> List.of("orders", "orders/new", "kitchen", "admin/products", "admin/dashboard");
             case BARISTA -> List.of("orders", "orders/new", "admin/dashboard");
             case BAKER -> List.of("orders", "kitchen");
         }).orElse(List.of(STOREFRONT, "hours", CART));
