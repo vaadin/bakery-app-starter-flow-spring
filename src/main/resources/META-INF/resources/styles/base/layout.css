@@ -226,6 +226,19 @@ table tbody tr:nth-child(even) {
   height: 1.5rem;
 }
 
+/* The cart's count over the top end of its icon, as an app's notification
+   count sits. */
+.bottom-nav__item {
+  position: relative;
+}
+
+.bottom-nav__count {
+  position: absolute;
+  top: .2rem;
+  inset-inline-start: calc(50% + .35rem);
+  pointer-events: none;
+}
+
 /* The destination the person is on, marked by more than colour: a tinted
    pill behind the icon, as well as the accent. */
 .bottom-nav__item[highlight] {

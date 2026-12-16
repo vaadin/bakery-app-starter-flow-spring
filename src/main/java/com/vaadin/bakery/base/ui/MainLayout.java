@@ -301,7 +301,11 @@ public class MainLayout extends AppLayout {
     }
 
     /** The badge reads the same signal the cart page writes, so they agree by construction. */
-    private Component cartBadge() {
+    /**
+     * The number of items in the cart, for the header's cart and the bottom
+     * bar's: two components, one signal, so they never disagree.
+     */
+    private Badge cartCount() {
         // Lumo's `badge primary` has no variant of its own on the component:
         // FILLED is the nearest, and NUMBER_ONLY is what this badge actually
         // is, so the count binds as a number rather than as text.
@@ -309,6 +313,11 @@ public class MainLayout extends AppLayout {
         count.addThemeVariants(BadgeVariant.FILLED, BadgeVariant.NUMBER_ONLY, BadgeVariant.SMALL);
         count.bindNumber(cart.itemCount());
         count.bindVisible(Signal.computed(() -> cart.itemCount().get() > 0));
+        return count;
+    }
+
+    private Component cartBadge() {
+        var count = cartCount();
 
         var link = new com.vaadin.flow.component.html.Anchor("cart", "");
         link.addClassName("cart-badge");
@@ -496,8 +505,14 @@ public class MainLayout extends AppLayout {
             if (entry != null) {
                 bar.add(destination(path, entry.menuClass(), new Icon(entry.icon()), paths));
             } else if (CART.equals(path)) {
-                RouteConfiguration.forSessionScope().getRoute(CART).ifPresent(view ->
-                        bar.add(destination(path, view, new Icon(VaadinIcon.CART), paths)));
+                RouteConfiguration.forSessionScope().getRoute(CART).ifPresent(view -> {
+                    var link = destination(path, view, new Icon(VaadinIcon.CART), paths);
+                    // The count the header shows elsewhere, over the icon here.
+                    var count = cartCount();
+                    count.addClassName("bottom-nav__count");
+                    link.add(count);
+                    bar.add(link);
+                });
             }
         }
 

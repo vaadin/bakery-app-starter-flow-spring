@@ -202,7 +202,7 @@ What the sweep found, and how each was fixed:
 - [x] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
 - [x] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
 - [x] The bottom bar shows the destinations of the role, from the menu tree, and the drawer toggle stays at the start of the header
-- [x] Where the bottom bar has the cart, the header does not show it as well
+- [x] Where the bottom bar has the cart, the header does not show it as well, and the bottom bar's cart shows the number of items over its icon, from the same signal as the header's
 - [x] The active destination is marked, visually and with `aria-current`
 - [x] The drawer closes after a navigation on a phone
 - [x] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
