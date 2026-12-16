@@ -58,20 +58,20 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
 
     /**
      * A layout built for the person signed in. The first navigation of a test
-     * builds the anonymous one, and navigating inside it reuses it, so a route
-     * outside the layout comes first.
+     * builds the anonymous one, and navigating inside it reuses it, so the
+     * route is refreshed with its whole chain first.
      */
     private void signedInOn(Class<? extends Component> view) {
-        navigate(LoginView.class);
         onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(view);
     }
 
     /** MOB-05. */
     @Test
     void aVisitorHasShopHoursCartAndMore() {
-        navigate(LoginView.class);
         onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(StorefrontView.class);
 
         assertEquals(List.of("shop", "hours", "cart", "More"), destinations());
@@ -124,8 +124,8 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
     @Test
     void aDesktopHasNoBottomBar() {
         TestLogin.asAdmin();
-        navigate(LoginView.class);
         Viewport.of(UI.getCurrent()).simulate(1400, 900);
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(OrderBoardView.class);
 
         assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty(),
@@ -141,8 +141,8 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
     @Test
     void aNarrowWindowWithAMouseHasNoBottomBar() {
         TestLogin.asAdmin();
-        navigate(LoginView.class);
         Viewport.of(UI.getCurrent()).simulate(360, 800, false);
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(OrderBoardView.class);
 
         assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty());
@@ -153,8 +153,8 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
     @Test
     void aPhoneOnItsSideHasNoBottomBar() {
         TestLogin.asAdmin();
-        navigate(LoginView.class);
         Viewport.of(UI.getCurrent()).simulate(800, 360);
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(OrderBoardView.class);
 
         assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty());
@@ -173,8 +173,8 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
     /** A dialog fills the screen on a phone through its own size, and gets its width back off one. */
     @Test
     void aDialogFillsThePhoneAndKeepsItsOwnWidthElsewhere() {
-        navigate(LoginView.class);
         onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(StorefrontView.class);
         var dialog = new Dialog();
         PhoneOverlays.dialog(dialog);
@@ -205,8 +205,8 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
     /** MOB-07, for a visitor: a person icon instead of an avatar, and Log in. */
     @Test
     void aVisitorGetsTheSameMenuWithLogIn() {
-        navigate(LoginView.class);
         onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
         navigate(StorefrontView.class);
 
         var entries = assertAppearanceInUserMenu();
