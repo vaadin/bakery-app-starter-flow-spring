@@ -1,6 +1,8 @@
 package com.vaadin.bakery.base.ui;
 
 import com.vaadin.bakery.base.i18n.Translations;
+import com.vaadin.bakery.base.security.CurrentUser;
+import com.vaadin.bakery.base.security.RoleLanding;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.login.LoginOverlay;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -13,7 +15,10 @@ import java.util.Locale;
 @AnonymousAllowed
 public class LoginView extends LoginOverlay implements BeforeEnterObserver {
 
-    public LoginView(AppearanceSettings appearance) {
+    private final CurrentUser currentUser;
+
+    public LoginView(AppearanceSettings appearance, CurrentUser currentUser) {
+        this.currentUser = currentUser;
         // The first page anybody sees is outside the shell, so it applies the
         // theme itself. Without this it arrives unstyled on a cold load and
         // looks right only once a session has been inside MainLayout.
@@ -53,6 +58,15 @@ public class LoginView extends LoginOverlay implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        // Somebody already signed in has nothing to do here. Back from the
+        // page a login landed on came straight back to the form, which then
+        // offered to sign in a person who was in: they go where their role
+        // starts instead, and the form's entry becomes that page.
+        var signedIn = currentUser.get();
+        if (signedIn.isPresent()) {
+            event.forwardTo(RoleLanding.landingOf(signedIn.get().getRole()));
+            return;
+        }
         setError(event.getLocation().getQueryParameters().getParameters().containsKey("error"));
     }
 }

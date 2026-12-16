@@ -35,7 +35,8 @@ public final class RoleLanding {
         return null;
     }
 
-    static String landingOf(Role role) {
+    /** Where a person of this role starts, relative to the application root. */
+    public static String landingOf(Role role) {
         return switch (role) {
             case BAKER -> "kitchen";
             case BARISTA -> "orders";
