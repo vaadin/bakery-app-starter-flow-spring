@@ -38,6 +38,17 @@
  * instead of an entry. Everywhere else the browser's back button is a
  * navigation and never a close request, so the entries stay.
  *
+ * Back between views on Android. While there is an entry to go back to and
+ * no overlay is open, one more close watcher stands under the overlays' ones,
+ * and its close goes back through history.back(): a traversal the page starts
+ * is not one the browser animates, so the page does not slide away on the
+ * gesture. Chrome limits how many watchers a page makes without a tap in
+ * between, so a second back with no tap since may still be the browser's own.
+ * On the first entry back leaves, as it should in a browser tab. In the
+ * installed application it asks first: one back shows a notice, and a second
+ * one within three seconds leaves. The notice's words come from the server, in
+ * window.Vaadin.bakeryBackTexts, set by BackClosable.
+ *
  * Back between views. A back gesture the browser animates itself, Chrome on
  * Android, slides a picture of the previous view in, then shows the live page
  * again, which still has the view being left until the server has rendered
@@ -175,6 +186,61 @@
     window.dispatchEvent(event);
   }
 
+  /** On Android, the watcher that turns a back between views into history.back(). */
+  let navWatcher = null;
+  const STANDALONE = matchMedia('(display-mode: standalone)').matches;
+  /** The notice is showing, and the next back is let through to leave. */
+  let leaving = false;
+  const EXIT_MS = 3000;
+
+  function noticeLeaving() {
+    const texts = window.Vaadin.bakeryBackTexts || {};
+    if (!texts.exit) {
+      return;
+    }
+    const notice = document.createElement('vaadin-notification');
+    notice.renderer = (root) => {
+      root.textContent = texts.exit;
+    };
+    notice.duration = EXIT_MS;
+    notice.position = 'bottom-center';
+    notice.addEventListener('closed', () => notice.remove());
+    document.body.append(notice);
+    notice.opened = true;
+  }
+
+  function watchNavigation() {
+    if (!WATCH || !window.navigation) {
+      return;
+    }
+    const wanted = overlays.length === 0 && (window.navigation.canGoBack || (STANDALONE && !leaving));
+    if (!wanted && navWatcher) {
+      navWatcher.destroy();
+      navWatcher = null;
+    } else if (wanted && !navWatcher) {
+      const watcher = new CloseWatcher();
+      watcher.onclose = () => {
+        if (navWatcher !== watcher) {
+          return;
+        }
+        navWatcher = null;
+        if (window.navigation.canGoBack) {
+          history.back();
+          return;
+        }
+        // The first entry of the installed application: ask, and let the
+        // next back through for a while.
+        leaving = true;
+        noticeLeaving();
+        setTimeout(() => {
+          leaving = false;
+          watchNavigation();
+        }, EXIT_MS);
+      };
+      navWatcher = watcher;
+    }
+  }
+
   /** Drops the watchers from this level up, so none outlives its overlay. */
   function unwatch(level) {
     const gone = watchers.slice(level);
@@ -287,6 +353,7 @@
   window.addEventListener('vaadin-navigated', () => {
     // After the router's own effects have run.
     setTimeout(stopNavigating, 0);
+    setTimeout(watchNavigation, 0);
     // A navigation took overlays with it, and the server forgot them without
     // a close: their watchers would swallow the next back for nothing.
     if (WATCH) {
@@ -308,6 +375,7 @@
         if (watchers[level - 1] === watcher) {
           watchers = watchers.slice(0, level - 1);
           notify(level - 1);
+          watchNavigation();
         }
       };
       watchers[level - 1] = watcher;
@@ -329,6 +397,7 @@
     if (WATCH) {
       overlays = overlays.slice(0, level - 1);
       unwatch(level - 1);
+      watchNavigation();
       return;
     }
     // Closed from the screen, so already gone on the server. Checked after
@@ -427,6 +496,9 @@
     requestAnimationFrame(() => (saved && saved.length > 0 ? restore(saved, reveal) : reveal()));
   });
 
+  // The first entry has no vaadin-navigated of its own to start from.
+  setTimeout(watchNavigation, 0);
+
   window.Vaadin.bakeryBack = {
     push,
     closed,
@@ -435,6 +507,8 @@
     depth: () => overlays.length,
     /** For the tests: how many close watchers stand in for entries. */
     watching: () => watchers.length,
+    /** For the tests: whether a back between views is being watched. */
+    watchingNavigation: () => navWatcher !== null,
     /** For the tests: the scroll positions remembered, by history entry. */
     scrolls: () => Object.fromEntries(scrolls)
   };

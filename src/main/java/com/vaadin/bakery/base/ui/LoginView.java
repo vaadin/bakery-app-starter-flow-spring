@@ -24,6 +24,10 @@ public class LoginView extends LoginOverlay implements BeforeEnterObserver {
         // looks right only once a session has been inside MainLayout.
         ThemeBinding.apply(this, appearance);
 
+        // Its own route outside the shell, and maybe the first page of the
+        // installed application, where back asks before leaving.
+        BackClosable.of(com.vaadin.flow.component.UI.getCurrent());
+
         setForgotPasswordButtonVisible(false);
         setAction("login");
         setOpened(true);

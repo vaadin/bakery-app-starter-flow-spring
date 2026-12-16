@@ -1,5 +1,6 @@
 package com.vaadin.bakery.base.ui;
 
+import com.vaadin.bakery.base.i18n.Translations;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
@@ -55,6 +56,10 @@ public final class BackClosable implements Serializable {
     private BackClosable(UI ui) {
         this.ui = ui;
         ui.getPage().addJavaScript(SCRIPT);
+        // The words of the notice the client shows itself, at the first entry
+        // of the installed application, where a back would leave it.
+        Translations.onLocale(ui, locale -> ui.getPage().executeJs(ClientJs.class)
+                .texts(ui.getTranslation(locale, "app.backAgainToLeave")));
     }
 
     /** The one for this UI, created, and its script loaded, on first use. */
@@ -266,6 +271,10 @@ public final class BackClosable implements Serializable {
         /** The overlay at this level closed from the screen. */
         @JsExpression("window.Vaadin.bakeryBack && window.Vaadin.bakeryBack.closed($0)")
         void closed(int level);
+
+        /** The words the client half shows on its own, kept for when it needs them. */
+        @JsExpression("window.Vaadin.bakeryBackTexts = Object.assign(window.Vaadin.bakeryBackTexts || {}, { exit: $0 })")
+        void texts(String exit);
 
         /** The server shows the master now: back to it, or replace the detail's entry. */
         @JsExpression("window.Vaadin.bakeryBack && window.Vaadin.bakeryBack.closeDetail($0)")
