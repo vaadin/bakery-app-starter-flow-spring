@@ -4,3 +4,12 @@
  * version it was written against, the issue upstream and the condition for
  * deleting it.
  */
+
+/*
+ * The loading bar Flow shows at the top of the page while a request is slow,
+ * in the application's caramel when the bakery palette is on and in the
+ * theme's own accent when a plain theme is.
+ */
+.v-loading-indicator {
+  background-color: var(--bakery-accent, var(--vaadin-accent-color, var(--lumo-primary-color)));
+}
