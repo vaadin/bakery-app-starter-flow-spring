@@ -49,11 +49,14 @@ public class NewOrderView extends VerticalLayout implements BoardPanel {
 
     public NewOrderView(OrderService orders, CatalogueService catalogue, PickupLocationRepository locations,
             SlotService slots, CurrentUser currentUser) {
-        addClassName("order-detail");
+        // The panel's frame, and a padded column of its own: the order panel
+        // pads its scrolling body, which this form does not have.
+        addClassNames("order-detail", "new-order");
 
         // The same control in the same corner as the order panel: two panels in
         // one slot should not be dismissed two different ways.
         var close = new Button(new Icon(VaadinIcon.CLOSE_SMALL), event -> close());
+        close.addClassName("new-order__close");
         close.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
         Translations.bind(close, close::setAriaLabel, "board.panel.close");
         add(close);

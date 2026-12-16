@@ -256,6 +256,17 @@ vaadin-grid-cell-content:has(.order-board__edit) {
   align-items: stretch;
 }
 
+/* The new order form in the same slot: no body and footer of its own, so the
+   panel itself pads and scrolls, with the close control in its corner. */
+.order-detail.new-order {
+  padding: var(--vaadin-gap-m, 1rem);
+  overflow-y: auto;
+}
+
+.new-order__close {
+  align-self: flex-end;
+}
+
 .order-detail__body {
   flex: 1;
   width: 100%;
