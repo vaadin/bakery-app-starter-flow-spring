@@ -400,8 +400,9 @@ public class MainLayout extends AppLayout {
             Translations.bind(menu, visitor::setAriaLabel, "app.account");
             Signal.effect(menu, () -> visitor.setVisible(viewport.phone().get()));
             appearanceSubmenus(menu, visitor.getSubMenu(), viewport.phone());
-            var phoneLogin = visitor.getSubMenu().addItem("", event -> navigateToLogin());
-            Translations.bind(menu, phoneLogin::setText, "app.login");
+            // An icon and its label, like the three entries above it.
+            visitor.getSubMenu().addItem(labelled(menu, VaadinIcon.SIGN_IN, "app.login"),
+                    event -> navigateToLogin());
             return menu;
         }
         // The person, not just their name. Avatar draws initials when there is
@@ -426,8 +427,8 @@ public class MainLayout extends AppLayout {
         // open, which is a Log out that logs nobody out. This clears the
         // context, invalidates the session and redirects, which is the whole
         // job.
-        var logout = item.getSubMenu().addItem("", event -> authentication.logout());
-        Translations.bind(menu, logout::setText, "app.logout");
+        item.getSubMenu().addItem(labelled(menu, VaadinIcon.SIGN_OUT, "app.logout"),
+                event -> authentication.logout());
         return menu;
     }
 
