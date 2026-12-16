@@ -72,6 +72,8 @@ public class LocationAdminView extends VerticalLayout {
 
         // A Crud given its own grid does not add the edit column.
         Crud.addEditColumn(grid);
+        // Crud adds it last; on a phone it moves to the left, clear of the floating button.
+        com.vaadin.bakery.base.ui.NarrowGrid.actionsFirst(grid, grid.getColumns().getLast());
 
         // On a narrow screen the name and the edit button stay.
         com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, java.util.List.of(city, hours, active), java.util.List.of(
