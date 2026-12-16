@@ -77,6 +77,8 @@ public class ClosureAdminView extends VerticalLayout {
 
         // A Crud given its own grid does not add the edit column.
         Crud.addEditColumn(grid);
+        // Crud adds it last; on a phone it moves to the left, clear of the floating button.
+        com.vaadin.bakery.base.ui.NarrowGrid.actionsFirst(grid, grid.getColumns().getLast());
 
         // On a narrow screen the date and the edit button stay.
         com.vaadin.bakery.base.ui.NarrowGrid.collapse(grid, List.of(where, reason, kind), List.of(

@@ -62,6 +62,21 @@ public final class NarrowGrid {
     }
 
     /**
+     * The row's actions first while the screen is narrow, and back in their own
+     * place on a wide one. On a phone the right edge of the rows is where the
+     * floating button sits, so a button there would be under it; the left edge
+     * is free, which is where the product grid has its actions anyway.
+     */
+    public static <T> void actionsFirst(Grid<T> grid, Grid.Column<T> actions) {
+        var narrow = Viewport.of(UI.getCurrent()).narrow();
+        var placed = List.copyOf(grid.getColumns());
+        var first = new java.util.ArrayList<Grid.Column<T>>();
+        first.add(actions);
+        placed.stream().filter(column -> column != actions).forEach(first::add);
+        Signal.effect(grid, () -> grid.setColumnOrder(narrow.get() ? first : placed));
+    }
+
+    /**
      * The notice that the grid's own editing in place, many rows at a time, is
      * for a desktop. Shown only while the screen is narrow, where the columns
      * that are edited in place are hidden.

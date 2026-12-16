@@ -77,6 +77,8 @@ public class UserAdminView extends VerticalLayout {
         // A Crud given its own grid does not add the edit column: with a grid
         // handed in, that is the application's to place.
         Crud.addEditColumn(grid);
+        // Crud adds it last; on a phone it moves to the left, clear of the floating button.
+        com.vaadin.bakery.base.ui.NarrowGrid.actionsFirst(grid, grid.getColumns().getLast());
 
         // On a narrow screen the email, which is the account, and the edit
         // button stay. The rest is in the row's details, the lock included.
