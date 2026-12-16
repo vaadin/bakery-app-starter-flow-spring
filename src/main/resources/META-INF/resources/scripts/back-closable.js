@@ -370,6 +370,14 @@
       overlays = overlays.slice(0, level - 1);
       overlays.push(element);
       unwatch(level - 1);
+      // Never under an overlay's watcher: Chrome puts watchers made without a
+      // tap in between into one group, a close request closes the whole
+      // group, and a back meant for the overlay went back a view as well. It
+      // comes back once the last overlay is closed.
+      if (navWatcher) {
+        navWatcher.destroy();
+        navWatcher = null;
+      }
       const watcher = new CloseWatcher();
       watcher.onclose = () => {
         if (watchers[level - 1] === watcher) {
