@@ -7,9 +7,14 @@
 
 /*
  * The loading bar Flow shows at the top of the page while a request is slow,
- * in the application's caramel when the bakery palette is on and in the
- * theme's own accent when a plain theme is.
+ * in the application's caramel. The caramel is written out as well as named:
+ * the palette that names it is loaded by the server once a view is on screen,
+ * and the bar runs before that, on the first load and on the full page load
+ * after a login. Flow colours the bar from --lumo-primary-color inside
+ * vaadin-connection-indicator, so that property is set on the bar alone, which
+ * leaves the theme's accent alone everywhere else.
  */
-.v-loading-indicator {
-  background-color: var(--bakery-accent, var(--vaadin-accent-color, var(--lumo-primary-color)));
+html .v-loading-indicator {
+  --lumo-primary-color: var(--bakery-accent, light-dark(#b4541f, #f0a06a));
+  background-color: var(--bakery-accent, light-dark(#b4541f, #f0a06a));
 }
