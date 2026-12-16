@@ -14,7 +14,7 @@
 - [x] `base/ui/Viewport.java` with `phone()` and `tablet()` signals from `Page.windowSizeSignal()` and the pointer, on `AppLayout`'s own touch optimised breakpoint
 - [x] Header on a phone: brand icon, view title with ellipsis, cart badge, one user `MenuBar`
 - [x] Theme, dark mode and language as submenus of the user menu on a phone, icons with a tooltip on a desktop
-- [x] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, with More opening the drawer and the current one marked
+- [x] Bottom bar of icon `RouterLink`s through `addToNavbar(true, ...)`, per role, from the `MenuConfiguration` tree, the drawer opened from the header's toggle, and the current one marked
 - [x] Drawer closes after a navigation on a phone
 - [x] Safe area padding on the navbar and the bottom bar, `viewport-fit=cover` on `@Viewport`
 - [x] Bottom bar hidden wherever `AppLayout` keeps it at the top, under 500 pixels high among them, through `bindVisible(viewport.phone())` and no CSS on the layout

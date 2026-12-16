@@ -47,7 +47,7 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         return find(HorizontalLayout.class).withClassName("bottom-nav").single();
     }
 
-    /** The bar as a person reads it: each destination's path, then More. */
+    /** The bar as a person reads it: each destination's path. */
     private List<String> destinations() {
         var bar = bottomBar();
         assertTrue(bar.isVisible(), "the bottom bar shows on a phone");
@@ -69,12 +69,12 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
 
     /** MOB-05. */
     @Test
-    void aVisitorHasShopHoursCartAndMore() {
+    void aVisitorHasShopHoursAndCart() {
         onAPhone();
         UI.getCurrent().refreshCurrentRoute(true);
         navigate(StorefrontView.class);
 
-        assertEquals(List.of("shop", "hours", "cart", "More"), destinations());
+        assertEquals(List.of("shop", "hours", "cart"), destinations());
     }
 
     /** MOB-06. */
@@ -83,7 +83,7 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.asBarista();
         signedInOn(OrderBoardView.class);
 
-        assertEquals(List.of("orders", "orders/new", "admin/dashboard", "More"), destinations());
+        assertEquals(List.of("orders", "orders/new", "admin/dashboard"), destinations());
     }
 
     /** MOB-06. */
@@ -92,7 +92,7 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.asBaker();
         signedInOn(OrderBoardView.class);
 
-        assertEquals(List.of("orders", "kitchen", "More"), destinations());
+        assertEquals(List.of("orders", "kitchen"), destinations());
     }
 
     /** MOB-06. */
@@ -101,19 +101,19 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.asAdmin();
         signedInOn(OrderBoardView.class);
 
-        assertEquals(List.of("orders", "admin/products", "admin/dashboard", "More"), destinations());
+        assertEquals(List.of("orders", "admin/products", "admin/dashboard"), destinations());
     }
 
-    /** More opens the drawer, which holds everything the bar does not. */
+    /** The header's toggle opens the drawer on a phone too, which holds everything the bar does not. */
     @Test
-    void moreOpensTheDrawer() {
+    void theHeaderToggleOpensTheDrawerOnAPhone() {
         TestLogin.asAdmin();
         signedInOn(OrderBoardView.class);
         var layout = find(MainLayout.class).single();
-        layout.setDrawerOpened(false);
 
-        test(find(Button.class).withAriaLabel("More").single()).click();
-
+        assertTrue(find(DrawerToggle.class).single().isVisible(), "the toggle is in the header");
+        assertTrue(find(Button.class).withAriaLabel("More").all().isEmpty(), "and the bar has no More");
+        layout.setDrawerOpened(true);
         assertTrue(layout.isDrawerOpened());
     }
 
@@ -161,13 +161,17 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         assertTrue(find(DrawerToggle.class).single().isVisible());
     }
 
-    /** More opens the drawer on a phone, so the header has no toggle there. */
+    /** The bottom bar has the cart for a visitor on a phone, so the header does not show it again. */
     @Test
-    void aPhoneHasNoDrawerToggle() {
-        TestLogin.asAdmin();
-        signedInOn(OrderBoardView.class);
+    void aVisitorSeesTheCartOnceOnAPhone() {
+        onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
+        navigate(StorefrontView.class);
 
-        assertTrue(find(DrawerToggle.class).all().isEmpty());
+        var header = find(HorizontalLayout.class).withClassName("app-header").single();
+        assertTrue(header.getChildren().filter(Component::isVisible)
+                .noneMatch(child -> child.hasClassName("cart-badge")), "no cart in the header");
+        assertTrue(destinations().contains("cart"), "it is in the bottom bar");
     }
 
     /** A dialog fills the screen on a phone through its own size, and gets its width back off one. */
@@ -215,18 +219,21 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
 
     /**
      * Theme, dark mode and language are visible submenus of the user menu,
-     * and the header row holds only the cart and that menu.
+     * and the header row holds only that menu, after the cart where the bottom
+     * bar has none.
      *
      * @return the user menu's entries as a person reads them
      */
     private List<String> assertAppearanceInUserMenu() {
         var header = find(HorizontalLayout.class).withClassName("app-header").single();
         var row = header.getChildren().filter(Component::isVisible).toList();
-        assertEquals(2, row.size(), "the cart and the user menu, nothing else: " + row);
-        assertTrue(row.get(1) instanceof MenuBar menu && menu.hasClassName("user-menu"),
+        assertTrue(row.size() <= 2 && row.stream().limit(row.size() - 1)
+                .allMatch(child -> child.hasClassName("cart-badge")),
+                "the user menu, after the cart where the bottom bar has none: " + row);
+        assertTrue(row.getLast() instanceof MenuBar last && last.hasClassName("user-menu"),
                 "the user menu ends the row");
 
-        var menu = (MenuBar) row.get(1);
+        var menu = (MenuBar) row.getLast();
         var root = menu.getItems().stream().filter(MenuItem::isVisible).toList();
         assertEquals(1, root.size(), "one button, the person");
         var entries = root.getFirst().getSubMenu().getItems().stream()

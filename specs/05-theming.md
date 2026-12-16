@@ -92,7 +92,7 @@ The bakery is used on a phone at the counter and by customers on the street. Eve
 
 | Surface | Behaviour on a small screen |
 | --- | --- |
-| Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A bottom bar of up to four icon destinations per role plus More, gone when the height drops under 500 pixels, an open keyboard or a phone on its side, because `AppLayout` keeps it at the top there. Safe areas respected |
+| Shell | Brand icon, view title, cart badge and one user menu that holds theme, dark mode and language. A drawer toggle at the start of the header, and a bottom bar of up to four icon destinations per role, gone when the height drops under 500 pixels, an open keyboard or a phone on its side, because `AppLayout` keeps it at the top there. Safe areas respected |
 | Overlays | Full screen, through `Dialog.setWidth` and `setHeight` and `MasterDetailLayout.setOverlaySize` bound to the phone signal. Back closes the topmost one, and moving between details replaces the history entry |
 | Storefront | Single column cards, a filter bar that scrolls away with the list on a phone and sticks on a wider screen, filter selects sized to their items with a prefix icon instead of a long label |
 | Cart and checkout | Full width steps, auto responsive forms with labels above the fields, the primary action pinned to the bottom. A basket line becomes three lines under 44rem of basket, a container query, so large text reflows it as a narrow screen does |

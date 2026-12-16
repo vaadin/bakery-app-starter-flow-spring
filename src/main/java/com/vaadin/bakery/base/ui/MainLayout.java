@@ -80,9 +80,9 @@ public class MainLayout extends AppLayout {
         viewTitle.addClassName("view-title");
         var toggle = new DrawerToggle();
         toggle.addClassName("app-drawer-toggle");
-        // More, in the bottom bar, opens the drawer on a phone, so the header
-        // needs no toggle of its own there.
-        toggle.bindVisible(Signal.not(viewport.phone()));
+        // At the start of the header on every device, a phone included, where
+        // an Android user looks for the navigation drawer. The bottom bar holds
+        // destinations only.
         // The header stays at the top on every device. Only the bottom bar is
         // touch optimised, which is what moves it under the thumb.
         addToNavbar(toggle, headerBrand(), viewTitle, header());
@@ -312,6 +312,11 @@ public class MainLayout extends AppLayout {
 
         var link = new com.vaadin.flow.component.html.Anchor("cart", "");
         link.addClassName("cart-badge");
+        // Once is enough: where the bottom bar has the cart, on a phone, the
+        // header does not show it as well.
+        if (destinations().contains(CART)) {
+            link.bindVisible(Signal.not(viewport.phone()));
+        }
         Translations.bind(link, link::setAriaLabel, "cart.title");
         link.add(new Icon(VaadinIcon.CART), count);
         // An empty cart has nothing to show, so the link is off until there is.
@@ -469,8 +474,7 @@ public class MainLayout extends AppLayout {
      * icon its view declares in {@code @Menu}, so a destination the person may
      * not open is never offered: the tree only holds what they can open. The
      * cart is the one exception, a public route that is deliberately not in the
-     * drawer. The last slot is always More, which opens the drawer for
-     * everything else.
+     * drawer. Everything else is in the drawer, opened from the header.
      *
      * Added with {@code addToNavbar(true, ...)}, the touch optimised slot that
      * the layout moves to the bottom on its own breakpoint. Where the layout
@@ -496,14 +500,6 @@ public class MainLayout extends AppLayout {
                         bar.add(destination(path, view, new Icon(VaadinIcon.CART), paths)));
             }
         }
-
-        var more = new Button(new Icon(VaadinIcon.MENU));
-        more.addClassName("bottom-nav__item");
-        more.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        Translations.bind(more, more::setAriaLabel, "nav.more");
-        Translations.bind(more, more::setTooltipText, "nav.more");
-        more.addClickListener(event -> setDrawerOpened(true));
-        bar.add(more);
 
         bar.bindVisible(viewport.phone());
         return bar;

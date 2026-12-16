@@ -56,7 +56,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()`, `na
 
 - **The header on a phone** has four things: the brand icon, the view title, cut with an ellipsis, the cart badge, and one avatar `MenuBar`. Theme, dark mode and language move into that user menu as submenus, each with an icon and its label. For a visitor who is not signed in, the same menu has a person icon instead of an avatar and holds the same three submenus plus Log in.
 - **The header on a desktop** keeps theme, dark mode and language inline, as icons with a tooltip and an `aria-label`, not as text.
-- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)`, so `AppLayout` puts it at the bottom on its own breakpoint. Its visibility is bound to `Viewport.phone()`, which is that breakpoint, so it is never shown in the top navbar. On a phone the header has no drawer toggle, bound the same way: More opens the drawer. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The cart is the one destination that is not in the tree: it is a public route the drawer deliberately leaves out, so the bar resolves it by its path. The destinations depend on the role:
+- **The bottom bar on a phone** is a `HorizontalLayout` of icon `RouterLink`s, added with `addToNavbar(true, ...)`, so `AppLayout` puts it at the bottom on its own breakpoint. Its visibility is bound to `Viewport.phone()`, which is that breakpoint, so it is never shown in the top navbar. The drawer toggle stays at the start of the header on a phone too, and opens the drawer there. It is built from the same `MenuConfiguration` tree as the drawer, with each icon taken from the view's `@Menu(icon = ...)`, so a destination the person may not open is never offered. The cart is the one destination that is not in the tree: it is a public route the drawer deliberately leaves out, so the bar resolves it by its path. The destinations depend on the role:
 
   | Who | Destinations, in this order |
   | --- | --- |
@@ -65,7 +65,7 @@ One Java helper, `base/ui/Viewport.java`, exposes `Signal<Boolean> phone()`, `na
   | Baker | Orders, Kitchen |
   | Admin | Orders, Products, Dashboard |
 
-  A person with two roles gets the first row that matches, in the order admin, barista, baker, as the landing page does in feature 18. The last slot is always More, which opens the drawer. The destination the person is on is marked, visually and with `aria-current="page"`.
+  A person with two roles gets the first row that matches, in the order admin, barista, baker, as the landing page does in feature 18. The drawer is opened from the toggle at the start of the header, on a phone as everywhere: an Android user looks for it there, and the bar holds destinations only. The destination the person is on is marked, visually and with `aria-current="page"`.
 - **The drawer on a phone** closes after a navigation, and back closes it, like any other overlay.
 - **Safe areas.** The navbar and the bottom bar pad themselves with `env(safe-area-inset-*)`. `Application` declares `viewport-fit=cover` on its `@Viewport`, which is what makes those insets non zero.
 - **An open keyboard.** A keyboard that leaves less than 500 pixels of height takes the window out of `AppLayout`'s breakpoint, so the bottom bar goes, as the old application's `max-height` rule made it go. A field and its keyboard get the whole height. Nothing of ours does this: it is the same rule as the phone row.
@@ -201,7 +201,8 @@ What the sweep found, and how each was fixed:
 ### AC1: The shell on a phone
 - [x] The header on a phone shows the brand icon, the view title, the cart badge and the user menu, and nothing else
 - [x] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
-- [x] The bottom bar shows the destinations of the role, from the menu tree, plus More
+- [x] The bottom bar shows the destinations of the role, from the menu tree, and the drawer toggle stays at the start of the header
+- [x] Where the bottom bar has the cart, the header does not show it as well
 - [x] The active destination is marked, visually and with `aria-current`
 - [x] The drawer closes after a navigation on a phone
 - [x] The navbar and the bottom bar respect the safe areas, and `@Viewport` declares `viewport-fit=cover`
@@ -283,8 +284,8 @@ What the sweep found, and how each was fixed:
 | MOB-02 | The narrow signal cleared, a desktop or a phone on its side | Opening the order board | The grid renders and no cards | browserless | `ResponsiveBoardBrowserlessTest` |
 | MOB-03 | The board as cards | Tapping a card | The order's details open, as a row click does | browserless | `ResponsiveBoardBrowserlessTest` |
 | MOB-04 | The grid with an order selected, then the board as cards | Clearing the narrow signal | The grid renders with the same order selected | browserless | `ResponsiveBoardBrowserlessTest` |
-| MOB-05 | A visitor on a phone | Building the shell | The bottom bar has Shop, Hours, Cart and More | browserless | `MobileHeaderBrowserlessTest` |
-| MOB-06 | A barista, a baker and an admin on a phone | Building the shell for each | Each bottom bar has the destinations of its row in the table, plus More | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-05 | A visitor on a phone | Building the shell | The bottom bar has Shop, Hours and Cart, and the header no cart | browserless | `MobileHeaderBrowserlessTest` |
+| MOB-06 | A barista, a baker and an admin on a phone | Building the shell for each | Each bottom bar has the destinations of its row in the table | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-07 | Anyone on a phone | Building the header | Theme, dark mode and language are submenus of the user menu, and not in the header row | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-08 | A barista on the order board, on a phone | Reading the bottom bar | Orders is marked current | browserless | `MobileHeaderBrowserlessTest` |
 | MOB-21 | A narrow window with a fine pointer, and a phone on its side | Building the shell for each | No bottom bar, and the drawer toggle is in the header | browserless | `MobileHeaderBrowserlessTest` |
