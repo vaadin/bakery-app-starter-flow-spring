@@ -64,8 +64,16 @@ public final class Viewport implements Serializable {
         phone = Signal.computed(() -> isPhone(size.get(), pointer.get()));
         tablet = Signal.computed(() -> isTablet(size.get(), pointer.get()));
         narrow = Signal.computed(() -> isNarrow(size.get()));
-        // The window size has a signal of its own; the pointer is asked once.
-        // It is the same media feature AppLayout reads, so the two agree.
+        // The window size has a signal of its own; the pointer is asked when
+        // the page starts and then reported whenever it changes, as it does
+        // when a desktop browser's device emulation is switched on or off, or
+        // a tablet gets a keyboard and a mouse. It is the same media feature
+        // AppLayout reads, so the two agree. On the UI's own element, which a
+        // modal dialog does not make inert for a reported state like this.
+        ui.getElement().addEventListener(POINTER_EVENT,
+                event -> coarse.set(event.getEventData().get(POINTER_DATA).asBoolean()))
+                .addEventData(POINTER_DATA)
+                .allowInert();
         ui.getPage().executeJs(PointerJs.class).coarse().then(Boolean.class, coarse::set);
     }
 
@@ -118,6 +126,12 @@ public final class Viewport implements Serializable {
         simulatedCoarse.set(Optional.of(coarsePointer));
     }
 
+    /** Fixes the size only, leaving the pointer to what the page reports. */
+    public void simulateSize(int width, int height) {
+        simulated.set(Optional.of(new WindowSize(width, height)));
+        simulatedCoarse.set(Optional.empty());
+    }
+
     /** Back to whatever the browser reports. */
     public void stopSimulating() {
         simulated.set(Optional.empty());
@@ -146,11 +160,26 @@ public final class Viewport implements Serializable {
         return isKnown(size) && !isPhone(size, coarsePointer) && size.width() <= TABLET_WIDTH;
     }
 
-    /** The pointer media feature, read the way AppLayout's stylesheet reads it. */
+    /** The DOM event the page fires on the UI element when the pointer changes. */
+    static final String POINTER_EVENT = "bakery-pointer";
+    private static final String POINTER_DATA = "event.detail.coarse";
+
+    /**
+     * The pointer media feature, read the way AppLayout's stylesheet reads it,
+     * and watched from then on: each change is fired as {@link #POINTER_EVENT}
+     * on the body, the UI's element. Watched once per page.
+     */
     @JsDefinition
     public interface PointerJs extends JsInvokers {
 
-        @JsExpression("return window.matchMedia('(pointer: coarse)').matches")
+        @JsExpression("""
+                const query = window.matchMedia('(pointer: coarse)');
+                if (!window.__bakeryPointer) {
+                  window.__bakeryPointer = true;
+                  query.addEventListener('change', (event) => document.body.dispatchEvent(
+                      new CustomEvent('bakery-pointer', { detail: { coarse: event.matches } })));
+                }
+                return query.matches""")
         PendingJavaScriptResult coarse();
     }
 }

@@ -161,6 +161,33 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         assertTrue(find(DrawerToggle.class).single().isVisible());
     }
 
+    /**
+     * The pointer is reported again whenever it changes, as when a desktop
+     * browser's device emulation is switched on with the page open: the shell
+     * follows it, and not only the stylesheet.
+     */
+    @Test
+    void aPointerThatChangesWithThePageOpenSwitchesTheShell() {
+        navigate(StorefrontView.class);
+        var viewport = Viewport.of(UI.getCurrent());
+        var element = UI.getCurrent().getElement();
+        viewport.simulateSize(390, 844);
+
+        firePointer(element, true);
+        assertTrue(viewport.phone().peek(), "a finger on a phone sized window is a phone");
+
+        firePointer(element, false);
+        assertTrue(!viewport.phone().peek(), "the same window with a mouse is not");
+        viewport.stopSimulating();
+    }
+
+    private static void firePointer(com.vaadin.flow.dom.Element element, boolean coarse) {
+        var data = com.vaadin.flow.internal.JacksonUtils.createObjectNode();
+        data.put("event.detail.coarse", coarse);
+        element.getNode().getFeature(com.vaadin.flow.internal.nodefeature.ElementListenerMap.class)
+                .fireEvent(new com.vaadin.flow.dom.DomEvent(element, Viewport.POINTER_EVENT, data));
+    }
+
     /** A visitor's bar holds everything the drawer has, so on a phone there is no toggle to open it. */
     @Test
     void aVisitorHasNoDrawerToggleOnAPhone() {
