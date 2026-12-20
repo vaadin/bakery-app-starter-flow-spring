@@ -92,7 +92,7 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
         TestLogin.asBaker();
         signedInOn(OrderBoardView.class);
 
-        assertEquals(List.of("orders", "kitchen"), destinations());
+        assertEquals(List.of("orders", "kitchen", "shop", "hours"), destinations());
     }
 
     /** MOB-06. */
@@ -159,6 +159,16 @@ class MobileHeaderBrowserlessTest extends SpringBrowserlessTest {
 
         assertTrue(find(HorizontalLayout.class).withClassName("bottom-nav").all().isEmpty());
         assertTrue(find(DrawerToggle.class).single().isVisible());
+    }
+
+    /** A visitor's bar holds everything the drawer has, so on a phone there is no toggle to open it. */
+    @Test
+    void aVisitorHasNoDrawerToggleOnAPhone() {
+        onAPhone();
+        UI.getCurrent().refreshCurrentRoute(true);
+        navigate(StorefrontView.class);
+
+        assertTrue(find(DrawerToggle.class).all().isEmpty(), "everything is in the bottom bar");
     }
 
     /** The bottom bar has the cart for a visitor on a phone, so the header does not show it again. */

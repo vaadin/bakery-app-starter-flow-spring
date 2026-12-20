@@ -82,7 +82,11 @@ public class MainLayout extends AppLayout {
         toggle.addClassName("app-drawer-toggle");
         // At the start of the header on every device, a phone included, where
         // an Android user looks for the navigation drawer. The bottom bar holds
-        // destinations only.
+        // destinations only, and where it holds every one the drawer has, a
+        // visitor's or a baker's, the toggle would open nothing new, so on a
+        // phone it goes.
+        var barHoldsTheDrawer = destinations().containsAll(drawerPaths());
+        toggle.bindVisible(Signal.computed(() -> !(viewport.phone().get() && barHoldsTheDrawer)));
         // The header stays at the top on every device. Only the bottom bar is
         // touch optimised, which is what moves it under the thumb.
         addToNavbar(toggle, headerBrand(), viewTitle, header());
@@ -522,12 +526,25 @@ public class MainLayout extends AppLayout {
 
     /** The paths of the bottom bar, by role, in the order of the table in feature 19. */
     private List<String> destinations() {
-        return currentUser.get().map(user -> switch (user.getRole()) {
+        var chosen = currentUser.get().map(user -> switch (user.getRole()) {
             case ADMIN -> List.of("orders", "orders/new", "kitchen", "admin/products", "admin/dashboard");
             case BARISTA -> List.of("orders", "orders/new", "admin/dashboard");
             case BAKER -> List.of("orders", "kitchen");
         }).orElse(List.of(STOREFRONT, "hours", CART));
+        // Everything the drawer has, after the role's own, when it all fits:
+        // then the bar is the whole navigation and the drawer is not needed.
+        var everything = new java.util.ArrayList<>(chosen);
+        drawerPaths().stream().filter(path -> !everything.contains(path)).forEach(everything::add);
+        return everything.size() <= BAR_SLOTS ? everything : chosen;
     }
+
+    /** What the drawer offers this person: the route tree holds only what they may open. */
+    private java.util.Set<String> drawerPaths() {
+        return flatten(MenuConfiguration.getMenuEntriesTree()).keySet();
+    }
+
+    /** Material's limit for a bottom navigation bar, and what fits at 320 pixels with 44 pixel targets. */
+    private static final int BAR_SLOTS = 5;
 
     private RouterLink destination(String path, Class<? extends Component> view, Icon icon,
             List<String> siblings) {
