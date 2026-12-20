@@ -97,7 +97,7 @@ import org.slf4j.LoggerFactory;
  */
 @Route("orders/new")
 @PageTitle("Counter order")
-@Menu(order = 11, title = "Counter order", icon = "vaadin:cart-o")
+@Menu(order = 11, title = "Counter order", icon = "vaadin:file-add")
 @RolesAllowed({ Role.ADMIN_NAME, Role.BARISTA_NAME })
 public class PhoneOrderView extends MasterDetailLayout {
 
