@@ -351,8 +351,7 @@ public class KitchenBoardView extends VerticalLayout {
         ticket.state().allowedTargets().stream()
                 .filter(OrderState::isActiveInKitchen)
                 .forEach(target -> {
-                    var advance = new Button(getTranslation(locale, "board.action." + target.name()),
-                            event -> moveHere(ticket, target));
+                    var advance = action(target, event -> moveHere(ticket, target));
                     advance.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
                     actions.add(advance);
                 });
@@ -360,12 +359,29 @@ public class KitchenBoardView extends VerticalLayout {
         var actor = currentUser.get().orElse(null);
         if (ticket.state() == OrderState.READY && actor != null
                 && OrderState.PICKED_UP.settableBy(actor.getRole())) {
-            actions.add(new Button(getTranslation(locale, "board.action.PICKED_UP"),
-                    event -> moveHere(ticket, OrderState.PICKED_UP)));
+            actions.add(action(OrderState.PICKED_UP, event -> moveHere(ticket, OrderState.PICKED_UP)));
         }
 
         card.add(actions);
         return card;
+    }
+
+    /**
+     * A move to the next state: its icon on a phone, with the words as its
+     * accessible name and tooltip, and the words beside the icon where there
+     * is room, as the board's own buttons do.
+     */
+    private Button action(OrderState target,
+            com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>> click) {
+        var icon = switch (target) {
+            case CONFIRMED -> VaadinIcon.CHECK;
+            case IN_PREPARATION -> VaadinIcon.FIRE;
+            case READY -> VaadinIcon.CHECK_CIRCLE;
+            case PICKED_UP -> VaadinIcon.HANDSHAKE;
+            default -> VaadinIcon.ARROW_RIGHT;
+        };
+        return com.vaadin.bakery.base.ui.Toolbars.labelledIcon(new Button(new Icon(icon), click),
+                "board.action." + target.name());
     }
 
     /**
@@ -382,10 +398,19 @@ public class KitchenBoardView extends VerticalLayout {
         var menu = new com.vaadin.flow.component.menubar.MenuBar();
         menu.addThemeVariants(com.vaadin.flow.component.menubar.MenuBarVariant.LUMO_TERTIARY);
         menu.addClassName("kitchen-board__assign");
-        var root = menu.addItem(ticket.isClaimed()
+        // A person icon, ticked once somebody has it, and the words beside it
+        // where there is room; on a phone the words are the tooltip.
+        var words = ticket.isClaimed()
                 ? getTranslation(locale, "kitchen.claimedBy", ticket.assignedBakerName())
-                : getTranslation(locale, "kitchen.claim"));
+                : getTranslation(locale, "kitchen.claim");
+        var label = new Span(words);
+        var narrow = com.vaadin.bakery.base.ui.Viewport.of(com.vaadin.flow.component.UI.getCurrent()).narrow();
+        label.bindVisible(com.vaadin.flow.signals.Signal.not(narrow));
+        var who = new Span(new Icon(ticket.isClaimed() ? VaadinIcon.USER_CHECK : VaadinIcon.USER), label);
+        who.addClassName("kitchen-board__assign-label");
+        var root = menu.addItem(who);
         root.setAriaLabel(getTranslation(locale, "kitchen.assign"));
+        com.vaadin.flow.signals.Signal.effect(menu, () -> menu.setTooltipText(root, narrow.get() ? words : null));
 
         var me = currentUser.get().orElse(null);
         var candidates = new java.util.ArrayList<>(people.bakers());

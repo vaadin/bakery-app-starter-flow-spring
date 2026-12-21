@@ -203,6 +203,7 @@ What the sweep found, and how each was fixed:
 - [x] Theme, dark mode and language are submenus of the user menu on a phone, and icons with a tooltip on a desktop
 - [x] The bottom bar shows the destinations of the role, from the menu tree, followed by the rest of the drawer when everything fits in five slots. Where the bar then holds the whole drawer, a visitor's or a baker's, there is no drawer toggle on a phone; otherwise it stays at the start of the header
 - [x] On a phone the counter order screen opens with the form, and Ask the assistant opens the panel over it; beside the form, on a wider screen, the panel arrives open
+- [x] The kitchen tickets' actions, assign, confirm, start baking, mark ready and mark picked up, are icons on a phone, with their words as accessible name and tooltip, and icon and words where there is room
 - [x] Where the bottom bar has the cart, the header does not show it as well, and the bottom bar's cart shows the number of items over its icon, from the same signal as the header's
 - [x] The active destination is marked, visually and with `aria-current`
 - [x] The drawer closes after a navigation on a phone

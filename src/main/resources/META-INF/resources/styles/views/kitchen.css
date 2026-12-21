@@ -297,3 +297,10 @@
 .kitchen-board__assign vaadin-menu-bar-button {
   min-height: 44px;
 }
+
+/* The assign control's person icon and its words, side by side. */
+.kitchen-board__assign-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vaadin-gap-xs, .25rem);
+}
