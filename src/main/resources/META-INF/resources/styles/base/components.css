@@ -45,6 +45,9 @@ html .v-loading-indicator {
     justify-content: flex-end;
     padding-inline-end: var(--vaadin-padding-s, .5rem);
   }
+}
+
+/*
  * An admin grid on a narrow screen: the values of the hidden columns, in the
  * row's details, one label and value per line, and the notice that editing many
  * rows at once is for a desktop. Both are elements of ours, not the grid's.
