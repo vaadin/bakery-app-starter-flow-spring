@@ -76,6 +76,15 @@ class CatalogueBrowserlessTest extends SpringBrowserlessTest {
                 "no product carrying nuts should remain");
     }
 
+    /** On a touch screen the first tap opens the list, not the keyboard: the styling hangs on this class. */
+    @Test
+    void theAllergenFilterOpensItsListFirst() {
+        navigate(StorefrontView.class);
+        var picker = find(MultiSelectComboBox.class).single();
+
+        assertTrue(picker.getClassNames().contains("list-first"));
+    }
+
     @Test
     void oneUserActionCausesOneRefilter() {
         var view = navigate(StorefrontView.class);

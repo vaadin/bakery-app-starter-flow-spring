@@ -17,7 +17,7 @@ Hero with the bakery name and today's opening hours, a row of featured products,
 - A responsive card grid, rendered with `bindChildren` over a `ListSignal<ProductCard>`. Adding a filter never rebuilds the whole grid.
 - Each card: photo with a blurred placeholder while it loads, name, price, allergen chips, an add to cart button, and a badge when the product needs lead time ("order two days ahead").
 - The photo opens the product as well as the name does, since it is the largest thing on the card and the thing a visitor points at. It is a second link to the same route, out of the tab order and hidden from assistive technology so the name stays the one announced way in, and the lead time badge sits outside it because that badge is content. The add to cart button is outside it too, so adding never navigates.
-- Filters, all signals, all reflected in the URL as query parameters so a filtered catalogue is shareable: text search, category, and allergen exclusion.
+- Filters, all signals, all reflected in the URL as query parameters so a filtered catalogue is shareable: text search, category, and allergen exclusion. On a touch screen the allergen filter opens its list on the first tap without bringing up the keyboard; typing takes a second tap on the input.
 - Allergen exclusion is a `MultiSelectComboBox`. In 25.3 its value synchronises on the change event, so the catalogue refilters once per user action and not once per chip.
 - Text search is a debounced text field feeding a signal. No search button.
 - Sorting: relevance, price ascending, price descending, name.

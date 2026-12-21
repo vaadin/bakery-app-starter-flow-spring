@@ -158,6 +158,10 @@ public class StorefrontView extends MasterDetailLayout implements HasUrlParamete
         // The 25.3 change event semantics matter here: the value arrives once
         // per user action, so the catalogue refilters once and not once per chip.
         var allergens = new MultiSelectComboBox<Allergen>();
+        // On a touch screen the first tap opens the list instead of the
+        // keyboard: nobody types to find one of fourteen allergens. Styles in
+        // styles/base/components.css.
+        allergens.addClassName("list-first");
         // Empty, it was the only control on the bar with nothing written in it,
         // which reads as a field that failed to load rather than as a filter
         // nobody has used yet.

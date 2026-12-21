@@ -99,6 +99,8 @@ The bakery is used on a phone at the counter and by customers on the street.
 
 Touch targets never go below 44 pixels. Nothing depends on hover to be discoverable.
 
+A multiple choice from a short list, the storefront's allergen filter, opens its list on the first tap of a touch screen, not the keyboard: the field carries the `list-first` class, whose toggle button covers the field while the list is closed. A second tap on the input, with the list open, is how somebody types. Scoped to `(pointer: coarse)`. The component has no option for it; the styling is Jouni Koivuviita's suggestion in vaadin/web-components#13708.
+
 ## PWA
 
 - `@PWA(name = "Bakery", shortName = "Bakery", offlinePath = "offline.html", offlineResources = { "images/offline.webp" })` on the application shell.

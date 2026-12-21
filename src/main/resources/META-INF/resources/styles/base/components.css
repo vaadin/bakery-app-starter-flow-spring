@@ -18,3 +18,31 @@ html .v-loading-indicator {
   --lumo-primary-color: var(--bakery-accent, light-dark(#b4541f, #f0a06a));
   background-color: var(--bakery-accent, light-dark(#b4541f, #f0a06a));
 }
+
+/*
+ * A combo box whose list matters more than typing, on a touch screen. While the
+ * list is closed its toggle button covers the whole field, so the first tap
+ * lands on the button, which on touch opens the list without focusing the
+ * input: no keyboard comes up over the list. A second tap on the input, with
+ * the list open, focuses it and brings the keyboard for whoever wants to type.
+ * Only for a coarse pointer: with a mouse it would cost a second click to type.
+ * While closed the toggle also covers the chips' remove buttons. Jouni
+ * Koivuviita's suggestion in vaadin/web-components#13708.
+ */
+@media (pointer: coarse) {
+  .list-first::part(input-field) {
+    position: relative;
+  }
+
+  .list-first:not([opened])::part(toggle-button) {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-inline-end: var(--vaadin-padding-s, .5rem);
+  }
+}
